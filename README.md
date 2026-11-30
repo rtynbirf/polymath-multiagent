@@ -1,9 +1,3 @@
-<div align="center">
-
-<a href="https://github.com/rtynbirf/polymath-multiagent"><img src="banner.png" width="100%" alt="polymath-multiagent — штандарт мастерской в каноне ORNAMENTAL MYTHO-REALISM"></a>
-
-</div>
-
 <!--ФОРЖ:МУЗА:НАЧАЛО-->
 <div align="center">
   <img src="https://cdn.jsdelivr.net/gh/rtynbirf/polymath-multiagent@main/repo-muse.svg" width="100%" alt="Муза polymath-multiagent: мастерская ЛИСИЦКИЙ · КЛИН, кузня ПОЛИМАТ, раунд 12 · REVE=РЕВО" />
@@ -19,8 +13,20 @@
 
 | ФАЙЛОВ | ПАПОК | КОММИТОВ | ОБНОВЛЕНО | РЕЛИЗОВ |
 |---:|---:|---:|---|---:|
-| 71 | 9 | 76 | 2026-11-28 | 1 |
+| 76 | 12 | 90 | 2026-11-30 | 1 |
 <!--ФОРЖ:ПАСПОРТ:КОНЕЦ-->
+
+# polymath-multiagent
+
+<div align="center">
+
+<a href="https://github.com/rtynbirf/polymath-multiagent"><img src="banner.png" width="100%" alt="polymath-multiagent — штандарт мастерской в каноне ORNAMENTAL MYTHO-REALISM"></a>
+
+</div>
+
+
+
+
 
 # polymath-multiagent
 
