@@ -135,6 +135,18 @@ class ServerTranslationTest(unittest.TestCase):
         self.assertEqual(quality["alignment"], "recorded")
         self.assertEqual(len(metadata["alignment"]), 1)
 
+    def test_same_language_backend_must_not_change_text(self):
+        processor = ServerTranslationProcessor(
+            backend(text="different text", detected_source_language="es")
+        )
+        with self.assertRaisesRegex(ValueError, "changed the text"):
+            self._transform(processor)
+
+    def test_empty_translation_for_nonempty_source_is_rejected(self):
+        processor = ServerTranslationProcessor(backend(text=""))
+        with self.assertRaisesRegex(ValueError, "returned empty text"):
+            self._transform(processor)
+
     def test_same_language_declared_not_translated(self):
         processor = ServerTranslationProcessor(
             backend(text=SOURCE_TEXT, detected_source_language="es")
