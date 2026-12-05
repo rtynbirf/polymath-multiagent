@@ -19,7 +19,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
 | USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
-| USE-016 | P0 | IN_PROGRESS | Evidence-preserving source adapters — GPT-6 session, branch use/source-adapters-0.6.0 | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest. |
+| USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -31,16 +31,15 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
 - USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817; 31 tests passed, including restart/replay, concurrent append, tamper rejection and invalid-revision rollback.
 - USE-005/006/007: colleague PR #14 merged as cd3e8019b667d6d20590cf3fb006d71dc9dbec11; transport, CAS, receivers and E2E fanout.
-- USE-006 initial parallel experiment: PR #16 introduced a duplicate BlobStore and temporarily replaced package exports. PR #17 removed the duplicate files and restored the colleague's shared CAS exports; retained as revision trace, not current architecture.
+- USE-006 initial parallel experiment: PR #16 introduced a duplicate BlobStore and temporarily replaced package exports. PR #17 removed duplicate files and restored the colleague's shared CAS exports; retained as revision trace, not current architecture.
 - USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb; runs 47518797198 and 47518797186 passed; 50 tests, OK.
 - USE-014: PR #18 merged as 53eb4a49e46eb97cb21742363df913405ff1ddae; runs 47519156953 and 47519156957 passed; 56 tests, OK.
 - USE-015: PR #20 merged as 1219927f1d2b8149d6ce09177590d61782bff9f9; runs 47519383019 and 47519383080 passed; 58 tests, OK.
-
-- USE-016: GPT-6 session, branch use/source-adapters-0.6.0. Added text/structured/binary/chunked source adapters, restartable manifests and reassembly; awaiting CI.
+- USE-016: PR #21 merged as 2d50db5657bda87fd74dd4325868e5267bae6bb0; runs 47519727005 and 47519727068 passed; 64 tests, OK.
 
 ## Completion log — union merge of `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05)
 
-Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` three times as main advanced (PR #9/#10/#13 peer line → 0.3.0–0.5.1 wave #14/#17/#18/#20 → worker verification + USE-016 source adapters). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
+Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` four times as main advanced (PR #9/#10/#13 peer line → 0.3.0–0.5.1 wave #14/#17/#18/#20 → USE-016 source adapters → USE-016 verification PR #21). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
 
 Union decisions:
 - `integrations/nemoy_svidetel.py`: steward witness machinery (resolve_backend upstream→mirror→injected, append_snapshot, byte-compatible statement_hash) + peer direct path (`append_to_nemoy`, `finding_record_dgf` renamed from `finding_record`, kept verbatim). Both contracts documented in the module docstring.
