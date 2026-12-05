@@ -147,3 +147,6 @@ receipt = TransformationPipeline(runtime, cas).transform(
 translated_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 Only `translated` and `same` statuses produce derived text. `no-api`, `no-source`, `downloadable`, `downloading`, `unavailable`, `need-action` and `error` remain explicit failures/statuses. The browser-to-runtime relay is not yet included; the host application must transport the result envelope while preserving request and evidence IDs.
+
+
+The Singulyar bridge is browser-side; the Python result adapter consumes its `use.translation.result/1` envelope. A supervised browser-to-runtime relay is tracked separately and is not implied by this adapter.
