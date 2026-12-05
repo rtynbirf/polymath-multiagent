@@ -251,3 +251,30 @@ Start with USE-021: inspect current Claim/graph/ST-CKG/translation/provenance co
 - State: DONE locally; VERIFIED only after PR CI is green. USE-021 stays IN_PROGRESS until the independent audit (USE-022).
 - Forecast and next ladder: `FORECAST_2026-12-05.md`. Known gaps: conflicts()/divergences are O(n²) with strict-equality scopes; receiver-side idempotency absent; STATUS.md duplicate historical sections left intact (history, not erased).
 - Next executable action: USE-022 mutation-based semantic-preservation auditor.
+
+
+## USE-021/024 verification and USE-022 implementation checkpoint — 2026-12-05
+
+### Merged and verified
+- PR #34 (80f27aa): temporal scope participates in contradiction scoping; same-content epistemic differences are emitted as INTERPRETATION_DIVERGENCE, not CONFLICT_UNRESOLVED.
+- PR #36 (9a3da2b): divergence diagnostics now reach semantic_state, deliver(text), JSON, Markdown and CloudEvents. USE(strict_evidence=True) rejects new claims without evidence references; default mode and legacy replay remain unchanged.
+- PR #36 CI: USE integration run 47534886144 SUCCESS; USE peer integration run 47534886100 SUCCESS.
+- USE-021 and USE-024 are VERIFIED in TASKS.md.
+
+### USE-022 — independent preservation audit (PR #37, open)
+Branch: use/022-independent-preservation-audit.
+
+Implemented in the PR branch:
+- JSON-LD is now a standard receiver in deliver_all; its claim node carries all 12 Claim fields explicitly, including claim ID, polarity, modality, confidence, evidence refs, context refs, language, temporal scope and assumptions.
+- Markdown now displays the same claim metadata for human inspection; structured machine fidelity remains available through JSON, JSON-LD and CloudEvents.
+- New tests/test_semantic_preservation_audit.py drives a real browser-result ingress and Singulyar result adapter into TransformationPipeline and CAS. A test-owned oracle (not production conflict/divergence functions) compares each Claim field and emits PASS/FAIL, exact paths and SHA-256 hashes.
+- The audit checks immutable source bytes, derived bytes, source→derived reference, source/target language, alignment, warnings and quality metadata. Mutation cases demonstrate detection of altered negation, quantity, time, participant role, language, evidence reference, dropped alignment and reordered alignment.
+- The fixture keeps contradiction, interpretation divergence and alternative framing distinct. Claims are explicitly asserted after derived evidence is created; translation does not silently promote observations.
+
+### CI evidence
+- PR #37 head b81b493bcb68d7c08382dbac5f598562012564d5.
+- USE integration run 47537911389: SUCCESS; 247 tests, 2 skipped.
+- USE peer integration run 47537911407: SUCCESS; upstream Singulyar and voice-atlas contract checks passed.
+
+### Remaining boundary — do not overclaim
+This audit currently proves that the tested pipeline and projections preserve the fixture's bytes, metadata and explicit claims, and that the independent comparator catches the listed corruptions. It does NOT prove that the browser translator preserved the real-world meaning of arbitrary source content: the fixture labels semantic quality as not independently assessed. It also does not yet cover the full range of source modalities, extraction models, relation/participant inference, or production translation-quality evaluation. USE-022 remains IN_PROGRESS until those semantic-quality and coverage gates are addressed.
