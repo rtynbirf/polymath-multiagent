@@ -77,6 +77,9 @@ class CometEvaluator:
         self.batch_size = batch_size
         self.gpus = gpus
         self.model_digest = model_digest
+        if not isinstance(score_scale, str) or not score_scale.strip():
+            raise ValueError("score_scale must be a non-empty model-specific description")
+        self.score_scale = score_scale
         self._model = model
         self._model_loader = model_loader
 
