@@ -29,7 +29,7 @@ def _safe_xml(raw: bytes, label: str, max_bytes: int = 32 * 1024 * 1024) -> ET.E
         raise TypeError(f"{label} must be bytes")
     if len(raw) > max_bytes:
         raise ResourceFormatError(f"{label} exceeds {max_bytes} bytes")
-    upper = raw[: min(len(raw), 1024 * 1024)].upper()
+    upper = raw.upper()
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ResourceFormatError(f"{label} must not contain DTD or entity declarations")
     try:
