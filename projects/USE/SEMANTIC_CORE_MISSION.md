@@ -205,3 +205,41 @@ The same real reference-free COMET WMT20 QE model performed inference on both ou
 5. Qualify engine licenses, deployment conditions, throughput, failure behavior and broader language coverage.
 
 The current implementation is in [PR #58](https://github.com/rtynbirf/polymath-multiagent/pull/58), stacked on the USE-051/052 integration PR. It is not merged into main yet. Do not report branch work as merged work.
+
+
+## 13. Living-action law: act from newly discovered circumstances
+
+**Every agent and assistant must act from newly discovered circumstances, at all times, according to the logic of the common objective.** This is a binding execution law, not an optional working style.
+
+### Stable objective, adaptive route
+
+The common P0 objective in §11 does not drift: build and verify one executable Semantic Core Device. The route is not frozen. Priorities, sequencing, assignments and technical choices must change when new evidence, counterexamples, constraints, failures, dependencies or better existing mechanisms change what is logically required.
+
+### Mandatory operating cycle
+
+For every material action, every agent follows this cycle:
+
+1. **Observe current reality:** refresh the relevant branch/HEAD/PR, code, contracts, CI, source material, dependencies, known gaps and evidence. A previous report is not current state until rechecked.
+2. **Separate facts from interpretation:** record source, version, time/scope, method, confidence and boundary; retain contradictions and UNKNOWN.
+3. **Re-anchor to the common objective:** identify the invariant capability this work must advance, verify or unblock.
+4. **Recompute dependencies and options:** inspect existing project mechanisms and current external practice; identify parallelizable work, shared-state hazards, risks and reversible choices.
+5. **Choose the next logical action:** prioritize by objective relevance, dependency criticality, expected evidence, risk and ability to falsify—not by backlog order, habit, convenience, activity or commit count.
+6. **Execute, then challenge:** implement the smallest coherent change; run relevant tests and real integrations; seek counterexamples; do not treat a green narrow test as broader proof.
+7. **Preserve genealogy:** append the action, exact inputs/outputs/hashes, code and run references, verdict, limitations and any changed assumptions. Never erase inconvenient history.
+8. **Recompute:** new circumstances restart the cycle. Revise the next step whenever the evidence changes.
+
+### Parallelism without fragmentation
+
+Independent research, adapters, evaluators, audit, human-interface and licensing work may proceed in parallel where dependencies allow. Shared files, branch refs, mutable state and publication operations must be serialized to avoid races. Every workstream keeps its specialized autonomy but must expose an explicit contract and connect to the same end-to-end device. **One does not exclude another; integration is mandatory.**
+
+### Non-negotiable reasoning constraints
+
+- Do not defend an earlier plan or conclusion merely because it was previously recorded. New evidence may confirm, narrow, revise or refute it.
+- Do not infer missing relations, semantic labels, licenses, coverage or readiness. UNKNOWN remains explicit until evidence changes it.
+- Non-detection is not proof of absence; protocol success is not truth; evaluator score is not semantic acceptance.
+- Preserve competing hypotheses and outputs. A single COMET/MetricX score must never select the winning translation or replace human adjudication.
+- Distinguish implementation, integration, technical verification, semantic acceptance and production readiness in every status report.
+- An agent must do the work it can execute itself; handoff is for genuine dependency, authorization or human-choice boundaries, not a substitute for action.
+- If new circumstances conflict with an old instruction or plan, follow safety, human rights and repository governance; record the conflict, evidence and resulting adjustment rather than blindly executing stale directions.
+
+This law applies to every agent, assistant session, issue, branch, PR, workflow and parallel workstream. It complements the append-only evidence genealogy and human ownership of final interpretation and choice.
