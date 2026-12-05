@@ -44,3 +44,10 @@ append-only ledger. Suggestions are context, not automatic substitutions.
 Synthetic tests cover TMX exact lookup and provenance, TBX concept lookup,
 DTD rejection, hash mismatch, ICU normalization/boundaries, and the complete
 coordinator path that makes TMX/TBX/ICU context available to a processor.
+
+
+## CI evidence
+On source-code commit `f547f90614768dd4d8e58c0695631f4cb09b8bd9`, the USE integration
+and peer-integration workflows both passed with 283 tests. The resource-specific
+coordinator test verified TMX/TBX/ICU context reaches the Processor and remains
+in the run manifest.
