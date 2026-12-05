@@ -158,6 +158,7 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 ## USE-020 — browser-to-runtime ingress (in progress)
 - Agent/branch: GPT-6 session, `use/browser-ingress-0.10.0`, 2026-12-05.
 - Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
-- Planned contract: authenticated HMAC request envelope, timestamp freshness check, bounded request body, JSON/schema/correlation validation, durable SQLite idempotency registry, duplicate replay response, conflict rejection when a request ID is reused with different content, framework-neutral WSGI adapter.
-- The handler that performs the actual USE transformation is injected; this module must not pretend to run the browser Translator API on the Python server.
-- Acceptance: tests for valid receipt, bad signature, stale timestamp, oversized/malformed payload, idempotent retry, conflicting request-ID reuse, callback failure/retry, and WSGI response semantics.
+- Implemented `use/ingress.py`: HMAC-SHA256 authentication, timestamp freshness, request-size bound, JSON/correlation validation, SQLite WAL + FULL synchronous idempotency receipt store, same-payload replay and conflicting-payload rejection, framework-neutral WSGI callable.
+- Callback performing the USE transformation is injected; ingress does not emulate or invoke browser Translator APIs.
+- Added 11 tests for accepted receipt, idempotent replay, request-ID conflict, invalid signature, stale timestamp, oversize/malformed payload, correlation mismatch, callback retry, route/method and secret strength.
+- Branch PR/CI status is pending; do not mark VERIFIED until GitHub Actions passes.
