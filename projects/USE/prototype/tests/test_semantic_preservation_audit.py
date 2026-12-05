@@ -103,7 +103,7 @@ class BrowserSemanticPreservationAudit(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.runtime = USE(ledger_path=self.root / "events.jsonl")
         self.cas = ContentAddressedStore(self.root / "cas")
-        self.source_text = "Alice sent three items to Bob."
+        self.source_text = "Alice did not send three items to Bob."
         self.source = TextSourceAdapter().ingest(
             self.runtime, self.cas, self.source_text,
             source_ref="capture://fixture/transfer-001",
@@ -117,15 +117,16 @@ class BrowserSemanticPreservationAudit(unittest.TestCase):
             "status": "translated",
             "source_language": "en",
             "target_language": "es",
-            "translated_text": "Alicia envió tres artículos a Bob.",
+            "translated_text": "Alicia no envió tres artículos a Bob.",
             "media_type": "text/plain",
             "alignment": [
                 {"source_start": 0, "source_end": 5, "target_start": 0, "target_end": 6},
-                {"source_start": 6, "source_end": 10, "target_start": 7, "target_end": 12},
-                {"source_start": 11, "source_end": 16, "target_start": 13, "target_end": 17},
-                {"source_start": 17, "source_end": 22, "target_start": 18, "target_end": 26},
-                {"source_start": 23, "source_end": 27, "target_start": 27, "target_end": 30},
-                {"source_start": 28, "source_end": 30, "target_start": 31, "target_end": 34},
+                {"source_start": 6, "source_end": 13, "target_start": 7, "target_end": 9},
+                {"source_start": 14, "source_end": 18, "target_start": 10, "target_end": 15},
+                {"source_start": 19, "source_end": 24, "target_start": 16, "target_end": 20},
+                {"source_start": 25, "source_end": 30, "target_start": 21, "target_end": 30},
+                {"source_start": 31, "source_end": 33, "target_start": 31, "target_end": 32},
+                {"source_start": 34, "source_end": 38, "target_start": 33, "target_end": 37},
             ],
             "warnings": ["fixture: semantic equivalence not independently certified"],
             "quality": {
@@ -235,6 +236,54 @@ class BrowserSemanticPreservationAudit(unittest.TestCase):
         self.assertTrue(all(row["status"] == "PASS" for row in rows), rows)
         self.assertEqual(self.output_context["source_content_hash"], self.source.content_hash)
         self.assertNotEqual(self.source.content_hash, self.output.content_hash)
+
+
+    def test_independent_source_target_semantic_frames(self):
+        # Human-curated fixture annotations are independent of the production
+        # claim comparator and explicitly encode the meaning of both sentences.
+        source_frame = {
+            "event": "transfer",
+            "relation": "sent_to",
+            "participants": [
+                {"entity": "alice", "role": "sender"},
+                {"entity": "bob", "role": "recipient"},
+            ],
+            "quantity": {"value": 3, "unit": "items"},
+            "polarity": False,
+        }
+        target_frame = {
+            "event": "transfer",
+            "relation": "sent_to",
+            "participants": [
+                {"entity": "alice", "role": "sender"},
+                {"entity": "bob", "role": "recipient"},
+            ],
+            "quantity": {"value": 3, "unit": "items"},
+            "polarity": False,
+        }
+        rows = [
+            audit_value("semantic." + key, source_frame[key], target_frame[key],
+                        "translation.target_frame." + key)
+            for key in source_frame
+        ]
+        self.assertTrue(all(row["status"] == "PASS" for row in rows), rows)
+
+        # A target-side role swap, negation loss, or quantity drift must fail
+        # independently; no aggregate score can conceal the broken invariant.
+        corruptions = {
+            "role_swap": lambda frame: frame["participants"][0].update(role="recipient"),
+            "negation_loss": lambda frame: frame.update(polarity=True),
+            "quantity_drift": lambda frame: frame["quantity"].update(value=4),
+        }
+        for label, mutate in corruptions.items():
+            corrupted = copy.deepcopy(target_frame)
+            mutate(corrupted)
+            failed = [
+                audit_value("semantic." + key, source_frame[key], corrupted[key],
+                            "mutated." + label + "." + key)
+                for key in source_frame
+            ]
+            self.assertTrue(any(row["status"] == "FAIL" for row in failed), (label, failed))
 
     def test_claim_fields_survive_json_jsonld_and_cloudevents(self):
         state = self.runtime.semantic_state()
