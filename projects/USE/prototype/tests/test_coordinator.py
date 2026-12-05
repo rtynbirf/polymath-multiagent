@@ -32,6 +32,7 @@ class FixtureEvaluator:
             "output_sha256": hashlib.sha256(output).hexdigest(),
             "byte_identical": source == output,
             "context_run_id": context["run_id"],
+            "reference_text": context.get("reference_text"),
         }
 
 
@@ -118,6 +119,7 @@ class SemanticCoreCoordinatorTests(unittest.TestCase):
                 corpus_text_path="data/lyrics/fixture.lrc",
                 processors=[DerivedTextProcessor()],
                 target_language="en",
+                processor_context={"reference_text": "independent reference", "language_pair": "ru-en"},
             )
             self.assertEqual(result.status, "DELIVERED")
             self.assertEqual(result.source_sha256, hashlib.sha256(source).hexdigest())
@@ -125,6 +127,7 @@ class SemanticCoreCoordinatorTests(unittest.TestCase):
             self.assertEqual(result.corpus_reference["line_level_status"], "UNKNOWN")
             self.assertEqual(len(result.corpus_reference["meaning_units"]), 1)
             self.assertEqual(result.evaluations[0]["result"]["byte_identical"], False)
+            self.assertEqual(result.evaluations[0]["result"]["reference_text"], "independent reference")
             self.assertEqual(delivered[0][0], source + b" [derived]")
             self.assertEqual(witnessed[0]["run_id"], "semantic-demo-001")
             self.assertEqual(len(discipline.calls), 1)
