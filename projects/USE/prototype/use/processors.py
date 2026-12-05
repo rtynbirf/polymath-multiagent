@@ -110,11 +110,17 @@ class TransformationPipeline:
         )
 
         try:
+            processor_context = {
+                **request_context,
+                "source_evidence_id": source_evidence_id,
+                "source_content_hash": source.content_hash,
+                "source_media_type": source.media_type,
+            }
             result = processor.process(
                 source_payload,
                 target_language=target_language,
                 target_media_type=target_media_type,
-                context=request_context,
+                context=processor_context,
             )
             if not isinstance(result, ProcessingResult):
                 raise TypeError("processor.process must return ProcessingResult")
