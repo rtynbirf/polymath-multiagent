@@ -184,3 +184,10 @@ TMX (#44), TBX (#45), ICU (#46), translation engines (#47), COMET/MetricX (#48) 
 Language/script coverage, independent references, document-level context/terminology evaluation, multiple receivers and reproducible public benchmarks.
 
 Do not confuse preservation of fields with preservation of meaning. Do not equate USE with the semantic core. Do not invent new foundation models while suitable working mechanisms already exist.
+
+## Semantic-core assembly plan — PR #52
+- Merge: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Hierarchy: meaning/Discipline of Thinking/culture/human = semantic core; Discipline of Thinking repository = existing operational foundation; USE = execution/integration/transformation/exchange; text/language = carrier; standards and processors = supporting components.
+- P0: USE-050 Discipline of Thinking runtime bridge; USE-051 verified RUVSON corpus bridge; USE-052 end-to-end composition and verification.
+- P1 components (XLIFF/TMX/TBX/ICU/translation engines/COMET-MetricX) proceed in parallel and converge on the same runtime.
+- Post-merge checks: USE integration `47554865059` SUCCESS; peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
