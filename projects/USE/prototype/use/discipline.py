@@ -201,6 +201,10 @@ class DisciplineGateway:
             "operation": "create_claim",
             "source_sha256": link.source_byte_sha256,
             "discipline_source_id": link.discipline_source_id,
+            "statement_sha256": hashlib.sha256(statement.encode("utf-8")).hexdigest(),
+            "kind": kind,
+            "status": status,
+            "branch_id": branch_id,
         }
         existing = self._find_by_ref("CLAIM_CREATED", ref)
         if existing is not None:
