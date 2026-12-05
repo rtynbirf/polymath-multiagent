@@ -63,6 +63,7 @@ class CometEvaluator:
         model: Any | None = None,
         model_loader: Callable[[str], Any] | None = None,
         model_digest: str | None = None,
+        score_scale: str = "model-native; interpret only according to this model's documentation",
     ) -> None:
         if not isinstance(model_id, str) or not model_id.strip():
             raise ValueError("COMET model_id is required")
@@ -130,7 +131,7 @@ class CometEvaluator:
             "language_pair": context.get("language_pair"),
             "language_coverage": context.get("language_coverage", "UNKNOWN"),
             "raw_score": score,
-            "score_scale": "COMET model-native [0,1] (model-specific)",
+            "score_scale": self.score_scale,
             "direction": "higher_is_better",
             "system_score": _plain(getattr(prediction, "system_score", None)),
             "metadata": metadata,
