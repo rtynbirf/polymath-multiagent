@@ -23,9 +23,10 @@ USE принимает и выдаёт письменный текст на лю
 
 До начала работы прочитай:
 1. `projects/USE/SEMANTIC_CORE_MISSION.md`;
-2. [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya);
-3. [Конституцию Хозяина 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md);
-4. [RUVSON semantic corpus](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics) — при работе с семантическими эталонами.
+2. `projects/USE/SEMANTIC_CORE_ARCHITECTURE.md` — обязательная карта узлов, интерфейсов, владения данными и сквозного исполнения;
+3. [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya);
+4. [Конституцию Хозяина 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md);
+5. [RUVSON semantic corpus](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics) — при работе с семантическими эталонами.
 
 Порядок P0:
 - соединить существующую Дисциплину мышления с USE;
@@ -36,6 +37,8 @@ USE принимает и выдаёт письменный текст на лю
 PID0 для выбора технологий — внешняя мировая практика и работающие реализации, не один GitHub-аккаунт. Сначала обнаруживай и проверяй готовое, затем осматривай существующий код и соединяй компоненты. Создавай новое только при доказанном пробеле.
 
 Параллельные TMX/TBX/XLIFF/ICU/Unicode/translation engine/evaluator workstreams дополняют один механизм и не исключают друг друга. Каждый агент, issue, branch и PR обязан показывать, как его работа входит в общую цель.
+
+Архитектурный закон: все новые USE-компоненты должны подключаться к `SEMANTIC_CORE_ARCHITECTURE.md` через указанные узлы/контракты. Не создавать альтернативную композиционную архитектуру, дублирующий store или параллельную онтологию. P0-сборка идёт через USE-050 (D↔U), USE-051 (R↔U/D), USE-052 (общий run lifecycle). Архитектура описывает целевой узел; существование документа не означает, что эти runtime-мосты уже реализованы.
 
 Каноническая миссия: `projects/USE/SEMANTIC_CORE_MISSION.md`. Общая координация: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49).
 
