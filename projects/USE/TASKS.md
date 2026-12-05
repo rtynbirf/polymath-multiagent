@@ -22,9 +22,11 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
 | USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
-| USE-019 | P0 | IN_PROGRESS | Singulyar browser translation core + result adapter | Existing browser bridge emits use.translation.result/1; Python adapter validates and ingests through TransformationPipeline; upstream sender transport PR #117 pending. |
-| USE-020 | P0 | IN_PROGRESS | Browser-to-runtime ingress — GPT-6 session, union branch use/browser-singulyar-union-0.11.0 | One-use scoped capabilities, WSGI ingress, real Singulyar callback, idempotent recovery and JSON/Markdown/CloudEvents E2E; CI pending. |
-| USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
+| USE-019 | P0 | VERIFIED | Singulyar browser translation core + result adapter | Existing upstream browser bridge emits use.translation.result/1; pinned peer tests + Python adapter + Node→Python/TransformationPipeline path passed in merged PR #27 CI. |
+| USE-020 | P0 | VERIFIED | Browser-to-runtime ingress + host capability prototype | Scoped one-use capability, SQLite WAL/FULL receipts, replay/crash recovery, Singulyar callback and JSON/Markdown/CloudEvents E2E passed in PR #27 CI; host/session WSGI prototype + 9 focused tests are present and included in main integration suite. Production identity-provider binding remains deferred. |
+
+| USE-021 | P0 | OPEN | Semantic continuity + temporal/context envelope | Audit existing Claim/graph/translation contracts first; add only missing, versioned and loss-aware context/alignment links. Preserve modality payloads, timestamps, speaker/entity references, alternatives and uncertainty; no forced single ontology. Acceptance: counterexample-driven tests for cross-modal references, chronology, negation, roles and revisions. |
+| USE-022 | P1 | OPEN | Independent semantic-preservation audit | Build an independent source→derived comparison harness; score assertions, relations, participants/roles, negation, quantities, temporal order and uncertainty separately; critical invariant failures are hard failures, not averaged away. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -84,3 +86,12 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - Post-merge: consolidated PR #27 is in main (5948def); old PRs #25/#26 are closed as superseded; upstream browser sender PR #117 is merged. Functional CI passed on PR head 91757cb. Remaining P0/P1 work: authenticated host-session capability issuance endpoint, deployment CORS/TLS/rate-limit configuration, and post-merge main CI confirmation.
 
 Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/CORS/rate/revoke/cleanup/metrics; 9/9 tests OK.
+
+
+## Status reconciliation — 2026-12-05 (supersedes stale rows and pending notes above)
+- Main baseline inspected: `c8868780e9d1bf768275c2f88d4cfc7e498d2f85`; functional parent `787b1d406e0bb798cf496a5613895ee23d51bf1c` has successful `USE integration tests` run `47530215537` and `USE peer integration tests` run `47530215454`. The `c886878` commit itself changes only append-only Pentad ledger/state, not USE source.
+- USE-019 and USE-020 are VERIFIED for the merged, tested implementation in PR #27 (`5948def6185fd1cb7ae49e71b0efbca8141384ca`). PR #25/#26 are superseded by #27. Singulyar sender PR #117 is merged at `8ab37d2eeb762eb118961c9cfe41406569fdce12`.
+- Host capability prototype exists at `prototype/host/session_endpoint.py`; focused tests are `prototype/tests/test_host_capability.py` (9 tests). The test suite is included in `.github/workflows/use-integration-tests.yml`; successful main run `47530215537` covers the code at `787b1d4`.
+- Boundary: `/v1/session` is a development/test bootstrap accepting `user_id`; it is not a production identity provider. Binding to the real host authentication/session system, deployment TLS/CORS policy, distributed rate limiting, operational monitoring and production revocation/retention remain `DEFERRED_BY_DECISION`.
+- Duplicate USE-017 row removed from the active table; its historical entries remain below. Older `pending` statements are historical snapshots and are superseded by this checkpoint, not erased.
+- Next executable work: USE-021 semantic continuity/context audit, then USE-022 independent semantic-preservation harness. Inspect existing `Claim`, `graph.py`, `use.translation.result/1`, ST-CKG bridge and provenance before adding any schema; additive and loss-aware only.

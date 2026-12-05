@@ -202,3 +202,23 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Revoke by token hash / user, TTL cleanup, `/v1/metrics` counters
 - 9 unit tests green (`tests/test_host_capability.py`)
 - TLS termination remains deployment responsibility; module refuses capability routes when `require_https=True` and scheme is http
+
+
+## Authoritative reconciliation checkpoint — 2026-12-05
+
+**Current main:** `c8868780e9d1bf768275c2f88d4cfc7e498d2f85` (the commit is a Pentad ledger/state append; USE source is unchanged from parent `787b1d406e0bb798cf496a5613895ee23d51bf1c`).
+
+### Verified implementation
+- USE-019/020 browser translation → ingress → TransformationPipeline → immutable source/derived CAS evidence → JSON/Markdown/CloudEvents receivers is merged in PR #27 at `5948def6185fd1cb7ae49e71b0efbca8141384ca`.
+- PR #27's integration and peer-integration checks passed; the later main code checkpoint `787b1d4` also passed USE integration run `47530215537` and USE peer integration run `47530215454`.
+- Singulyar browser sender is merged upstream in PR #117 at `8ab37d2eeb762eb118961c9cfe41406569fdce12`.
+- Host capability/session prototype exists in `prototype/host/session_endpoint.py`; focused suite `prototype/tests/test_host_capability.py` contains 9 tests and is executed by the main USE integration workflow.
+
+### Important boundary — not production identity integration
+`HostCapabilityApp` is an executable host-side prototype. Its `/v1/session` route is a development/test bootstrap that accepts a supplied `user_id`; it does not authenticate a real user. Production integration must replace that bootstrap with the host application's existing authenticated session/identity provider. TLS termination, deployed CORS allowlist, distributed rate limiting, operational monitoring and production revocation/retention remain deferred by the project decision; they are not blockers for semantic-core work.
+
+### Documentation reconciliation
+Older paragraphs below record earlier snapshots (`candidate`, `OPEN`, `CI pending`). They are retained as history; this checkpoint supersedes them. Active task state is in `TASKS.md`.
+
+### Resume point
+Start with USE-021: inspect current Claim/graph/ST-CKG/translation/provenance contracts; map temporal, speaker/participant, entity-reference, context, alternative-interpretation and uncertainty fields already present; add only missing loss-aware links. Then USE-022 builds independent semantic-preservation tests. Do not introduce a monolithic canonical ontology or flatten source evidence into text.

@@ -92,3 +92,11 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - Superseded PR #25 and #26 are closed. Singulyar sender PR #117 is merged at 8ab37d2eeb762eb118961c9cfe41406569fdce12.
 - Ingress, adapter, transformation pipeline callback and JSON/Markdown/CloudEvents E2E passed the GitHub Actions integration and peer-integration runs on the tested PR head.
 - Not yet production-complete: the authenticated host-session endpoint that mints and returns browser capabilities is not yet implemented; deployment security and operations (CORS origin allowlist, TLS, rate limits, token cleanup/revocation, monitoring) remain to be connected and tested.
+
+
+## Reconciliation checkpoint — 2026-12-05 (supersedes earlier pending notes)
+- PR #27 merged at `5948def6185fd1cb7ae49e71b0efbca8141384ca`; browser bridge, result adapter, one-use scoped ingress capability, real TransformationPipeline callback, replay/crash recovery and three receiver projections are in the merged baseline.
+- Main workflow runs on functional parent `787b1d406e0bb798cf496a5613895ee23d51bf1c`: USE integration `47530215537` SUCCESS; USE peer integration `47530215454` SUCCESS. The current main commit `c8868780e9d1bf768275c2f88d4cfc7e498d2f85` adds only Pentad ledger/state, with dynamic Push on main run `47530228909` SUCCESS.
+- Host-side capability prototype is present at `prototype/host/session_endpoint.py`; `prototype/tests/test_host_capability.py` provides 9 focused tests and is part of the integration test discovery.
+- Security boundary: `/v1/session` is a development/test bootstrap, not real authentication. Replace it with the host application's authenticated identity/session adapter before production exposure. Production deployment hardening (TLS termination, deployed CORS allowlist, distributed rate limits, monitoring, revocation/retention policy) is explicitly deferred.
+- Earlier statements saying ingress callback wiring or CI remain pending are historical and superseded by this checkpoint; they are not current state.
