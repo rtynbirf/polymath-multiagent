@@ -134,7 +134,7 @@ This is preservation verification, not a semantic-quality certification of the t
 - This is controlled semantic-frame audit evidence, not a model-quality certification.
 
 
-## AUTHORITATIVE P0 MISSION — TEXT SEMANTIC CORE DEVICE
+## Historical checkpoint — earlier text-carrier wording (superseded by the semantic-core foundation correction)
 - Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
 - Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
 - The semantic core always processes written text: content across languages, scripts, writing systems, character systems, encodings and text formats. Audio, sound, voice, phonemes and speech processing are not its subject or architectural foundation. Existing ASR/audio work stays adjacent/legacy and must not redirect core development.
@@ -142,3 +142,23 @@ This is preservation verification, not a semantic-quality certification of the t
 - TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, terminology, translation memory, segmentation, alignment and semantic evaluation are complementary parallel branches serving one device. One does not exclude another.
 - Every agent contribution must name its connection to the text semantic core and show how it advances the end-to-end written-text path.
 - This checkpoint supersedes prior broad "arbitrary modalities" formulations for the semantic-core objective; historical entries remain intact for traceability.
+
+
+## AUTHORITATIVE P0 FOUNDATION CORRECTION — 2026-12-05
+
+The project owner corrected the earlier "TEXT SEMANTIC CORE" wording: it confused the carrier with the core. This section supersedes that narrow formulation.
+
+**SEMANTIC CORE = MEANING = DISCIPLINE OF THINKING = CULTURE = HUMAN.**
+
+Canonical existing source: [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya). Its README and foundation documents define:
+- PID0 = БЫТИЕ
+- PID1 = СОЗНАНИЕ
+- БЫТИЕ → СОЗНАНИЕ
+- PID1 = ЧЕЛОВЕК = ОПЫТ = ХОЗЯИН
+
+The repository is not merely philosophical reference material: it contains an executable prototype with claims, source snapshots, evidence links and dependency groups, context dimensions, contradiction preservation, versioned hypotheses/tests/observations, isolation-error audit, scalar-practice registry, append-only event history and the finite-state Discipline of Thinking automaton.
+
+**Text's place:** USE takes and emits written text, in any supported language and writing system. Text is the carrier/expression/evidence; it is not the semantic core itself. No natural language is privileged. Translation, normalization, segmentation, XLIFF/TMX/TBX, Unicode and evaluators are supporting mechanisms. The semantic core is grounded in human meaning, culture and the Discipline of Thinking. Audio/sound/voice/phonemes do not define its foundation.
+
+**Required next integration:** connect the existing `disciplina-myshleniya` apparatus to USE's text transformation/evidence/provenance path. Map existing structures before adding anything; do not rebuild its rules, PID0/PID1 foundation, context model, contradiction handling or evidence discipline as a new ontology.
+Canonical house law: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md).
