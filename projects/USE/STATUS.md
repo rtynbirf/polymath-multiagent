@@ -94,7 +94,7 @@ Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from mai
 - transformation.completed and transformation.failed events are append-only and replayable.
 - ProcessingReceipt links source and output evidence.
 - No default translation/ASR/OCR model is claimed; this layer is the executable provenance boundary for connecting real processors.
-- CI pending on the processor-pipeline PR.
+- CI: runs 47520385825 and 47520385974 passed on PR #22 (merge db2c6e78); the earlier pending-state note is superseded.
 
 ## Existing processor candidates discovered in rtynbirf repositories
 - singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected, tests use mocks/frozen results. Model execution still requires an installed runner.
@@ -134,10 +134,10 @@ USE adapter:
 - The adapter returns a transcript artifact with timestamped alignment and language probability; TransformationPipeline records derived evidence and processor provenance.
 - CI checks out voice-atlas-llm at the pinned upstream commit, runs its model-free contract tests, then tests the USE adapter against a fake CLI.
 - Model weights are not bundled; offline production must use a local Faster-Whisper model path and installed dependencies.
-- CI pending on USE PR.
+- CI: runs 47520836679 and 47520836669 passed on USE PR #23 (merge da536e2); the earlier pending-state note is superseded.
 
 ## USE-019 — Singulyar browser translation core
-OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential translation, device-local cache and explicit user-activation statuses. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+- State: MERGED in PR #27 (5948def) and VERIFIED in TASKS.md; supersedes the earlier "OPEN" snapshot kept in git history. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js — browser Translator/LanguageDetector APIs, 39 language codes, explicit user-activation statuses; the browser-only path must stay explicit about availability (see the USE-019/020 union section below).
 
 
 ## PR #23 — voice-atlas Faster-Whisper ASR integration
@@ -151,10 +151,6 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Model weights are not bundled; offline deployments must use a local Faster-Whisper model directory and installed dependencies.
 - CI runs 47520836679 and 47520836669 passed; 75 tests in peer integration run, 75 in USE integration run (one peer-only check skipped where peer path is intentionally absent).
 
-## USE-019 — Singulyar browser translation core
-OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
-
-
 ## USE-020 — browser-to-runtime ingress (in progress)
 - Agent/branch: GPT-6 session, `use/browser-ingress-0.10.0`, 2026-12-05.
 - Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
@@ -163,7 +159,7 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Exact retry of a consumed capability + identical payload replays the durable receipt; changed payload, mismatched binding, expired/unknown capability are rejected. Callback failure rolls back capability consumption for retry.
 - HMAC signing uses timestamp + actual newline + raw body; the shared key remains server-side and is never embedded in browser code.
 - Added 22 tests covering the original 14 ingress cases plus capability acceptance, binding, expiry, replay, changed-payload rejection, callback retry, hash-only persistence and consumption of a second capability on receipt replay.
-- PR/CI status remains pending; do not mark VERIFIED until GitHub Actions passes.
+- PR/CI: PR #27 merged at 5948def; main CI runs 47527669542 and 47527669642 SUCCESS; supersedes the earlier "pending" note.
 
 
 **Security boundary:** the host must authenticate the user/session before issuing a capability. TLS, rate limiting, server deployment and monitoring remain deployment responsibilities.
@@ -287,3 +283,11 @@ This audit currently proves that the tested pipeline and projections preserve th
 - Added per-invariant checks and corruption cases for role swap, negation loss and quantity drift.
 - PR-head CI: USE integration run 47538299151 SUCCESS (248 tests, 2 skipped); USE peer integration run 47538299165 SUCCESS.
 - The golden annotations are a deterministic audit fixture, not a claim that the browser translator or arbitrary language pairs have been certified.
+
+## Status reconciliation r2 — 2026-12-05 (agent zai-USE-pid0)
+- Register wins over prose: active task state is the USE-XXX rows in TASKS.md; sections above are snapshots, superseded text stays in git history.
+- Duplicate section "USE-019 — Singulyar browser translation core" removed (verbatim near-copy); the remaining section states the merged/verified state.
+- Stale markers corrected with recorded run IDs: USE-017 "CI pending" → PR #22 runs 47520385825/47520385974; USE-018 "CI pending" → PR #23 runs 47520836679/47520836669; USE-019 "OPEN" body → merged PR #27 (5948def); USE-020 "PR/CI pending" → main runs 47527669542/47527669642.
+- USE-022 commits 26bbfa2 and ac531f0 are present on main (independent preservation audit + bilingual fixture); the register row stays IN_PROGRESS pending the semantic-quality/coverage gates recorded in its boundary.
+- Drift enforcement: prototype/tests/test_docs_drift.py (USE-030) fails CI on duplicate section titles, OPEN-bodied sections of DONE/VERIFIED tasks, and "CI pending" phrases in their sections.
+- Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
