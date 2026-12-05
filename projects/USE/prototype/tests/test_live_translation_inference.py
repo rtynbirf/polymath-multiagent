@@ -26,6 +26,8 @@ for peer_path in (DISCIPLINE, NEMOY):
     if peer_path and str(Path(peer_path).resolve()) not in sys.path:
         sys.path.insert(0, str(Path(peer_path).resolve()))
 MODEL_ID = "Unbabel/wmt20-comet-qe-da"
+MARIAN_MODEL_ID = "Helsinki-NLP/opus-mt-ru-en"
+MARIAN_REVISION = "fbd6dc73284f95536648512cc21d57f19191961a"
 ARGOS_FROM = "ru"
 ARGOS_TO = "en"
 ARGOS_PACKAGE_VERSION = "1.9"
@@ -58,11 +60,15 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         import argostranslate.package
         import nemoy_witness
         from comet import download_model, load_from_checkpoint
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+        import torch
         from branch_reconciliation import IndependentChecker
         from integrations.nemoy_svidetel import append_to_nemoy
         from thinking_engine.server import App, Handler
         from use import (
             ArgosTranslateBackend,
+            HelsinkiNlpMarianBackend,
             CometEvaluator,
             ContentAddressedStore,
             SemanticCoreCoordinator,
@@ -150,14 +156,18 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         checker = IndependentChecker()
         witness_id = "USE-LIVE-ARGOS-COMET-" + hashlib.sha256(source_bytes).hexdigest()[:12]
 
-        def witness_callback(manifest):
-            return append_to_nemoy(
-                manifest,
-                witness_id,
-                datetime.now(timezone.utc).isoformat(),
-                nemoy_module=nemoy_witness,
-                checker=checker,
-            )
+        def witness_callback_for(finding_id):
+            def callback(manifest):
+                return append_to_nemoy(
+                    manifest,
+                    finding_id,
+                    datetime.now(timezone.utc).isoformat(),
+                    nemoy_module=nemoy_witness,
+                    checker=checker,
+                )
+            return callback
+
+        witness_callback = witness_callback_for(witness_id)
 
         with tempfile.TemporaryDirectory(prefix="use-live-semantic-") as home:
             root = Path(home)
@@ -233,15 +243,170 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                     hashlib.sha256(translated_bytes).hexdigest(),
                 )
 
+                # Second independent real translator: pinned Helsinki-NLP
+                # OPUS-MT model (CC-BY-4.0), evaluated by the same COMET model.
+                marian_snapshot = Path(snapshot_download(
+                    repo_id=MARIAN_MODEL_ID,
+                    revision=MARIAN_REVISION,
+                    allow_patterns=[
+                        "config.json",
+                        "generation_config.json",
+                        "pytorch_model.bin",
+                        "source.spm",
+                        "target.spm",
+                        "tokenizer_config.json",
+                        "vocab.json",
+                        "special_tokens_map.json",
+                    ],
+                ))
+                marian_model_sha256 = sha256_tree(marian_snapshot)
+                marian_tokenizer = AutoTokenizer.from_pretrained(
+                    str(marian_snapshot), local_files_only=True
+                )
+                marian_model = AutoModelForSeq2SeqLM.from_pretrained(
+                    str(marian_snapshot), local_files_only=True
+                )
+                marian_model.eval()
+                marian_backend = HelsinkiNlpMarianBackend(
+                    model_id=MARIAN_MODEL_ID,
+                    revision=MARIAN_REVISION,
+                    model_sha256=marian_model_sha256,
+                    model=marian_model,
+                    tokenizer=marian_tokenizer,
+                    torch_module=torch,
+                    num_beams=6,
+                    max_new_tokens=128,
+                )
+                marian_run_id = "USE-LIVE-MARIAN-COMET-" + hashlib.sha256(source_bytes).hexdigest()[:12]
+                marian_coordinator = SemanticCoreCoordinator(
+                    runtime,
+                    cas,
+                    discipline_gateway=DisciplineGateway(
+                        f"http://127.0.0.1:{server.server_port}"
+                    ),
+                    corpus=corpus,
+                    evaluators=[evaluator],
+                    decision=lambda packet: {
+                        "decision": "hold-for-human-review",
+                        "decision_actor": "test-harness; no production human session",
+                        "selected_output_evidence_id": None,
+                    },
+                    receiver=lambda payload, context: {
+                        "delivered": True,
+                        "output_sha256": hashlib.sha256(payload).hexdigest(),
+                        "evidence_id": context["evidence_id"],
+                    },
+                    witness=witness_callback_for(marian_run_id),
+                )
+                marian_result = marian_coordinator.run_text(
+                    run_id=marian_run_id,
+                    source_bytes=source_bytes,
+                    encoding="utf-8",
+                    source_ref=(
+                        "https://github.com/rtynbirf/ruvson-lyrics/blob/main/"
+                        + track.source_text_path
+                    ),
+                    song_number=2,
+                    corpus_text_path=track.source_text_path,
+                    source_language="ru",
+                    target_language="en",
+                    processors=[ServerTranslationProcessor(marian_backend, source_language="ru")],
+                    processor_context={
+                        "language_pair": "ru-en",
+                        "language_coverage": (
+                            "Helsinki-NLP model card declares Russian→English; "
+                            "this run does not establish semantic correctness"
+                        ),
+                        "output_encoding": "utf-8",
+                    },
+                )
+                self.assertEqual(marian_result.status, "RECORDED")
+                self.assertEqual(len(marian_result.transformations), 1)
+                self.assertEqual(len(marian_result.evaluations), 1)
+                self.assertIsNone(marian_result.delivery)
+                self.assertEqual(
+                    marian_result.human_decision["decision"],
+                    "hold-for-human-review",
+                )
+                self.assertTrue(marian_result.witness["ledger"]["valid"])
+                self.assertTrue(
+                    marian_result.witness["independent_statement_check"]["hash_ok"]
+                )
+                marian_score = marian_result.evaluations[0]["result"]["raw_score"]
+                self.assertIsInstance(marian_score, (int, float))
+                marian_output_hash = marian_result.transformations[0]["output_content_hash"]
+                marian_output_bytes = cas.get("sha256:" + marian_output_hash)
+                marian_output_text = marian_output_bytes.decode("utf-8")
+                self.assertTrue(marian_output_text.strip())
+                self.assertEqual(
+                    marian_result.evaluations[0]["output_sha256"],
+                    hashlib.sha256(marian_output_bytes).hexdigest(),
+                )
+                self.assertEqual(runtime.ledger.verify()[0], True)
+                self.assertTrue(Handler.app.store.verify()["ok"])
+
                 artifact_dir = Path(os.environ.get("USE_LIVE_RUN_OUTPUT_PATH", "live-run-artifact"))
                 artifact_dir.mkdir(parents=True, exist_ok=True)
                 (artifact_dir / "source.txt").write_bytes(source_bytes)
                 (artifact_dir / "translation.txt").write_bytes(translated_bytes)
+                (artifact_dir / "marian-translation.txt").write_bytes(marian_output_bytes)
                 (artifact_dir / "use-ledger.jsonl").write_bytes(
                     (root / "use-ledger.jsonl").read_bytes()
                 )
                 nemoy_bytes = nemoy_ledger_path.read_bytes() if nemoy_ledger_path.exists() else b""
                 (artifact_dir / "nemoy-ledger.jsonl").write_bytes(nemoy_bytes)
+                comparison_manifest = {
+                    "schema": "use.live-engine-comparison/1",
+                    "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
+                    "source_path": track.source_text_path,
+                    "engines": [
+                        {
+                            "engine": "Argos Translate",
+                            "backend_id": backend.backend_id,
+                            "output_sha256": hashlib.sha256(translated_bytes).hexdigest(),
+                            "comet_raw_score": score,
+                            "decision": result.human_decision,
+                            "delivery": result.delivery,
+                        },
+                        {
+                            "engine": "Helsinki-NLP OPUS-MT",
+                            "backend_id": marian_backend.backend_id,
+                            "model_id": MARIAN_MODEL_ID,
+                            "revision": MARIAN_REVISION,
+                            "license": "CC-BY-4.0",
+                            "model_sha256": marian_model_sha256,
+                            "output_sha256": hashlib.sha256(marian_output_bytes).hexdigest(),
+                            "comet_raw_score": marian_score,
+                            "decision": marian_result.human_decision,
+                            "delivery": marian_result.delivery,
+                            "alignment": "line-level character spans; not semantic alignment",
+                        },
+                    ],
+                    "selection": "NO_ENGINE_SELECTED_BY_SYSTEM",
+                    "marian_comparison": {
+                        "run_id": marian_run_id,
+                        "backend_id": marian_backend.backend_id,
+                        "model_id": MARIAN_MODEL_ID,
+                        "model_revision": MARIAN_REVISION,
+                        "model_sha256": marian_model_sha256,
+                        "license": "CC-BY-4.0",
+                        "output_sha256": hashlib.sha256(marian_output_bytes).hexdigest(),
+                        "output_bytes": len(marian_output_bytes),
+                        "comet_raw_score": marian_score,
+                        "decision": marian_result.human_decision,
+                        "delivery": marian_result.delivery,
+                        "witness": marian_result.witness,
+                    },
+                    "limitations": [
+                        "COMET-QE scores are unbounded/noisy and are not truth verdicts.",
+                        "A model score is not a sufficient selection rule.",
+                        "Helsinki output is held for human review; no receiver delivery occurred.",
+                    ],
+                }
+                (artifact_dir / "comparison-run.json").write_text(
+                    json.dumps(comparison_manifest, ensure_ascii=False, indent=2) + "\\n",
+                    encoding="utf-8",
+                )
                 manifest = {
                     "schema": "use.live-semantic-run/1",
                     "run_id": witness_id,
@@ -309,6 +474,9 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                     "comet_model_sha256": model_sha256,
                     "comet_raw_score": score,
                     "status": result.status,
+                    "marian_status": marian_result.status,
+                    "marian_comet_raw_score": marian_score,
+                    "marian_output_sha256": hashlib.sha256(marian_output_bytes).hexdigest(),
                     "witness_valid": result.witness["ledger"]["valid"],
                     "artifact_dir": str(artifact_dir),
                 }, ensure_ascii=False))
