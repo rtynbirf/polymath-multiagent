@@ -5,7 +5,7 @@ from pathlib import Path
 
 from use import (
     USE, BrowserResultIngress, ContentAddressedStore, TextSourceAdapter,
-    make_singulyar_acceptor, JsonReceiver, MarkdownReceiver,
+    make_singulyar_acceptor, JsonLdReceiver, JsonReceiver, MarkdownReceiver,
     CloudEventsReceiver, deliver_all,
 )
 
@@ -66,14 +66,15 @@ class BrowserToRuntimeFanoutTests(unittest.TestCase):
         self.assertEqual(self.runtime.context[output.evidence_id]["derived_from"], self.source.evidence_id)
 
         state = self.runtime.semantic_state()
-        projections = deliver_all(state, [JsonReceiver(), MarkdownReceiver(), CloudEventsReceiver()])
+        projections = deliver_all(state, [JsonReceiver(), JsonLdReceiver(), MarkdownReceiver(), CloudEventsReceiver()])
         self.assertEqual([item["receiver"] for item in projections],
-                         ["json-canonical", "markdown-human", "cloudevents-wire"])
+                         ["json-canonical", "jsonld-graph", "markdown-human", "cloudevents-wire"])
         self.assertEqual([item["format"] for item in projections],
-                         ["application/json", "text/markdown", "application/cloudevents+json"])
+                         ["application/json", "application/ld+json", "text/markdown", "application/cloudevents+json"])
         self.assertEqual(projections[0]["body"]["evidence_count"], 2)
-        self.assertIn("USE Semantic State", projections[1]["body"])
-        self.assertEqual(projections[2]["body"]["data"]["evidence_count"], 2)
+        self.assertEqual(projections[1]["format"], "application/ld+json")
+        self.assertIn("USE Semantic State", projections[2]["body"])
+        self.assertEqual(projections[3]["body"]["data"]["evidence_count"], 2)
 
         # The same bearer capability can replay the exact durable receipt, but cannot rerun the pipeline.
         replay_status, replay_headers, replay = self.ingress.handle(
