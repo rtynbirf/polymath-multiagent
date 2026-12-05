@@ -279,25 +279,57 @@ class BrowserResultIngress:
 
 
 def make_singulyar_acceptor(runtime, cas):
-    """Build the real ingress callback: validate the browser result and run USE.
+    """Build the real ingress callback with request-id idempotency across stores.
 
     The browser bridge performs translation; this callback only ingests its
     result through SingulyarTranslationResultProcessor + TransformationPipeline.
+    The runtime ledger is checked so a crash after pipeline completion but before
+    the ingress receipt commit does not duplicate derived evidence on retry.
     """
-    from .processors import TransformationPipeline
+    import hashlib
+    from .processors import ProcessingReceipt, TransformationPipeline
     from .singulyar import SingulyarTranslationResultProcessor
 
     pipeline = TransformationPipeline(runtime, cas)
 
     def accept(envelope: dict) -> dict:
+        request_id = envelope["request_id"]
+        source_id = envelope["source_evidence_id"]
+        payload_hash = hashlib.sha256(_json_bytes(envelope)).hexdigest()
+        events = runtime.ledger.reload() if runtime.ledger.path is not None else runtime.ledger.events
+        started = {}
+        for event in events:
+            if event["kind"] == "transformation.started":
+                context = event["data"].get("context") or {}
+                if context.get("ingress_request_id") == request_id:
+                    if context.get("ingress_payload_sha256") != payload_hash:
+                        raise ValueError("ingress request_id already transformed with a different payload")
+                    started[event["data"]["transformation_id"]] = event["data"]
+            elif event["kind"] == "transformation.completed":
+                transformation_id = event["data"].get("transformation_id")
+                if transformation_id in started:
+                    return {
+                        "transformation_id": transformation_id,
+                        "source_evidence_id": event["data"]["source_evidence_id"],
+                        "output_evidence_id": event["data"]["output_evidence_id"],
+                        "processor_id": event["data"]["processor_id"],
+                        "processor_version": event["data"]["processor_version"],
+                        "source_content_hash": event["data"]["source_content_hash"],
+                        "output_content_hash": event["data"]["output_content_hash"],
+                    }
+
         processor = SingulyarTranslationResultProcessor(
-            envelope, expected_request_id=envelope.get("request_id")
+            envelope, expected_request_id=request_id
         )
         receipt = pipeline.transform(
-            envelope["source_evidence_id"],
+            source_id,
             processor,
             target_language=envelope["target_language"],
             target_media_type="text/plain",
+            context={
+                "ingress_request_id": request_id,
+                "ingress_payload_sha256": payload_hash,
+            },
         )
         return receipt.to_dict()
 
