@@ -1,6 +1,6 @@
 # USE shared task register
 
-Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** every task serves the one written-TEXT semantic-core device defined in [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); read it before claiming work.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
