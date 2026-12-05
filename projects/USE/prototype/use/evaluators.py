@@ -96,8 +96,8 @@ class CometEvaluator:
 
     def evaluate(self, source_bytes: bytes, output_bytes: bytes, context: dict | None = None) -> dict:
         context = dict(context or {})
-        source = _decode_text(source_bytes, "source")
-        hypothesis = _decode_text(output_bytes, "hypothesis")
+        source = _decode_text(source_bytes, "source", context.get("source_encoding", "utf-8"))
+        hypothesis = _decode_text(output_bytes, "hypothesis", context.get("output_encoding", "utf-8"))
         reference = context.get("reference_text")
         if self.reference_free:
             if reference is not None:
