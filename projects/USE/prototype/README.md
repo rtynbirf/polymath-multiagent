@@ -117,3 +117,23 @@ receipt = pipeline.transform(
 derived_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 The processor must expose processor_id/version and return ProcessingResult. The pipeline stores the output separately, keeps source evidence immutable, and records start/completion/failure genealogy with alignment, warnings and quality metadata. No built-in translation or recognition model is implied by this interface.
+
+
+## Voice-atlas Faster-Whisper ASR adapter (0.8.0 candidate)
+```python
+from use import FasterWhisperProcessor, TransformationPipeline
+processor = FasterWhisperProcessor.from_voice_atlas_checkout(
+    "voice-atlas-llm",
+    model_name_or_path="/models/faster-whisper-small",
+    device="cpu",
+    compute_type="int8",
+    language=None,
+)
+receipt = TransformationPipeline(runtime, cas).transform(
+    audio_evidence.evidence_id,
+    processor,
+    target_media_type="application/vnd.use.transcript+json",
+)
+transcript_evidence = runtime.evidence[receipt.output_evidence_id]
+```
+The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py` CLI and returns the `use.transcript/1` schema with language probability, segment timestamps and word alignment. Model weights are not bundled. ASR detects the source language; it does not accept a target language or perform translation.

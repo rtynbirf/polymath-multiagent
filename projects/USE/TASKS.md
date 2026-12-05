@@ -21,7 +21,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
-| USE-018 | P0 | OPEN | Existing processor integrations | Connect Singulyar browser translation core and voice-atlas local ASR/TTS components through thin adapters; peer tests and explicit capability/status reporting. |
+| USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
 | USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
@@ -45,9 +45,15 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-017: PR #22 merged as db2c6e7842623305a5c7218d3a3d2c1e86db9287; runs 47520385825 and 47520385974 passed; 70 tests, OK.
 - USE-018: next integration task; candidates identified in rtynbirf/singulyar and rtynbirf/voice-atlas-llm. No implementation is marked complete yet.
 
+- USE-018: GPT-6 session, branch use/whisper-processor-0.8.0. Upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE wrapper and pinned peer CI added; awaiting CI.
+- USE-019: OPEN — Singulyar browser translation core integration; browser-only Translator/LanguageDetector API must remain explicit about availability and user activation.
+
+- USE-018: upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE PR #23 merged as da536e2ebccc6a38818bca2e576ca8dde9157ed6; runs 47520836679 and 47520836669 passed; 75 tests, OK.
+- USE-019: OPEN — integrate Singulyar SINGULYAR-LINK browser translation core as a browser-side processor; keep browser API constraints explicit.
+
 ## Completion log — union merge of `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05)
 
-Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` five times as main advanced (PR #9/#10/#13 peer line → 0.3.0–0.5.1 wave #14/#17/#18/#20 → USE-016 source adapters + verification PR #21 → USE-017 transformation pipeline PR #22). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
+Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` six times as main advanced (PR #9/#10/#13 peer line → 0.3.0–0.5.1 wave #14/#17/#18/#20 → USE-016 source adapters + verification PR #21 → USE-017 transformation pipeline PR #22 → USE-018 Faster-Whisper ASR processor PR #23). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
 
 Union decisions:
 - `integrations/nemoy_svidetel.py`: steward witness machinery (resolve_backend upstream→mirror→injected, append_snapshot, byte-compatible statement_hash) + peer direct path (`append_to_nemoy`, `finding_record_dgf` renamed from `finding_record`, kept verbatim). Both contracts documented in the module docstring.
@@ -56,11 +62,11 @@ Union decisions:
 - `tests/test_use.py`: peer superset taken wholesale. `tests/test_stckg_roundtrip.py`: both suites in one file.
 - `tests/test_adversarial.py`: revision-order test updated to the 0.2.x one-event supersession contract (claim.superseded carries the replacement inline); assertion extended: replacement travels inside the event, replay yields "new", superseded set populated.
 - `integrations/witness_ledger.py`: find_upstream additionally honors the peer-CI env `USE_NEMOY_PATH` (after `NEMOY_SVIDETEL_PATH`, before sibling discovery).
-- Colleague additions (transport/CAS/receivers/outbox/worker/source adapters/transformation pipeline) merge cleanly and were not modified semantically.
+- Colleague additions (transport/CAS/receivers/outbox/worker/source adapters/transformation pipeline/Faster-Whisper ASR wrapper) merge cleanly and were not modified semantically.
 - Automat state (dm/): the branch-side pentad tick was generated from a stale base (chain fork vs main lineage); resolution keeps the main lineage ledger (valid chain) and its recomputed state. The superseded tick remains in git history as revision trace.
 
 Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runtime-protocol present):
-- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **123 tests, OK**.
-- CI-parity (no peer env): pytest → 121 passed, 3 skipped (skipUnless-gated peer-harness tests).
-- ruff: mechanical findings fixed across the union (18 auto-fixed: import sorting, unused imports, quoted annotations); 7 pre-existing findings remain, pinned by their tests' semantics (TRY004 ×2, BLE001 ×2, B017, F841 ×2); 0 new findings introduced.
+- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **128 tests, OK (1 skipped)**.
+- CI-parity (no peer env): pytest → 125 passed, 4 skipped (skipUnless-gated peer-harness tests).
+- ruff: mechanical findings fixed across the union (import sorting, unused imports, quoted annotations); the few remaining findings are pre-existing and pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new findings introduced.
 - Merge state: VERIFIED pending PR #19 merge + CI re-run.
