@@ -388,3 +388,24 @@ Scalar from `FORECAST_2026-12-05-r2.md`: the browser Translator API is not Basel
 - Real QE measurement on own control pairs (COMET-QE or equivalent) remains open; the golden pair is deterministic, not a quality gate.
 - The processor accepts any injected backend; wiring an actual engine (LLM translation via a generalized voice-atlas script, or local MADLAD-400/NLLB) is the follow-up integration decision, with the backend chosen by measured QE on own pairs.
 - HTTP-side backend adapter (outbox/transport-backed) is complementary and unclaimed; does not block this contract.
+## USE-032 PROV-O JSON-LD @context — 2026-12-06 (agent zai-USE-pid0, branch `use/032-prov-o-context-2026-12-06`)
+
+Forecast r2 step USE-032: the JSON-LD projections (graph projection + JsonLdReceiver) emitted a minimal three-prefix @context, so `prov:*` and `use:*` terms relied on consumer-side knowledge. This step ships a versioned, enriched @context with explicit term IRIs — additive only: the previous minimal context is a strict subset, and node shapes are unchanged.
+
+- `prototype/use/prov_context.py` (new): `CONTEXT_VERSION = "use.jsonld-context/1"`, `MINIMAL_CONTEXT` (byte-identical historical reference), `PROV_O_CONTEXT` (3 prefix bindings + explicit `{"@id": ...}` definitions for `prov:Entity`, `prov:wasDerivedFrom`, `prov:generatedAtTime` and all 20 `use:` terms used by the projections).
+- `prototype/use/graph.py`: the inline CONTEXT dict replaced by an import of PROV_O_CONTEXT; module-level name `CONTEXT` preserved, so `use/receivers.py` (imports `CONTEXT` from graph) inherits the enriched context without any edit. No other line touched.
+- `prototype/use/__init__.py`: exports `CONTEXT_VERSION`, `MINIMAL_CONTEXT`, `PROV_O_CONTEXT`; the import/__all__ block was canonicalized with ruff (the file carried one pre-existing I001 finding at the base commit; the file was already being edited for the export, so the mechanical fix stayed inside the touched file).
+- `prototype/tests/test_prov_context.py` (new): 8 invariant tests.
+
+### Honesty gates
+- Types are verified against core.py, not assumed: `Claim.polarity: bool` (core.py:29) → `xsd:boolean`; `Claim.confidence: float|None` (core.py:31) → `xsd:double`; `Evidence.observed_at: str` is populated by `Evidence.make()` with `time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())` (core.py:60) — an ISO 8601 UTC string, so `prov:generatedAtTime` → `xsd:dateTime` is correct and is pinned by a test that fails loudly if the runtime type ever changes.
+- Every `@id` is either a canonical PROV-O IRI (`http://www.w3.org/ns/prov#...`) or a prefix expansion of the three declared prefixes; no new namespaces invented.
+- JSON-LD expansion-library support (full RDF expansion/validation with a real JSON-LD processor) is NOT bundled: the context is plain data validated structurally. Adding a JSON-LD processor dependency remains a separate decision.
+
+- Baseline at branch point `be8a2b4`: 251 tests OK, 9 skipped. After the step: **259 tests OK, 9 skipped** (`python -m unittest discover -s tests`).
+- ruff on touched files: all checks passed (0 findings; the pre-existing I001 in `use/__init__.py` was fixed within the same touched file).
+- Drift test: 3 OK. CI is not verified in this session (sandbox has no credential/run access); the register row stays IN_PROGRESS until PR CI is green.
+
+### Known gaps, next executable action
+- The `use:` vocabulary IRIs (`https://w3id.org/use/vocab#...`) are declarations, not a published ontology document; hosting a real vocabulary document is a separate, unclaimed step.
+- Optional follow-up: emit `use:contextVersion` into projection bodies (kept out of this step to avoid receiver shape changes).
