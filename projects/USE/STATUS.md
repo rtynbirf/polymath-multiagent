@@ -153,3 +153,11 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 ## USE-019 — Singulyar browser translation core
 OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+
+
+## USE-020 — browser-to-runtime ingress (in progress)
+- Agent/branch: GPT-6 session, `use/browser-ingress-0.10.0`, 2026-12-05.
+- Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
+- Planned contract: authenticated HMAC request envelope, timestamp freshness check, bounded request body, JSON/schema/correlation validation, durable SQLite idempotency registry, duplicate replay response, conflict rejection when a request ID is reused with different content, framework-neutral WSGI adapter.
+- The handler that performs the actual USE transformation is injected; this module must not pretend to run the browser Translator API on the Python server.
+- Acceptance: tests for valid receipt, bad signature, stale timestamp, oversized/malformed payload, idempotent retry, conflicting request-ID reuse, callback failure/retry, and WSGI response semantics.
