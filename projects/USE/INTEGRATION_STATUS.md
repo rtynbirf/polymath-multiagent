@@ -85,3 +85,10 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - Actual callback: make_singulyar_acceptor → SingulyarTranslationResultProcessor → TransformationPipeline; derived text enters CAS and provenance ledger, source bytes remain immutable.
 - Multi-receiver E2E test exercises JSON, Markdown and CloudEvents projections from the same semantic state, including replay and crash-window recovery.
 - Test execution and CI result remain pending; do not mark VERIFIED until the Actions run completes successfully.
+
+
+## Merge result and remaining boundary
+- USE-019/020 implementation merged in PR #27 at 5948def6185fd1cb7ae49e71b0efbca8141384ca.
+- Superseded PR #25 and #26 are closed. Singulyar sender PR #117 is merged at 8ab37d2eeb762eb118961c9cfe41406569fdce12.
+- Ingress, adapter, transformation pipeline callback and JSON/Markdown/CloudEvents E2E passed the GitHub Actions integration and peer-integration runs on the tested PR head.
+- Not yet production-complete: the authenticated host-session endpoint that mints and returns browser capabilities is not yet implemented; deployment security and operations (CORS origin allowlist, TLS, rate limits, token cleanup/revocation, monitoring) remain to be connected and tested.
