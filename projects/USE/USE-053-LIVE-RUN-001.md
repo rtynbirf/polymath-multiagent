@@ -41,6 +41,7 @@ The workflow success proves the integration path ran. It does **not** prove that
 - Exact package: `translate-ru_en`, version `1.9`
 - Package URL: https://argos-net.com/v1/translate-ru_en-1_9.argosmodel
 - Package SHA-256: `e9ba8bf722d10a4a4c39f74289d5938fd47eac08dbe4ed0afd22d89445a5c3ac`
+- Package license: **UNKNOWN from the Argos package metadata**. The package is community-contributed; a third-party Hugging Face mirror labels the artifact MIT, but that does not independently establish the upstream package/training-data rights. Do not treat this first baseline as deployment-cleared. See [Argos community model-license discussion](https://community.libretranslate.com/t/model-licenses-for-argos-translate/2442) and [the mirror model card](https://huggingface.co/TiberiuCristianLeon/Argostranslate/blob/87d203bb2f327468181aded3cfe89b2c57c5df70/translate-ru_en-1_9.argosmodel).
 - Output evidence ID: `4edff72b-5f4c-4f4c-8a8e-dec8af8d5b07`
 - Output bytes: `2023`
 - Output SHA-256: `19aeb9abcd5135ecd461582c406ec38fb786b081ce9afd59e927701c05ccaff4`
@@ -102,3 +103,7 @@ These are preliminary audit observations, not a completed semantic annotation. T
 - That MetricX has run.
 
 **Next acceptance target:** retain this run as the first real end-to-end baseline, add span-level source/target correspondence and adversarial semantic checks for negation, participants, relations, modality, quantities, time and omissions; compare another real translation engine on the same immutable source and evaluate both outputs with the same pinned COMET model. Do not select a winner from a single raw score.
+
+## Follow-on engine comparison
+
+A second, license-declared model is being added in parallel: [Helsinki-NLP/opus-mt-ru-en](https://huggingface.co/Helsinki-NLP/opus-mt-ru-en), pinned to revision `fbd6dc73284f95536648512cc21d57f19191961a` and declared CC-BY-4.0. Its line-level character spans are structural alignment only. A second real COMET inference and a hold-for-human-review decision are part of the comparison run; results are not yet included in this run-001 artifact.
