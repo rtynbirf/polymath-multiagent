@@ -103,3 +103,10 @@ Adapter: integrations/nemoy_svidetel.py
 
 ## Resume instruction
 Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial work. Do not restart architecture or replace real peer APIs with mocks.
+
+## 0.3.0 transport / CAS / receivers (2026-12-05)
+- USE-005: protocol-neutral Transport + InMemoryBus (CloudEvents 1.0, idempotency, DLQ) + HttpWebhookTransport
+- USE-006: ContentAddressedStore (sha256, verify-on-read, atomic write, fanout, dedup)
+- USE-007: JsonReceiver + MarkdownReceiver + CloudEventsReceiver; deliver_all without mutation
+- E2E: source → USE → CAS → bus → multi-receiver
+- Practices: CNCF CloudEvents, OCI/GitLab CAS layout, events≠commands, quarantine on handler failure
