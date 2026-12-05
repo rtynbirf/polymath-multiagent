@@ -29,7 +29,7 @@ Meaning catalogue:
 - Unique song-number references: `70`
 
 Lyric registry:
-- Schema: `lrc-registry/1`
+- Schema: `lrc-registry/1`\n- Registry file SHA-256: `4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640`
 - Registry declares: `68` tracks
 - Live `data/lyrics/` directory: `68` numbered LRC files plus `registry.json`
 - All `68` registry paths resolve to files.
