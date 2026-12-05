@@ -128,6 +128,7 @@ class CometEvaluator:
             "model_digest": self.model_digest,
             "reference_free": self.reference_free,
             "language_pair": context.get("language_pair"),
+            "language_coverage": context.get("language_coverage", "UNKNOWN"),
             "raw_score": score,
             "score_scale": "COMET model-native [0,1] (model-specific)",
             "direction": "higher_is_better",
