@@ -5,13 +5,13 @@ Task states: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `VERIFIED`. Update this f
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
 | USE-001 | P0 | IN_PROGRESS | Integration/release steward | Committed 0.1.3 executable source under projects/USE/prototype; add CI entrypoint and preserve discoverability. No duplicated core. |
-| USE-002 | P0 | OPEN | Nemoy integration | Connect USE record to actual `nemoy_witness.append_to_ledger`; run independent verifier against produced ledger; test tampering and replay. |
-| USE-003 | P0 | OPEN | Multiagent runtime | Run real polymath orchestrator; convert AgentReport findings into observations with source/evidence references; prohibit claim promotion without evidence. |
-| USE-004 | P0 | OPEN | ST-CKG formal/data bridge | Implement bidirectional mapping; round-trip every field; classify any non-injective mapping and prove lossy path blocked by default. |
+| USE-002 | P0 | IN_PROGRESS | Nemoy integration | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). Connect USE record to actual `nemoy_witness.append_to_ledger`; run independent verifier against produced ledger; test tampering and replay. |
+| USE-003 | P0 | IN_PROGRESS | Multiagent runtime | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). Run real polymath orchestrator; convert AgentReport findings into observations with source/evidence references; prohibit claim promotion without evidence. |
+| USE-004 | P0 | IN_PROGRESS | ST-CKG formal/data bridge | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). Implement bidirectional mapping; round-trip every field; classify any non-injective mapping and prove lossy path blocked by default. |
 | USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters (e.g. NATS/JetStream, Kafka, HTTP/CloudEvents) behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
 | USE-006 | P1 | OPEN | Evidence/blob storage | Add content-addressed storage for large payloads; hash verification, range/temporal references, retention policy. |
 | USE-007 | P1 | OPEN | Receiver adapters | Add at least two structurally different receivers; render from canonical semantic state without mutating it. |
-| USE-008 | P0 | OPEN | Adversarial QA | Build golden and counterexample suite: negation, modality, ambiguity, contradiction, temporal alignment, context, omissions, revisions, partial streaming. |
+| USE-008 | P0 | IN_PROGRESS | Adversarial QA | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). Build golden and counterexample suite: negation, modality, ambiguity, contradiction, temporal alignment, context, omissions, revisions, partial streaming. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim; identify missing glue, not hypothetical blockers. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; no quality/latency conflation. |
 
