@@ -146,12 +146,42 @@ The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py
 - Identical retries replay the durable receipt; a changed payload, mismatched request/source, expired token or unknown token is rejected. A downstream failure rolls back consumption so the same request can be retried.
 - Trusted server-to-server relays may instead authenticate raw bytes using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`); the HMAC secret must be at least 32 bytes and is never sent to browser code.
 - The injected callback must connect the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline`; ingress does not execute browser APIs.
-- TLS, host-session authentication, rate limiting, reverse-proxy/server deployment and operational monitoring remain deployment responsibilities.
+- CORS: requests carrying an `Origin` outside the configured `allowed_origins` are rejected 403 `ORIGIN_NOT_ALLOWED`; allowlisted origins get exact-origin `Access-Control-Allow-Origin` plus `Vary: Origin`; `OPTIONS` preflight on the route is answered 204. Wildcard `*` origins are rejected at construction. Requests without an `Origin` header (trusted relays, same-host callers) are unaffected.
+
+## Host capability endpoint and deployment hardening (USE-021 candidate)
+`use.host` closes the production gap that remained after USE-020: the host application gets one WSGI app that authenticates the user session, calls the in-process `issue_capability`, and hands the short-lived capability to the browser.
+
+```python
+from use import BrowserResultIngress, make_singulyar_acceptor
+from use import RateLimiter, SignedSessionAuthenticator, make_host_app
+
+ingress = BrowserResultIngress(
+    "data/ingress.sqlite3", ingress_secret, make_singulyar_acceptor(runtime, cas),
+    allowed_origins=["https://app.example"],           # CORS allowlist, wildcard forbidden
+    on_event=lambda event: print(json.dumps(event)),   # JSON-line monitoring stream
+)
+auth = SignedSessionAuthenticator(host_secret)         # HMAC-signed session cookie
+app = make_host_app(
+    ingress, auth,
+    allowed_origins=["https://app.example"],
+    capability_rate_limiter=RateLimiter(30, 60),       # per host session
+    results_rate_limiter=RateLimiter(120, 60),         # per client IP on /v1/translation-results
+    require_tls=True,                                  # HTTPS enforced outside loopback
+    verify_source=runtime_has_evidence,                # refuse to mint for unknown evidence
+)
+```
+
+- `POST /v1/capabilities` flow: TLS policy → CORS allowlist → session cookie verification (`SESSION_MISSING`/`SESSION_INVALID`/`SESSION_EXPIRED`) → per-session rate limit (429 `RATE_LIMITED`) → body validation → optional `verify_source` → `issue_capability(request_id, source_evidence_id, issued_by_session=...)`. The response returns the opaque token once with `Cache-Control: no-store`, TTL bounds inherited from the ingress.
+- Session reference implementation: `SignedSessionAuthenticator.sign_session(user_id)` at login, cookie `use_session=<base64url>.<hmac-sha256>` with `HttpOnly; SameSite=Strict` (+ `Secure` by default); any existing web-framework auth stack can replace it — the endpoint only needs `.authenticate(headers)`.
+- TLS: HTTPS is required for non-loopback clients; loopback keeps plain HTTP for development, mirroring the browser sender policy. Behind a TLS-terminating proxy set `trusted_proxy_headers=True` to honor `X-Forwarded-Proto`.
+- Revocation: `ingress.revoke_capability(token)`, `revoke_request(request_id)` and `revoke_session(session_id)` (logout) kill unconsumed capabilities (401 `CAPABILITY_REVOKED`); an already-consumed capability keeps replaying only its exact-payload durable receipt. `purge_expired_capabilities()` deletes expired rows and runs automatically on every issuance; receipts are never deleted.
+- Monitoring: `metrics.snapshot()` counters on the ingress, the endpoint and the host app; `app.monitoring()` returns one JSON-safe snapshot (counters + capability lifecycle summary: total/active/consumed/revoked). The `on_event` hook emits JSON lines (`capability.issued`, `result.accepted`, `result.replayed`, `request.rejected` with codes) that never contain tokens, payloads or secrets; a failing hook surfaces as `monitoring_hook_failed` instead of breaking transport.
+- Browser side: the Singulyar `use-result-transport.js` module obtains the capability from this endpoint (session-cookie fetch) and then posts the result with the bearer token; both edges are covered by peer CI.
 
 ## Complete browser-to-runtime path
 The Singulyar bridge and USE ingress are now connected by two explicit edges:
 1. Browser host calls the existing SINGULYAR-LINK translation bridge and obtains a use.translation.result/1 envelope.
-2. Authenticated host-session code mints a short-lived capability with the USE runtime; the browser sends the envelope with the bearer capability using the upstream use-result-transport.js helper.
+2. The browser fetches a short-lived capability from the host application's `POST /v1/capabilities` endpoint (authenticated host session cookie), then sends the envelope with the bearer capability using the upstream use-result-transport.js helper.
 3. USE ingress validates the capability and envelope, then make_singulyar_acceptor routes the result through SingulyarTranslationResultProcessor and TransformationPipeline.
 4. The runtime keeps original source evidence immutable, stores translated output as derived evidence, and exposes the same semantic state through JSON, Markdown and CloudEvents receivers.
 
