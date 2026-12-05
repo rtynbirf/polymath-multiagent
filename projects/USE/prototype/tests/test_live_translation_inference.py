@@ -404,7 +404,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                     ],
                 }
                 (artifact_dir / "comparison-run.json").write_text(
-                    json.dumps(comparison_manifest, ensure_ascii=False, indent=2) + "\\n",
+                    json.dumps(comparison_manifest, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8",
                 )
                 manifest = {
@@ -452,6 +452,20 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                     "human_decision": result.human_decision,
                     "delivery": result.delivery,
                     "nemoy_witness": result.witness,
+                    "marian_comparison": {
+                        "run_id": marian_run_id,
+                        "backend_id": marian_backend.backend_id,
+                        "model_id": MARIAN_MODEL_ID,
+                        "model_revision": MARIAN_REVISION,
+                        "model_sha256": marian_model_sha256,
+                        "license": "CC-BY-4.0",
+                        "output_sha256": hashlib.sha256(marian_output_bytes).hexdigest(),
+                        "output_bytes": len(marian_output_bytes),
+                        "comet_raw_score": marian_score,
+                        "decision": marian_result.human_decision,
+                        "delivery": marian_result.delivery,
+                        "witness": marian_result.witness,
+                    },
                     "use_ledger_verification": runtime.ledger.verify()[0],
                     "limitations": [
                         "COMET-QE is an evaluator observation, not a semantic truth verdict.",
