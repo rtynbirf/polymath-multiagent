@@ -74,7 +74,7 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - Capability tokens are random, stored as SHA-256 hashes, bound to request_id + source_evidence_id, expiring, and consumed only after successful downstream acceptance.
 - Exact retry returns the durable receipt; changed payload/binding, expiry and unknown tokens are rejected. Failed downstream handling does not consume the capability.
 - WSGI callable accepts the browser result envelope. Actual Singulyar processor + TransformationPipeline callback remains to be wired after PR #25 lands.
-- 21 ingress unit tests are authored; execution/CI result is still pending. Do not mark VERIFIED.
+- 22 ingress unit tests are authored; execution/CI result is still pending. Do not mark VERIFIED.
 
 
 ## USE-019 + USE-020 — integrated browser translation path (union branch)
