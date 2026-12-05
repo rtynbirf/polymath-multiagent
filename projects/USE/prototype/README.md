@@ -137,3 +137,12 @@ receipt = TransformationPipeline(runtime, cas).transform(
 transcript_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py` CLI and returns the `use.transcript/1` schema with language probability, segment timestamps and word alignment. Model weights are not bundled. ASR detects the source language; it does not accept a target language or perform translation.
+
+
+## Authenticated browser-to-runtime ingress (USE-020 candidate)
+`BrowserResultIngress` exposes a framework-neutral WSGI endpoint at `POST /v1/translation-results`. It accepts a result envelope from a browser host, authenticates the raw request using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`), enforces a timestamp window and body-size limit, and stores successful idempotency receipts in SQLite (WAL, synchronous FULL).
+- Exact retries with the same `request_id` and body return the stored receipt without re-running the handler.
+- Reusing a `request_id` with different bytes returns HTTP 409.
+- A downstream callback failure is not acknowledged or persisted as success; the sender may retry.
+- The callback is injected and should validate/ingest through the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline` after USE-019 lands. The ingress itself does not run browser APIs.
+- The HMAC secret must be at least 32 bytes and provisioned out-of-band; terminate TLS at the deployment edge.
