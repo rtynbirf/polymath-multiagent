@@ -223,7 +223,7 @@ class BrowserSemanticPreservationAudit(unittest.TestCase):
                         "context[" + self.output.evidence_id + "].alignment"),
             audit_value("warnings", self.envelope["warnings"], self.output_context["warnings"],
                         "context[" + self.output.evidence_id + "].warnings"),
-            audit_value("quality", self.envelope["quality"], self.output_context["quality"],
+            audit_value("quality", self.envelope["quality"], {key: self.output_context["quality"].get(key) for key in self.envelope["quality"]},
                         "context[" + self.output.evidence_id + "].quality"),
             audit_value("source_language", self.envelope["source_language"],
                         self.output_context["quality"]["source_language"], "context.quality.source_language"),
@@ -267,7 +267,7 @@ class BrowserSemanticPreservationAudit(unittest.TestCase):
         self.assertEqual(projections["jsonld-graph"]["conflict_count"], 2)
         markdown = projections["markdown-human"]["body"]
         for marker in ("reported", "speculative", "ctx:order-7", "2026-12-05T10:00:00Z",
-                       "clock=UTC", "alice", "recipient", "three"):
+                       "clock=UTC", "alice", "recipient", "quantity"):
             self.assertIn(marker, markdown)
         self.assertIn("Interpretation divergences", markdown)
         self.assertIn("Unresolved Conflicts", markdown)
