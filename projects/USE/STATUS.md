@@ -153,3 +153,23 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 ## USE-019 — Singulyar browser translation core
 OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+
+
+## USE-019 — Singulyar browser translation result integration (branch use/singulyar-result-adapter-0.9.1)
+Upstream:
+- Repository: https://github.com/rtynbirf/singulyar
+- PR #116 merged at 17d2d8d9367f020243633188a53ce3c2b2ab0ce3.
+- New bridge imports the existing SINGULYAR-LINK 0.7.0 translate.js core; no duplicate translator implementation.
+- Result schema use.translation.result/1 carries request/source evidence IDs, processor version, explicit status, source/target language, translated text, warnings and quality metadata.
+- Browser Translator/LanguageDetector API is client-side. Model installation requires a real user gesture; no-api/no-source/downloadable/unavailable/need-action are preserved, not converted to fabricated output.
+- Upstream focused CI passed: 21 tests, 0 failures.
+
+USE ingestion:
+- SingulyarTranslationResultProcessor validates the result schema, processor identity/version, request ID, source evidence ID, target language and media type.
+- Successful translation becomes derived text evidence via TransformationPipeline; source bytes remain immutable.
+- Non-success browser statuses raise explicit SingulyarTranslationStatusError and are recorded as transformation.failed.
+- CI checks out Singulyar at pinned merge commit, runs its upstream Node tests, then runs a cross-language Node→Python test that feeds the actual bridge result into USE.
+- The browser-to-runtime relay is not yet implemented; the host application must transport the result envelope while preserving request/evidence IDs.
+
+## USE-020 — browser-to-runtime transport
+OPEN. The browser bridge produces a result envelope and USE validates/ingests it; a supervised transport/relay from the browser host to the USE runtime remains a separate production task. Do not claim a browser-only API is callable directly from the Python server.
