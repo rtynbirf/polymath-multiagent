@@ -251,14 +251,14 @@ class USE:
         if self.ledger.path is not None:
             self.refresh()
         evidence = Evidence.make(payload, media_type, source_ref)
-        self.ledger.append("evidence.ingested", asdict(evidence))
-        self.evidence[evidence.evidence_id] = evidence
+        evidence_event = self.ledger.append("evidence.ingested", asdict(evidence))
+        self.evidence[evidence.evidence_id] = Evidence(**evidence_event["data"])
         if context is not None:
-            self.ledger.append(
+            context_event = self.ledger.append(
                 "context.attached",
                 {"evidence_ref": evidence.evidence_id, "context": context},
             )
-            self.context[evidence.evidence_id] = context
+            self.context[evidence.evidence_id] = context_event["data"]["context"]
         return evidence
 
     def _validate_claim(self, claim: Claim) -> None:
@@ -272,8 +272,8 @@ class USE:
         if self.ledger.path is not None:
             self.refresh()
         self._validate_claim(claim)
-        self.ledger.append("claim.asserted", asdict(claim))
-        self.claims[claim.claim_id] = claim
+        event = self.ledger.append("claim.asserted", asdict(claim))
+        self.claims[claim.claim_id] = Claim(**event["data"])
         return claim
 
     def revise_claim(self, claim_id: str, replacement: Claim, reason: str) -> Claim:
@@ -283,7 +283,7 @@ class USE:
             raise KeyError(claim_id)
         # Validate before writing any supersession event.
         self._validate_claim(replacement)
-        self.ledger.append(
+        event = self.ledger.append(
             "claim.superseded",
             {
                 "claim_id": claim_id,
@@ -293,7 +293,7 @@ class USE:
             },
         )
         self.superseded.add(claim_id)
-        self.claims[replacement.claim_id] = replacement
+        self.claims[replacement.claim_id] = Claim(**event["data"]["replacement"])
         return replacement
 
     def add_observation(self, observation: dict) -> dict:
@@ -306,8 +306,8 @@ class USE:
         self.observations.append(normalized)
         return copy.deepcopy(normalized)
 
-    def conflicts(self) -> list[dict]:
-        if self.ledger.path is not None:
+    def conflicts(self, refresh: bool = True) -> list[dict]:
+        if refresh and self.ledger.path is not None:
             self.refresh()
         active = [claim for key, claim in self.claims.items() if key not in self.superseded]
         out: list[dict] = []
@@ -345,7 +345,7 @@ class USE:
         return {
             "claims": active_claims,
             "superseded_claim_ids": sorted(self.superseded),
-            "conflicts": self.conflicts(),
+            "conflicts": self.conflicts(refresh=False),
             "observations": copy.deepcopy(self.observations),
             "evidence_count": len(self.evidence),
             "ledger_head": self.ledger.events[-1]["hash"] if self.ledger.events else None,
