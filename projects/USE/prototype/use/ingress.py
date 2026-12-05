@@ -91,7 +91,8 @@ class BrowserResultIngress:
             raise IngressError(400, "INVALID_ENVELOPE", "JSON body must be an object")
         required = (
             "schema", "request_id", "source_evidence_id", "processor_id",
-            "processor_version", "status", "target_language", "media_type",
+            "processor_version", "status", "source_language", "target_language",
+            "translated_text", "media_type", "alignment", "warnings", "quality",
         )
         missing = [key for key in required if key not in envelope]
         if missing:
@@ -101,8 +102,16 @@ class BrowserResultIngress:
         for key in ("request_id", "source_evidence_id", "processor_id", "processor_version", "status", "media_type"):
             if not isinstance(envelope[key], str) or not envelope[key]:
                 raise IngressError(422, "FIELD_INVALID", f"{key} must be a non-empty string")
+        if envelope["status"] not in {"translated", "same", "no-api", "no-source", "downloadable", "downloading", "unavailable", "need-action", "error", "invalid-request", "unsupported-target", "unsupported-source", "source-mismatch"}:
+            raise IngressError(422, "FIELD_INVALID", "unknown translation status")
+        if envelope["source_language"] is not None and not isinstance(envelope["source_language"], str):
+            raise IngressError(422, "FIELD_INVALID", "source_language must be a string or null")
         if not isinstance(envelope["target_language"], str) or not envelope["target_language"]:
             raise IngressError(422, "FIELD_INVALID", "target_language must be a non-empty string")
+        if envelope["translated_text"] is not None and not isinstance(envelope["translated_text"], str):
+            raise IngressError(422, "FIELD_INVALID", "translated_text must be a string or null")
+        if not isinstance(envelope["alignment"], list) or not isinstance(envelope["warnings"], list) or not all(isinstance(v, str) for v in envelope["warnings"]) or not isinstance(envelope["quality"], dict):
+            raise IngressError(422, "FIELD_INVALID", "alignment/warnings/quality have invalid types")
         return envelope["request_id"]
 
     def handle(self, method: str, path: str, headers: dict[str, str], body: bytes):
@@ -114,6 +123,9 @@ class BrowserResultIngress:
             if len(body) > self.max_body_bytes:
                 raise IngressError(413, "BODY_TOO_LARGE", "request body exceeds configured limit")
             normalized = {str(k).lower(): str(v) for k, v in headers.items()}
+            content_type = normalized.get("content-type", "application/json").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
+                raise IngressError(415, "CONTENT_TYPE_UNSUPPORTED", "application/json required")
             self._authenticate(normalized, body)
             try:
                 envelope = json.loads(body.decode("utf-8"))
@@ -141,7 +153,14 @@ class BrowserResultIngress:
                     return 200, {"content-type": "application/json", "x-use-replayed": "true"}, response
 
                 # Callback must return JSON-serializable receipt. Exceptions roll back.
-                receipt = self.accept_result(envelope)
+                try:
+                    receipt = self.accept_result(envelope)
+                except Exception:
+                    db.rollback()
+                    return 503, {"content-type": "application/json", "retry-after": "2"}, {
+                        "status": "retry", "request_id": request_id,
+                        "error": {"code": "DOWNSTREAM_UNAVAILABLE", "message": "result handler failed; retry with the same request_id"},
+                    }
                 response = {
                     "status": "accepted",
                     "request_id": request_id,
@@ -194,7 +213,8 @@ class BrowserResultIngress:
             )
         encoded = _json_bytes(payload)
         phrases = {200: "OK", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized",
-                   404: "Not Found", 409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity"}
+                   404: "Not Found", 409: "Conflict", 413: "Payload Too Large", 415: "Unsupported Media Type",
+                   422: "Unprocessable Entity", 503: "Service Unavailable"}
         start_response(f"{status} {phrases.get(status, 'Error')}", [
             ("Content-Type", headers["content-type"]),
             ("Content-Length", str(len(encoded))),
