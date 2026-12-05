@@ -1,4 +1,4 @@
-# USE — Universal Semantic Exchange 0.5.1
+# USE — Universal Semantic Exchange 0.11.0 (integrated prototype)
 
 Executable integration, durable event, content-addressed payload and durable delivery layers. Python 3.10+.
 
@@ -148,7 +148,7 @@ The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py
 - The injected callback must connect the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline`; ingress does not execute browser APIs.
 - CORS: requests carrying an `Origin` outside the configured `allowed_origins` are rejected 403 `ORIGIN_NOT_ALLOWED`; allowlisted origins get exact-origin `Access-Control-Allow-Origin` plus `Vary: Origin`; `OPTIONS` preflight on the route is answered 204. Wildcard `*` origins are rejected at construction. Requests without an `Origin` header (trusted relays, same-host callers) are unaffected.
 
-## Host capability endpoint and deployment hardening (USE-021 candidate)
+## Host capability endpoint and deployment hardening (USE-023 candidate)
 `use.host` closes the production gap that remained after USE-020: the host application gets one WSGI app that authenticates the user session, calls the in-process `issue_capability`, and hands the short-lived capability to the browser.
 
 ```python
@@ -186,3 +186,11 @@ The Singulyar bridge and USE ingress are now connected by two explicit edges:
 4. The runtime keeps original source evidence immutable, stores translated output as derived evidence, and exposes the same semantic state through JSON, Markdown and CloudEvents receivers.
 
 The callback includes request-level recovery: if the transformation ledger completed but the ingress receipt transaction did not commit, a retry finds the completed transformation by request ID + canonical envelope hash and returns the original receipt instead of creating duplicate evidence.
+
+
+## Current integration checkpoint (2026-12-05)
+The browser translation path and runtime ingress are integrated and verified in main (PR #27; USE integration and peer-integration workflows passed). The host capability WSGI prototype is in `host/session_endpoint.py`; its nine focused tests are in `tests/test_host_capability.py` and run with the full suite.
+
+**Development boundary:** `/v1/session` is a test bootstrap, not production authentication. A production host must inject its real authenticated session/identity provider. TLS termination, deployed CORS policy, distributed rate limiting and operational controls are deferred; do not treat this prototype as production-ready.
+
+**Next semantic work:** audit the existing Claim, graph, ST-CKG, translation-result and provenance contracts for temporal/context/alignment coverage before extending them. Preserve original modality payloads and loss reports; do not introduce a forced single canonical ontology.

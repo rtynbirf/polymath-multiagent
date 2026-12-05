@@ -238,7 +238,7 @@ class BrowserIngressTests(unittest.TestCase):
 
 
 class IngressDeploymentHardeningTests(unittest.TestCase):
-    """USE-021: CORS allowlist, revocation, purge, metrics and migration."""
+    """USE-023: CORS allowlist, revocation, purge, metrics and migration."""
 
     ORIGIN = "https://app.example"
     OTHER_ORIGIN = "https://evil.example"

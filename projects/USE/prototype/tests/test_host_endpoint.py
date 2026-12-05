@@ -1,4 +1,4 @@
-"""USE-021 tests: host capability endpoint, session auth, rate limits, TLS, CORS, monitoring."""
+"""USE-023 tests: host capability endpoint, session auth, rate limits, TLS, CORS, monitoring."""
 import io
 import json
 import tempfile

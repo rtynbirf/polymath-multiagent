@@ -195,14 +195,43 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 - Post-merge CI confirmation: the main-branch USE integration workflow run 47527669542 and USE peer-integration workflow run 47527669642 both completed with conclusion SUCCESS on merge commit 5948def6185fd1cb7ae49e71b0efbca8141384ca. This supersedes the earlier snapshot above saying main CI was still running.
 
-## USE-021 — host capability endpoint + deployment hardening (branch use/host-capability-endpoint-0.12.0)
-Agent/branch: zai-USE-host-endpoint, `use/host-capability-endpoint-0.12.0`, 2026-12-05. Scope: the exact remaining P0 gap from the post-merge checkpoint — authenticated host-session capability issuance endpoint plus CORS/TLS/rate-limit/revocation/monitoring configuration, all tested.
+## Host-session capability endpoint (2026-12-05)
+- `host/session_endpoint.py`: HostCapabilityApp WSGI surface
+- Flow: authenticate session → in-process `issue_capability` → short-lived Bearer to browser
+- CORS allowlist (credentialed; never `*`), HTTPS enforcement flag, per-IP + per-session rate limits
+- Revoke by token hash / user, TTL cleanup, `/v1/metrics` counters
+- 9 unit tests green (`tests/test_host_capability.py`)
+- TLS termination remains deployment responsibility; module refuses capability routes when `require_https=True` and scheme is http
+- Union (USE-023, agent zai-USE-host-endpoint): revoke/cleanup additionally delegate to the durable ingress revocation store (`revoke_capability_by_hash`/`purge_expired_capabilities`) — before the union a "revoked" token stayed valid inside `ingress_capabilities`; `/v1/session` dev bootstrap and the HTTP surface are unchanged. Production contract lives in `use/host.py` (below).
+
+
+## USE-023 — host capability endpoint + deployment hardening (branch use/host-capability-endpoint-0.12.0)
+Agent/branch: zai-USE-host-endpoint, `use/host-capability-endpoint-0.12.0`, 2026-12-05 (renumbered from a colliding USE-021 claim after main redefined USE-021/022 for semantic work). Scope: the remaining production gap from the post-merge checkpoint — durable revocation/cleanup plus a deployment-hardened issuance endpoint, all tested; complementary to USE-021/022 (no schema overlap).
 
 - New `use/host.py`: `HostCapabilityEndpoint` (framework-neutral `handle()` + WSGI callable) implements `POST /v1/capabilities`: route check → TLS policy (HTTPS required outside loopback; `trusted_proxy_headers=True` honors `X-Forwarded-Proto`) → CORS allowlist → session authentication → per-session rate limit → body validation → optional `verify_source` → in-process `ingress.issue_capability(..., issued_by_session=...)`. Response returns the opaque token once with `Cache-Control: no-store`; TTL bounds inherited from the ingress.
-- `SignedSessionAuthenticator`: reference HMAC-SHA256 signed session cookie (`use_session=<base64url(payload)>.<hex sig>`, payload `{sid,uid,exp}`), `HttpOnly; SameSite=Strict` (+`Secure` default), constant-time compare, explicit `SESSION_MISSING`/`SESSION_INVALID`/`SESSION_EXPIRED`. Any real auth stack can replace it — the endpoint only needs `.authenticate(headers)`.
+- `SignedSessionAuthenticator`: reference HMAC-SHA256 signed session cookie (`use_session=<base64url(payload)>.<hex sig>`, payload `{sid,uid,exp}`), `HttpOnly; SameSite=Strict` (+`Secure` default), constant-time compare, explicit `SESSION_MISSING`/`SESSION_INVALID`/`SESSION_EXPIRED`. Any real auth stack can replace it — the endpoint only needs `.authenticate(headers)`; unlike the `/v1/session` dev bootstrap it binds no identity by itself.
 - `RateLimiter`: thread-safe fixed-window limiter with injectable clock; per host session on issuance, per client IP on `/v1/translation-results` inside `HostApplication` (429 + `Retry-After`, keys isolated, window reset).
 - `make_host_app`/`HostApplication`: one WSGI deployment unit routing `/v1/capabilities` → endpoint, everything else → ingress; `monitoring()` returns a JSON-safe snapshot (ingress/host/app counters + capability lifecycle summary total/active/consumed/revoked).
-- `use/ingress.py` hardening: CORS allowlist on the ingress route (403 `ORIGIN_NOT_ALLOWED` for unknown origins, exact-origin `Access-Control-Allow-Origin` + `Vary: Origin` for allowlisted, 204 preflight, wildcard `*` rejected at construction); capability revocation — `revoke_capability`/`revoke_request`/`revoke_session` (401 `CAPABILITY_REVOKED`; consumed capabilities keep replaying only their exact-payload receipt); `purge_expired_capabilities()` (auto-run on issuance, receipts never deleted); idempotent schema migration adding `revoked_at` + `issued_by_session` columns and an `expires_at` index without touching existing rows; configurable `route`; `IngressMetrics` counters + optional `on_event` JSON-line hook (tokens/payloads/secrets never appear in events; hook failure → `monitoring_hook_failed` counter, transport unaffected).
-- Tests: `tests/test_host_endpoint.py` (39 tests: session roundtrip/tamper/expiry, TLS non-loopback rejection and loopback allowance, forwarded-proto trust, rate limit per session and per IP, CORS preflight/allowlist/credentials, TTL bounds, body validation, verify_source, logout revocation E2E, receipt-replay after logout, monitoring snapshot, WSGI) + `tests/test_ingress.py` extended to 41 (CORS, revocation by token/request/session, purge, summary, metrics, event-hook safety, migration from pre-USE-021 schema, custom route).
-- Local verification (2026-12-05): `python -m unittest discover -s tests` → 215 tests, OK (5 skipped peer-gated); ruff on the changed files → 0 findings; repo-wide ruff → 20 findings, all pre-existing (baseline was 24; mechanical auto-fixes reduced the pre-existing count, 0 new).
-- Upstream edge: Singulyar `use-result-transport.js` gains `fetchUSECapability` (session-cookie fetch of the capability from this endpoint before `postUSETranslationResult`); tracked as a separate upstream PR — see TASKS.md USE-021 completion log.
+- `use/ingress.py` hardening: CORS allowlist on the ingress route (403 `ORIGIN_NOT_ALLOWED` for unknown origins, exact-origin `Access-Control-Allow-Origin` + `Vary: Origin` for allowlisted, 204 preflight, wildcard `*` rejected at construction); durable capability revocation — `revoke_capability`/`revoke_capability_by_hash`/`revoke_request`/`revoke_session` (401 `CAPABILITY_REVOKED`; consumed capabilities keep replaying only their exact-payload receipt); `purge_expired_capabilities()` (auto-run on issuance, receipts never deleted); idempotent schema migration adding `revoked_at` + `issued_by_session` columns and an `expires_at` index without touching existing rows; configurable `route`; `IngressMetrics` counters + optional `on_event` JSON-line hook (tokens/payloads/secrets never appear in events; hook failure → `monitoring_hook_failed` counter, transport unaffected).
+- Union glue: `host/session_endpoint.py` revoke/cleanup now call the ingress durable store when present; both HTTP contracts (`/v1/capability/issue` dev surface and `/v1/capabilities` hardened surface) coexist, attribution preserved (grok prototype = PR #31/787b1d4; durable revocation + hardened contract = this branch).
+- Upstream edge: Singulyar `use-result-transport.js` gains `fetchUSECapability` + `sendUSETranslationResult` (session-cookie fetch of the capability from this endpoint before `postUSETranslationResult`); upstream PR singulyar#118 — peer pin update follows its merge.
+
+
+## Authoritative reconciliation checkpoint — 2026-12-05
+
+**Current main:** `c8868780e9d1bf768275c2f88d4cfc7e498d2f85` (the commit is a Pentad ledger/state append; USE source is unchanged from parent `787b1d406e0bb798cf496a5613895ee23d51bf1c`).
+
+### Verified implementation
+- USE-019/020 browser translation → ingress → TransformationPipeline → immutable source/derived CAS evidence → JSON/Markdown/CloudEvents receivers is merged in PR #27 at `5948def6185fd1cb7ae49e71b0efbca8141384ca`.
+- PR #27's integration and peer-integration checks passed; the later main code checkpoint `787b1d4` also passed USE integration run `47530215537` and USE peer integration run `47530215454`.
+- Singulyar browser sender is merged upstream in PR #117 at `8ab37d2eeb762eb118961c9cfe41406569fdce12`.
+- Host capability/session prototype exists in `prototype/host/session_endpoint.py`; focused suite `prototype/tests/test_host_capability.py` contains 9 tests and is executed by the main USE integration workflow.
+
+### Important boundary — not production identity integration
+`HostCapabilityApp` is an executable host-side prototype. Its `/v1/session` route is a development/test bootstrap that accepts a supplied `user_id`; it does not authenticate a real user. Production integration must replace that bootstrap with the host application's existing authenticated session/identity provider. TLS termination, deployed CORS allowlist, distributed rate limiting, operational monitoring and production revocation/retention remain deferred by the project decision; they are not blockers for semantic-core work. (USE-023 closes the durable revocation/cleanup and endpoint-hardening part of this boundary; the identity-provider binding itself stays a deployment decision.)
+
+### Documentation reconciliation
+Older paragraphs below record earlier snapshots (`candidate`, `OPEN`, `CI pending`). They are retained as history; this checkpoint supersedes them. Active task state is in `TASKS.md`.
+
+### Resume point
+Start with USE-021: inspect current Claim/graph/ST-CKG/translation/provenance contracts; map temporal, speaker/participant, entity-reference, context, alternative-interpretation and uncertainty fields already present; add only missing loss-aware links. Then USE-022 builds independent semantic-preservation tests. Do not introduce a monolithic canonical ontology or flatten source evidence into text. (USE-023 host/deployment hardening runs in parallel — complementary scope.)

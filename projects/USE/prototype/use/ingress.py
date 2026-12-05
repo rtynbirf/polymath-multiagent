@@ -298,15 +298,25 @@ class BrowserResultIngress:
         if not isinstance(token, str) or not token:
             raise ValueError("token is required")
         token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        return self.revoke_capability_by_hash(token_hash)
+
+    def revoke_capability_by_hash(self, token_sha256: str) -> bool:
+        """Revoke one unconsumed capability by its SHA-256 hash.
+
+        Host applications track issued tokens as hashes only, so durable
+        revocation must accept the hash form as well as the raw token form.
+        """
+        if not isinstance(token_sha256, str) or not token_sha256:
+            raise ValueError("token_sha256 is required")
         with self._connect() as db:
             cursor = db.execute(
                 "UPDATE ingress_capabilities SET revoked_at=? "
                 "WHERE token_sha256=? AND revoked_at IS NULL AND consumed_payload_sha256 IS NULL",
-                (self.clock(), token_hash),
+                (self.clock(), token_sha256),
             )
             revoked = cursor.rowcount > 0
         if revoked:
-            self._record("capability.revoked", mode="token", count=1)
+            self._record("capability.revoked", mode="token_hash", count=1)
         return revoked
 
     def revoke_request(self, request_id: str) -> int:
