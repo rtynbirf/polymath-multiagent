@@ -58,6 +58,21 @@ class EvaluatorAdapterTests(unittest.TestCase):
         with self.assertRaises(EvaluatorError):
             evaluator.evaluate(b"\xff", b"candidate", {"reference_text": "reference"})
 
+    def test_comet_uses_explicit_non_utf8_source_and_output_encodings(self):
+        model = FakeCometModel()
+        evaluator = CometEvaluator(model=model)
+        evaluator.evaluate(
+            "источник".encode("windows-1251"),
+            "перевод".encode("windows-1251"),
+            {
+                "reference_text": "эталон",
+                "source_encoding": "windows-1251",
+                "output_encoding": "windows-1251",
+            },
+        )
+        self.assertEqual(model.data[0]["src"], "источник")
+        self.assertEqual(model.data[0]["mt"], "перевод")
+
     def test_metricx24_qe_uses_empty_reference_and_lower_is_better(self):
         captured = {}
 
