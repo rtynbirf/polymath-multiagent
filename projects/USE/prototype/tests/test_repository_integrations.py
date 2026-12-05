@@ -5,7 +5,10 @@ import json
 import os
 import sys
 import unittest
+import tempfile
+import threading
 from pathlib import Path
+from http.server import ThreadingHTTPServer
 
 
 def add_peer_path(env_name):
@@ -20,6 +23,7 @@ def add_peer_path(env_name):
 NEMOY = add_peer_path("USE_NEMOY_PATH")
 RUNTIME = add_peer_path("USE_RUNTIME_PROTOCOL_PATH")
 POLYMATH = add_peer_path("USE_POLYMATH_PATH")
+DISCIPLINE = add_peer_path("USE_DISCIPLINE_PATH")
 
 class TestRealNemoyRepository(unittest.TestCase):
     @unittest.skipUnless(NEMOY, "peer checkout not configured")
@@ -105,6 +109,56 @@ class TestRealPolymathRepository(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(state["observations"]), 2)
         self.assertEqual(len(state["claims"]), 0)
         self.assertTrue(all(o["evidence_refs"] for o in state["observations"]))
+
+
+class TestRealDisciplineRepository(unittest.TestCase):
+    @unittest.skipUnless(DISCIPLINE, "Discipline peer checkout not configured")
+    def test_gateway_captures_real_source_claim_and_evidence(self):
+        from thinking_engine.server import App, Handler
+        from use.discipline import DisciplineGateway
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as home:
+            Handler.app = App(home)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                gateway = DisciplineGateway(
+                    f"http://127.0.0.1:{server.server_port}"
+                )
+                raw = "Смысл сохраняет различия.".encode("utf-8")
+                link = gateway.capture_text(
+                    run_id="USE-050-REAL-PEER-001",
+                    evidence_id="USE-EVD-001",
+                    source_bytes=raw,
+                    source_byte_sha256=hashlib.sha256(raw).hexdigest(),
+                    encoding="utf-8",
+                )
+                claim = gateway.create_position(
+                    link=link,
+                    statement="Проверяемая позиция из USE",
+                    kind="hypothesis",
+                    status="UNKNOWN",
+                )
+                evidence = gateway.link_evidence(
+                    link=link,
+                    claim_id=claim["claim_id"],
+                    relation="records",
+                    dependency_group="USE-050-fixture",
+                    method="real peer integration test",
+                )
+                self.assertEqual(evidence["source_id"], link.discipline_source_id)
+                self.assertEqual(Handler.app.store.verify()["ok"], True)
+                state = Handler.app.model.state()
+                self.assertEqual(len(state["sources"]), 1)
+                self.assertEqual(len(state["claims"]), 1)
+                self.assertEqual(len(state["claims"][0]["evidence"]), 1)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
+                Handler.app.store.close()
 
 if __name__ == "__main__":
     unittest.main()
