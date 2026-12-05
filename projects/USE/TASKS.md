@@ -79,3 +79,6 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - USE-019/020 union: `use/browser-singulyar-union-0.11.0`; adapter, schema, pinned upstream peer test, browser sender proposal PR #117, scoped capability ingress, replay-safe pipeline callback and multi-receiver E2E authored. Await CI.
 
 - Consolidation: PR #27 now carries the combined USE-019/020 implementation from #25 + #26. Upstream Singulyar PR #117 merged at `8ab37d2eeb762eb118961c9cfe41406569fdce12`. The latest code adds scoped capability replay hardening (22 ingress tests); current PR-head Actions still require approval after a Pentad-generated commit. Keep task IN_PROGRESS until latest-head checks pass and PR #27 merges.
+
+
+- Post-merge: consolidated PR #27 is in main (5948def); old PRs #25/#26 are closed as superseded; upstream browser sender PR #117 is merged. Functional CI passed on PR head 91757cb. Remaining P0/P1 work: authenticated host-session capability issuance endpoint, deployment CORS/TLS/rate-limit configuration, and post-merge main CI confirmation.
