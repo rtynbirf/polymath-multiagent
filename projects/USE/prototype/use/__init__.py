@@ -1,6 +1,10 @@
 from .blobstore import ContentAddressedStore, content_hash
 from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
+from .coordinator import SemanticCoreCoordinator, SemanticRunResult
+from .evaluators import CometEvaluator, EvaluatorError, MetricXEvaluator
+from .resources import IcuTextAdapter, ResourceFormatError, TbxTerminologyAdapter, TmxMemoryAdapter
 from .discipline import DisciplineGateway, DisciplineGatewayError, DisciplineLink
+from .ruvson import RuvsonCorpusAdapter, RuvsonCorpusError, MeaningUnit, SongMeaningReference, TextAsset
 from .graph import to_jsonld
 from .host import (
     HostApplication,
@@ -35,6 +39,15 @@ from .whisper import FasterWhisperProcessor
 
 __all__ = [
     "USE",
+    "SemanticCoreCoordinator",
+    "SemanticRunResult",
+    "CometEvaluator",
+    "MetricXEvaluator",
+    "EvaluatorError",
+    "TmxMemoryAdapter",
+    "TbxTerminologyAdapter",
+    "IcuTextAdapter",
+    "ResourceFormatError",
     "BinarySourceAdapter",
     "BrowserResultIngress",
     "ChunkedSourceAdapter",
@@ -45,6 +58,11 @@ __all__ = [
     "DisciplineGateway",
     "DisciplineGatewayError",
     "DisciplineLink",
+    "RuvsonCorpusAdapter",
+    "RuvsonCorpusError",
+    "MeaningUnit",
+    "SongMeaningReference",
+    "TextAsset",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
     "HostApplication",
