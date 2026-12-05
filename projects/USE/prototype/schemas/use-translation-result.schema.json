@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rtynbirf/polymath-multiagent/blob/main/projects/USE/prototype/schemas/use-translation-result.schema.json",
+  "title": "USE browser translation result",
+  "type": "object",
+  "required": [
+    "schema",
+    "request_id",
+    "source_evidence_id",
+    "processor_id",
+    "processor_version",
+    "status",
+    "source_language",
+    "target_language",
+    "translated_text",
+    "media_type",
+    "alignment",
+    "warnings",
+    "quality"
+  ],
+  "properties": {
+    "schema": { "const": "use.translation.result/1" },
+    "request_id": { "type": "string", "minLength": 1 },
+    "source_evidence_id": { "type": "string", "minLength": 1 },
+    "processor_id": { "const": "singulyar.browser-translator" },
+    "processor_version": { "const": "0.7.0" },
+    "status": {
+      "enum": [
+        "translated",
+        "same",
+        "no-api",
+        "no-source",
+        "downloadable",
+        "downloading",
+        "unavailable",
+        "need-action",
+        "error",
+        "invalid-request",
+        "unsupported-target",
+        "unsupported-source",
+        "source-mismatch"
+      ]
+    },
+    "source_language": { "type": ["string", "null"] },
+    "target_language": { "type": ["string", "null"] },
+    "translated_text": { "type": ["string", "null"] },
+    "media_type": { "const": "text/plain" },
+    "alignment": { "type": "array", "items": { "type": "object" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "quality": { "type": "object" }
+  },
+  "additionalProperties": false
+}

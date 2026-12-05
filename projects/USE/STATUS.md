@@ -153,3 +153,33 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 ## USE-019 — Singulyar browser translation core
 OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+
+
+## USE-020 — browser-to-runtime ingress (in progress)
+- Agent/branch: GPT-6 session, `use/browser-ingress-0.10.0`, 2026-12-05.
+- Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
+- Implemented `use/ingress.py`: request-scoped bearer capabilities for browser clients plus HMAC-SHA256 for trusted relays; timestamp freshness; request-size/schema/correlation validation; SQLite WAL + FULL synchronous idempotency receipts; framework-neutral WSGI callable.
+- `issue_capability` is an in-process host API (not a public route): call only after authenticating the user/session. It stores only SHA-256 token hashes, binds each opaque token to request_id + source_evidence_id, enforces expiry, and consumes only after downstream success.
+- Exact retry of a consumed capability + identical payload replays the durable receipt; changed payload, mismatched binding, expired/unknown capability are rejected. Callback failure rolls back capability consumption for retry.
+- HMAC signing uses timestamp + actual newline + raw body; the shared key remains server-side and is never embedded in browser code.
+- Added 22 tests covering the original 14 ingress cases plus capability acceptance, binding, expiry, replay, changed-payload rejection, callback retry, hash-only persistence and consumption of a second capability on receipt replay.
+- PR/CI status remains pending; do not mark VERIFIED until GitHub Actions passes.
+
+
+**Security boundary:** the host must authenticate the user/session before issuing a capability. TLS, rate limiting, server deployment and monitoring remain deployment responsibilities.
+
+## USE-019/020 union — browser result path
+- Singulyar browser result adapter and schema imported from PR #25 branch; bridge remains the existing upstream SINGULYAR-LINK core.
+- USE-020 now supports short-lived one-use browser bearer capabilities and trusted-relay HMAC. Browser capability issuance is an in-process API that must be called only after host-session authentication.
+- Added make_singulyar_acceptor: ingress result → SingulyarTranslationResultProcessor → TransformationPipeline → immutable source + derived CAS evidence.
+- Callback recovery correlates request ID + canonical envelope hash against transformation.started/completed events, avoiding duplicate derived evidence if ingress receipt commit is interrupted after pipeline completion.
+- Added browser→runtime→three-receiver E2E test (JSON, Markdown, CloudEvents) and retry/recovery assertions.
+- Upstream Singulyar browser sender is proposed in PR #117; it uses HTTPS, bearer capability, Idempotency-Key, credentials omitted and no shared HMAC key in browser code.
+- GitHub Actions run 47527178129 (USE peer integration) was queued at the last observation; results are not yet VERIFIED.
+
+- Upstream Singulyar PR #117 merged as 8ab37d2eeb762eb118961c9cfe41406569fdce12. Browser sender helper is now in the upstream peer; USE peer CI pins this merge and runs its five transport tests alongside the bridge tests.
+
+- Consolidation PR #27: https://github.com/rtynbirf/polymath-multiagent/pull/27. It is the clean, single-commit union of the PR #25 adapter and PR #26 ingress changes against current main; PR #25 remains divergent, PR #26 remains a separate overlapping proposal.
+- Upstream Singulyar PR #117 is merged at 8ab37d2eeb762eb118961c9cfe41406569fdce12; the peer workflow now pins that commit and runs the browser sender tests.
+- CI evidence: both USE integration and peer-integration workflows passed on the first consolidated implementation commit 62ca7aa. After additional capability replay hardening (22nd ingress test) and the upstream sender pin, the next workflow runs are pending/queued; the latest Pentad-generated branch commit has action_required. Do not mark the latest head VERIFIED until its checks are approved and pass.
+- Auto-merge for PR #27 was not enabled because GitHub reports the pull request as unstable while the latest checks are action_required.
