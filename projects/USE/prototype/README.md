@@ -66,3 +66,30 @@ CI executes real Nemoy Svidetel, runtime-protocol and polymath-multiagent APIs:
 
 ## Multi-agent continuity
 Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from main and preserve the 0.1.4 adversarial work and colleague's transport/CAS/receiver pipeline.
+
+
+## Evidence-preserving source adapters (0.6.0 candidate)
+```python
+from use import USE, ContentAddressedStore, TextSourceAdapter, StructuredSourceAdapter, BinarySourceAdapter
+runtime = USE(ledger_path="data/use-events.jsonl")
+cas = ContentAddressedStore("data/cas")
+text_evidence = TextSourceAdapter().ingest(runtime, cas, incoming_text, language_hint=None)
+json_evidence = StructuredSourceAdapter().ingest(runtime, cas, structured_object)
+binary_evidence = BinarySourceAdapter().ingest(runtime, cas, media_stream, media_type="audio/example")
+```
+Text bytes are preserved; language_hint is metadata only. Binary payloads are streamed into CAS and represented in the event ledger by compact references.
+
+Chunked media:
+```python
+from use import ChunkedSourceAdapter
+chunks = ChunkedSourceAdapter(runtime, cas)
+chunks.ingest_chunk("stream-1", 0, first_bytes, media_type="audio/example", offset=0,
+                    timestamp_start_ms=0, timestamp_end_ms=500)
+chunks.ingest_chunk("stream-1", 1, next_bytes, media_type="audio/example", offset=first_size,
+                    timestamp_start_ms=500, timestamp_end_ms=1000, is_final=True)
+manifest = chunks.finalize("stream-1")
+original_bytes = chunks.reassemble("stream-1")
+```
+The manifest preserves sequence, byte offsets, SHA-256 references and optional timing. It can be reconstructed after restarting the USE runtime.
+
+These adapters preserve source content and provenance; they do not themselves perform ASR, OCR, translation, codec decoding or semantic interpretation.
