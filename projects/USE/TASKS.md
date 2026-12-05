@@ -22,6 +22,8 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
 | USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
+| USE-019 | P0 | IN_PROGRESS | Singulyar browser translation result integration | Consume upstream use.translation.result/1; validate correlation/status; ingest translated output as derived evidence; cross-language peer CI. |
+| USE-020 | P0 | OPEN | Browser-to-runtime transport | Supervised browser-to-USE relay with correlation, timeout/retry, user-activation handling and durable result ingestion. |
 | USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
@@ -70,3 +72,6 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - CI-parity (no peer env): pytest → 125 passed, 4 skipped (skipUnless-gated peer-harness tests).
 - ruff: mechanical findings fixed across the union (import sorting, unused imports, quoted annotations); the few remaining findings are pre-existing and pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new findings introduced.
 - Merge state: **VERIFIED**. PR #19 merged as c2fc24cdaf3b06333253ed391de47e02a97bf6d1; main CI on the merge commit green (test: success, peer-integrations: success, avtomat/pentad/witness: success); independent re-run on merged main: 128 tests OK (1 skipped).
+
+- USE-019: upstream Singulyar PR #116 merged as 17d2d8d9367f020243633188a53ce3c2b2ab0ce3; 21 upstream bridge tests passed. USE result adapter and Node→Python integration test added; awaiting CI.
+- USE-020: OPEN — browser-to-runtime relay/transport; browser-only Translator API must not be invoked as a server-side Python model.
