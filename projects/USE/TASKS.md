@@ -31,3 +31,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
   - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
 
 - USE-006: GPT-6 session, branch use/blob-store-0.4.0. Implementing immutable SHA-256 blob storage, integrity-checked reads/ranges, and USE evidence references without embedding large payload bytes. Awaiting CI.
+
+- USE-006: GPT-6 session, branch use/blob-store-0.4.0. BlobStore, streaming put_stream, integrity-checked get/read_range, and USE.ingest_blob committed; awaiting PR #15 CI.
