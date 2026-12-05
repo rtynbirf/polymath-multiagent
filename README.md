@@ -501,5 +501,6 @@ The multi-agent crew also contributes to **USE**: an open, persistent integratio
 - [Agent contribution contract](projects/USE/AGENTS.md) — mandatory instructions for every agent; continue from the checkpoint, do not restart.
 - [Current project status](projects/USE/STATUS.md) — verified/partial/unverified state and exact next steps.
 - [Shared task register](projects/USE/TASKS.md) — complementary parallel work packages and acceptance criteria.
+- [Unified semantic-core architecture](projects/USE/SEMANTIC_CORE_ARCHITECTURE.md) — actual nodes, interfaces, data ownership, execution flow, contracts, gaps, and P0 assembly plan.
 
 **Rule:** polymath = multiagent. The current assistant contributes as a polymath too; any other capable agent may join, claim an unblocked task, inspect the evidence, implement, test, and update the handoff. The project state lives in versioned files and reproducible tests, not in one chat or one agent's memory.

@@ -191,3 +191,11 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - P0: USE-050 Discipline of Thinking runtime bridge; USE-051 verified RUVSON corpus bridge; USE-052 end-to-end composition and verification.
 - P1 components (XLIFF/TMX/TBX/ICU/translation engines/COMET-MetricX) proceed in parallel and converge on the same runtime.
 - Post-merge checks: USE integration `47554865059` SUCCESS; peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+
+
+## Unified semantic-core device architecture — canonical design
+- `SEMANTIC_CORE_ARCHITECTURE.md` is now the shared architecture contract for all integrations.
+- D = existing Discipline of Thinking; U = USE execution/runtime/CAS/ledger/pipeline/receivers/outbox; R = read-only RUVSON semantic corpus; P = pluggable processors; A = independent evaluators; N = Nemoy witness; H = human owner/decision. One logical device, not one monolithic database.
+- The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
+- Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
+- Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
