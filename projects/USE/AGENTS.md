@@ -13,19 +13,29 @@ The project owner has explicitly set the operating principle: **POLYMATH = MULTI
 5. Continue from the recorded checkpoint. Do not recreate completed components, duplicate repositories, or replace existing working mechanisms without measured reason.
 
 ## Project objective — P0 primary mission
-Build one executable **SEMANTIC CORE DEVICE** whose core is meaning, disciplined thinking, culture and the human — not a particular text, language, script, encoding or translation engine.
 
-The project owner's governing identity is:
-`СЕМАНТИЧЕСКОЕ ЯДРО = СМЫСЛ = ДИСЦИПЛИНА МЫШЛЕНИЯ = КУЛЬТУРА = ЧЕЛОВЕК`.
+Build one executable mechanism/device whose **semantic core is meaning = Discipline of Thinking = culture = human**.
 
-Use the existing source [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya): `PID0 = БЫТИЕ`, `PID1 = СОЗНАНИЕ`, `БЫТИЕ → СОЗНАНИЕ`, `PID1 = ЧЕЛОВЕК = ОПЫТ = ХОЗЯИН`. Its working apparatus already handles claims, evidence, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit and disciplined recording of unknowns. Connect and develop that apparatus with USE; do not rebuild or replace it.
+The existing [Discipline of Thinking](https://github.com/rtynbirf/disciplina-myshleniya) implementation is the operational/human foundation: PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ, PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН. Connect its existing claims, evidence, dependency groups, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit, scalar-practice registry, append-only history and automaton into the system. Do not rebuild it.
 
-**Text is the written carrier and evidence in the USE exchange path, not the semantic core itself.** The text pipeline accepts written content in any supported language and writing system. No natural language is privileged. Translation, transliteration, normalization and segmentation are transformations/adapters; they do not define meaning and must not silently erase the source's context, distinctions or uncertainty.
+**USE is not the semantic core. USE is the execution, integration, transformation and exchange mechanism** that connects the semantic foundation to existing text processors and receivers.
 
-The operational path is:
-`written source in any language → preserved evidence/context → existing Discipline of Thinking mechanisms + connected text resources/processors → meaning-aware transformation and independent checking → receiver-readable written expression`.
+Text is the written carrier/expression/evidence. It may be in any supported language and writing system; no language is privileged. Translation, normalization, segmentation, XLIFF, TMX, TBX and ICU/Unicode are supporting transformations, not the core. Audio/sound/voice/phonemes do not define the core.
 
-The core is not a speech/audio system: sound, voice and phonemes are outside this mission's foundation. The mission is assembly, not greenfield theory: discover verified global PID0 practice, inspect existing components, connect compatible mechanisms, and write only the missing glue or a proven missing component. TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, scalar practices and evidence systems are complementary branches serving the same device.
+Target path:
+`written source (any supported language) → preserved source/evidence/context → Discipline of Thinking mechanisms → connected text processors/resources → meaning-aware transformation + independent check → receiver-readable written expression → human feedback/choice`.
+
+P0 execution priorities:
+1. Connect the existing Discipline of Thinking engine to USE without duplicating models.
+2. Connect existing semantic material from RUVSON, after checking actual coverage, line/song granularity, provenance and limitations.
+3. Compose and test the end-to-end mechanism using existing text processors and receiver adapters.
+4. Keep final interpretation and choice with the human.
+
+P1 complementary integrations, running in parallel: TMX, TBX, XLIFF, ICU/Unicode/CLDR/BCP 47, multiple translation engines, COMET/MetricX and other independent evaluators. One does not exclude another.
+
+P2: expand language/script coverage, real semantic reference corpora, document-level evaluation, receiver interoperability, reproducible benchmarks and operational reliability.
+
+Read `SEMANTIC_CORE_MISSION.md` before any task. Read the actual Discipline of Thinking source and inspect existing project mechanisms before coding. Integration before invention.
 
 ## Non-negotiable engineering rules
 - Reuse existing working mechanisms and standards. Invent only the missing glue or genuinely missing component.
