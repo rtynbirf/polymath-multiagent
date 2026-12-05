@@ -25,7 +25,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-019 | P0 | VERIFIED | Singulyar browser translation core + result adapter | Existing upstream browser bridge emits use.translation.result/1; pinned peer tests + Python adapter + Node→Python/TransformationPipeline path passed in merged PR #27 CI. |
 | USE-020 | P0 | VERIFIED | Browser-to-runtime ingress + host capability prototype | Scoped one-use capability, SQLite WAL/FULL receipts, replay/crash recovery, Singulyar callback and JSON/Markdown/CloudEvents E2E passed in PR #27 CI; host/session WSGI prototype + 9 focused tests are present and included in main integration suite. Production identity-provider binding remains deferred. |
 
-| USE-021 | P0 | OPEN | Semantic continuity + temporal/context envelope | Audit existing Claim/graph/translation contracts first; add only missing, versioned and loss-aware context/alignment links. Preserve modality payloads, timestamps, speaker/entity references, alternatives and uncertainty; no forced single ontology. Acceptance: counterexample-driven tests for cross-modal references, chronology, negation, roles and revisions. |
+| USE-021 | P0 | IN_PROGRESS | Semantic continuity + temporal/context diagnostics | Audited current Claim/graph/ST-CKG contracts. Implemented distinct interpretation-divergence diagnostics and temporal scope in contradiction detection; added adversarial tests. Next: propagate diagnostics through semantic_state/delivery and inspect cross-modal alignment coverage. |
 | USE-022 | P1 | OPEN | Independent semantic-preservation audit | Build an independent source→derived comparison harness; score assertions, relations, participants/roles, negation, quantities, temporal order and uncertainty separately; critical invariant failures are hard failures, not averaged away. |
 
 ## Agent claim protocol
@@ -95,3 +95,12 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Boundary: `/v1/session` is a development/test bootstrap accepting `user_id`; it is not a production identity provider. Binding to the real host authentication/session system, deployment TLS/CORS policy, distributed rate limiting, operational monitoring and production revocation/retention remain `DEFERRED_BY_DECISION`.
 - Duplicate USE-017 row removed from the active table; its historical entries remain below. Older `pending` statements are historical snapshots and are superseded by this checkpoint, not erased.
 - Next executable work: USE-021 semantic continuity/context audit, then USE-022 independent semantic-preservation harness. Inspect existing `Claim`, `graph.py`, `use.translation.result/1`, ST-CKG bridge and provenance before adding any schema; additive and loss-aware only.
+
+
+## USE-021 implementation checkpoint — 2026-12-05
+- Branch: `use/021-scope-and-modality-diagnostics`.
+- `prototype/use/core.py`: `USE.conflicts()` now scopes incompatible claims by both context_refs and temporal; same content with different epistemic framing is not misclassified as contradiction.
+- Added `USE.interpretation_divergences()`: reports same-content claims whose modality, confidence or language differs, retaining both claim IDs and all compared values. It does not promote or normalize either interpretation.
+- `prototype/tests/test_adversarial.py`: replaced the old test that codified the known modality blind spot; added explicit checks for separate divergence reporting and non-conflict across distinct temporal scopes.
+- Existing Claim already carries temporal, context_refs, modality, confidence, language and evidence_refs. ST-CKG bridge preserves fields absent from Lean Claim in sidecar. Therefore no new canonical schema was introduced.
+- Verification pending on this branch: run full Python test suite and CI. Do not mark VERIFIED until Actions pass.

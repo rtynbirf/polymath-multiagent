@@ -52,17 +52,23 @@ class Modality(unittest.TestCase):
         v = USE.replay(u.export_events())
         self.assertEqual(next(iter(v.claims.values())).modality, "speculative")
 
-    def test_modality_divergence_not_flagged_by_conflicts(self):
-        """WEAKNESS (documented): conflicts() compares object/polarity but not
-        modality — an 'asserted' and a 'speculative' claim over the same triple
-        are not reported as divergent. Kept as an explicit failing expectation
-        of future behavior; no silent normalization happens today either."""
+    def test_modality_divergence_is_reported_separately(self):
         u = seeded(("x", "p", "v"), modality="asserted")
         e = next(iter(u.evidence.values()))
         u.assert_claim(Claim.make("x", "p", "v", modality="speculative", evidence_refs=[e.evidence_id]))
-        self.assertEqual(u.conflicts(), [])  # current documented behavior
-        modalities = {c.modality for c in u.claims.values()}
-        self.assertEqual(modalities, {"asserted", "speculative"})  # both retained
+        self.assertEqual(u.conflicts(), [])
+        divergences = u.interpretation_divergences()
+        self.assertEqual(len(divergences), 1)
+        self.assertEqual(divergences[0]["status"], "INTERPRETATION_DIVERGENCE")
+        self.assertEqual(set(divergences[0]["modalities"]), {"asserted", "speculative"})
+        self.assertEqual({c.modality for c in u.claims.values()}, {"asserted", "speculative"})
+
+    def test_temporally_distinct_claims_are_not_conflicts(self):
+        u = seeded(("x", "p", "before"), modality="asserted")
+        e = next(iter(u.evidence.values()))
+        u.assert_claim(Claim.make("x", "p", "after", temporal="2030-01-01",
+                                 evidence_refs=[e.evidence_id]))
+        self.assertEqual(u.conflicts(), [])
 
 
 class Ambiguity(unittest.TestCase):
