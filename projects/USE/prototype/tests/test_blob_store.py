@@ -1,4 +1,5 @@
 import tempfile
+from io import BytesIO
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,15 @@ class TestContentAddressedBlobStore(unittest.TestCase):
             self.assertEqual(first.size, len(payload))
             self.assertEqual(store.get(first), payload)
             self.assertEqual(store.blob_path(first.sha256), store.blob_path(second.sha256))
+
+    def test_streaming_put_hashes_without_changing_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = BlobStore(directory)
+            payload = bytes(range(256)) * 8192
+            ref = store.put_stream(BytesIO(payload), "application/octet-stream", chunk_size=997)
+            self.assertEqual(ref.size, len(payload))
+            self.assertEqual(store.get(ref), payload)
+            self.assertTrue(store.verify(ref)["valid"])
 
     def test_range_reads_are_bounded(self):
         with tempfile.TemporaryDirectory() as directory:
