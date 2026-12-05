@@ -1,6 +1,6 @@
-# USE — Universal Semantic Exchange 0.4.0 candidate
+# USE — Universal Semantic Exchange 0.4.1 candidate
 
-Executable integration, durable event and content-addressed payload layers. Python 3.10+.
+Executable integration, durable event, transport, receiver and content-addressed payload layers. Python 3.10+.
 
 ## Run tests
 ```bash
@@ -19,22 +19,30 @@ runtime.refresh()
 
 The file-backed ledger serializes appends with an OS lock, reloads the latest head under that lock, flushes and fsyncs each event, validates the full hash chain, and reconstructs runtime state on restart. Revisions are represented as one append-only supersession event carrying the replacement.
 
-## Content-addressed payloads
-Large binary content is stored outside the event ledger:
+## Existing CAS with streaming and USE evidence
+Large binary content uses the shared ContentAddressedStore; no duplicate BlobStore:
 
 ```python
-from use import BlobStore, USE
+from use import ContentAddressedStore, USE
 
-blobs = BlobStore("data/blobs")
-ref = blobs.put_stream(source_stream, "video/mp4")
+cas = ContentAddressedStore("data/cas")
+digest = cas.put_stream(source_stream, media_type="video/mp4")
+blob_ref = cas.describe(digest)
 runtime = USE(ledger_path="data/use-events.jsonl")
-evidence = runtime.ingest_blob(ref, source_ref="capture://segment/42")
-chunk = blobs.read_range(ref, offset=0, length=4096)
+evidence = runtime.ingest_blob(blob_ref, source_ref="capture://segment/42")
+chunk = cas.get_range(digest, 0, 4096)
 ```
 
-Blob paths are SHA-256-addressed. Streaming ingestion uses bounded chunks; payload and directory metadata are fsync'd before the reference is returned. Reads and byte ranges verify the full blob digest and declared size. The USE evidence record stores the compact reference and the original binary hash, not the payload bytes.
+The CAS retains its sha256:<hex> fanout layout and metadata sidecar. Streaming writes use bounded chunks and fsync before returning the address. Reads and byte ranges verify the full digest and size. USE stores the compact reference and original binary hash, not the payload bytes.
 
-The ledger and blob store are local durable components, not a distributed consensus/storage system. Replication, backup/retention, garbage collection, torn-write recovery and chunk/Merkle proofs remain open.
+## Transport and receivers
+The merged 0.3.0 pipeline provides:
+- CloudEvents 1.0 event envelope.
+- InMemoryBus with idempotent publish, ordered dispatch and dead-letter quarantine.
+- HttpWebhookTransport as a thin outbound adapter.
+- JsonReceiver, MarkdownReceiver and CloudEventsReceiver.
+- deliver_all() fans out from canonical semantic_state without mutation.
+- E2E source→USE→CAS→bus→multi-receiver test.
 
 ## Repository-connected integrations
 CI clones and executes the real Nemoy Svidetel, runtime-protocol and polymath-multiagent repositories:
@@ -47,7 +55,8 @@ CI clones and executes the real Nemoy Svidetel, runtime-protocol and polymath-mu
 - Agent findings remain observations; they do not become claims without evidence.
 - USE snapshots are not DGF-NCG findings; Nemoy gates stay UNKNOWN and receipt is not truth.
 - ST-CKG envelope is a field-preserving JSON bridge, not yet native Lean serialization/FFI.
-- Cross-repository publication, broker transport, production multimodal source/receiver adapters and end-to-end acceptance remain open.
+- Durable event ledger and CAS are local components; replication, backup, retention and garbage collection remain open.
+- Production multimodal source adapters, broker-grade transport and end-to-end acceptance against real external receivers remain open.
 
 ## Multi-agent continuity
-Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from the committed checkpoint and preserve all previous tests.
+Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from main and preserve the 0.1.4 adversarial work and colleague's transport/CAS/receiver pipeline.
