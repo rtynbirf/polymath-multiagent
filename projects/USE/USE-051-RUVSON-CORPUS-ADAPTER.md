@@ -1,41 +1,45 @@
-# USE-051 — RUVSON corpus adapter
+# USE-051 — RUVSON corpus and lyric registry adapter
 
-## Implemented boundary
+## Implemented
 
-`use.ruvson.RuvsonCorpusAdapter` is a read-only adapter for the existing
-`rtynbirf/ruvson-lyrics` catalogue at
-`data/RUVSON_vse_smysly.json`.
+`use.ruvson.RuvsonCorpusAdapter` is a read-only adapter for two existing
+sources in `rtynbirf/ruvson-lyrics`:
+
+- `data/RUVSON_vse_smysly.json`: meaning units, classes, groups, axes and
+  song-number references;
+- `data/lyrics/registry.json`: exact LRC paths and per-file SHA-256 values.
 
 The adapter:
-- verifies the exact catalogue bytes by SHA-256 before parsing when an expected
-  digest is supplied;
+- verifies catalogue and registry bytes by SHA-256 when expected digests are
+  supplied;
 - parses the existing `meta / axes / classes / groups / units` structure;
-- preserves each unit's ID, class, group, essence, meaning, song-number
-  references and axes;
-- indexes units by song number without inventing line-level alignments;
-- accepts lyric bytes separately with an explicit repository path and encoding;
-- retains the original byte hash separately from the UTF-8 text hash;
+- indexes meaning units by their existing song-number references;
+- verifies the exact registered path and SHA-256 before attaching an LRC or
+  source-text asset;
+- retains original-byte SHA-256 separately from the decoded UTF-8 SHA-256;
 - emits a coverage manifest that explicitly marks line-level alignment UNKNOWN.
 
-## Verified source
+## Verified source inventory
 
-- Repository: `rtynbirf/ruvson-lyrics`
-- Path: `data/RUVSON_vse_smysly.json`
-- Retrieved Git blob SHA-1: `c3247d783ccfc88025031f42d8850943334fa298`
-- Independently calculated file SHA-256: `6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee`
+Meaning catalogue:
+- Git blob SHA-1: `c3247d783ccfc88025031f42d8850943334fa298`
+- File SHA-256: `6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee`
 - Catalogue version: `2.2`
-- Declared unique track count in `meta.corpus.tracks`: `70`
+- Meaning units: `70`
+- Unique song-number references: `70`
 
-The catalogue's own rules state that it contains meaning formulations, not
-authorial lyric lines, and that units refer to songs by number. Therefore this
-adapter deliberately reports `coverage_granularity=song` and
-`line_level_alignment=UNKNOWN`. It does not infer a line, phrase, or span
-relationship from a song-number association.
+Lyric registry:
+- Schema: `lrc-registry/1`
+- Registry declares: `68` tracks
+- Live `data/lyrics/` directory: `68` numbered LRC files plus `registry.json`
+- All `68` registry paths resolve to files.
+- Meaning references `69` and `70` have no registered LRC entry.
 
-The repository README describes 71 karaoke axes and 70 unique songs. These
-are different counting units; the adapter preserves the catalogue's declared
-track count and separately reports the song numbers actually referenced by
-meaning units.
+The catalogue says its units are meaning formulations, not authorial lyric
+lines, and that units refer to songs by number. The adapter therefore reports
+song-level references and does not infer a line, phrase, or span relationship.
+The repository README's 71 karaoke axes are a separate count and are not
+treated as 71 LRC files.
 
 ## API
 
@@ -43,31 +47,35 @@ meaning units.
 from pathlib import Path
 from use.ruvson import RuvsonCorpusAdapter
 
-raw = Path("data/RUVSON_vse_smysly.json").read_bytes()
+data = Path("data")
 corpus = RuvsonCorpusAdapter.from_file_bytes(
-    raw,
+    (data / "RUVSON_vse_smysly.json").read_bytes(),
+    raw_registry=(data / "lyrics" / "registry.json").read_bytes(),
     expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
 )
 reference = corpus.reference_for_song(2)
+track = corpus.track_for_song(2)
 manifest = corpus.coverage_manifest()
 ```
 
-For an exact lyric file, pass its actual bytes and path to `attach_text()`.
-The adapter does not guess file names or map lyrics to lines in the meaning
-catalogue.
+For an exact lyric file, pass the registry's exact path and the file's original
+bytes to `attach_text()`. With the registry loaded, any path or byte hash that
+does not match the record is rejected. Songs 69 and 70 cannot be attached as
+LRC assets through this registry because no such entries exist there.
 
 ## Tests
 
-- Synthetic contract tests cover hash mismatch, strict decoding, multi-song
-  references, duplicate unit IDs and coverage boundaries.
-- CI checks out the real `ruvson-lyrics` repository and loads the catalogue
-  using its known SHA-256. A changed upstream catalogue fails closed until its
-  new bytes are inspected and the expected digest is deliberately updated.
+- Synthetic tests cover hash mismatch, strict decoding, multi-song references,
+  duplicate unit IDs, registered-path enforcement and text hash mismatch.
+- CI checks out the real `ruvson-lyrics` repository, loads the real catalogue
+  and registry, then opens and SHA-256-verifies all 68 registered LRC files.
+- The real-corpus test asserts the 70 meaning references versus 68 registered
+  lyric files and preserves the exact gap `[69, 70]`.
 
 ## Explicit non-claims
 
-- No claim of complete lyric-file inventory.
 - No line-level semantic coverage.
-- No claim that every song has a meaning unit.
+- No claim that all meaning units align to all lines in a referenced song.
+- No claim that missing registry entries imply that no text exists elsewhere.
 - No promotion of catalogue descriptions to verified text-span evidence.
 - No writes to the RUVSON source repository.
