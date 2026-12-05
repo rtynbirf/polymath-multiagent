@@ -1,0 +1,51 @@
+# USE-052 — SemanticCoreCoordinator (first executable composition)
+
+## Implemented
+
+`use.coordinator.SemanticCoreCoordinator` composes the existing runtime and
+adapters for one written-text run. It is deliberately a thin composition root,
+not a replacement for any peer's state model.
+
+One `run_text()` call:
+1. validates the declared encoding strictly;
+2. stores the exact source bytes in USE CAS and registers the source evidence;
+3. optionally sends the same bytes through DisciplineGateway and records the
+   returned cross-system link;
+4. optionally resolves RUVSON song-level meaning references and records their
+   catalogue provenance and explicit coverage level;
+5. runs supplied USE Processor implementations through the existing
+   TransformationPipeline;
+6. calls each injected evaluator independently and records its own version,
+   source/output hashes and result without averaging scores;
+7. presents the collected run packet to an injected human decision function;
+8. delivers only an output explicitly selected by that decision;
+9. optionally passes the manifest to an injected witness adapter;
+10. records completion or failure in the append-only USE ledger.
+
+## Ownership and limits
+
+- USE owns original bytes, CAS objects, transformation receipts and run events.
+- Discipline owns its own source/claim/evidence model; the coordinator stores
+  only the returned link.
+- RUVSON remains read-only. Song-level catalogue references are not converted
+  into line-level annotations.
+- Evaluators are independent callbacks; their results are retained separately.
+- A machine cannot fabricate the human decision: without a decision callback,
+  no output is delivered. A receiver cannot deliver an output ID that this run
+  did not produce.
+- Nemoy/witness is an injected peer boundary. The coordinator does not claim
+  independent witnessing unless an actual witness adapter is supplied and
+  returns a verifiable result.
+
+## Executable tests
+
+`tests/test_coordinator.py` composes USE/CAS, a Discipline peer stub, RUVSON
+catalogue fixture, a real Processor contract, an evaluator, explicit human
+selection, receiver and witness callback. It checks the append-only run events,
+no-delivery-without-choice, rejection of foreign output IDs, and fail-closed
+encoding errors.
+
+This is the first executable D/U/R/P/A/H/N composition seam. It is not yet a
+production deployment: external evaluator and witness implementations still
+need their concrete peer adapters, and the complete real-peer end-to-end test
+must be added after those adapters are connected.
