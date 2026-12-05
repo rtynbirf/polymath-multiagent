@@ -45,13 +45,22 @@ One `run_text()` call:
 `tests/test_coordinator.py` composes USE/CAS, a Discipline peer stub, RUVSON
 catalogue fixture, a real Processor contract, an evaluator, explicit human
 selection, receiver and witness callback. `test_repository_integrations.py`
-also starts the actual Discipline server and uses the real RUVSON catalogue,
-registry and song-2 LRC file in one end-to-end run. It verifies D candidate
-claims remain UNKNOWN, evidence links exist, all source hashes reconcile, and
-the receiver/witness stages complete. The suite also checks no-delivery-without-
+also starts the actual Discipline server, loads the real RUVSON catalogue,
+registry and song-2 LRC file, and calls the real Nemoy `append_to_nemoy()` peer
+writer plus `IndependentChecker` in one end-to-end run. It verifies D candidate
+claims remain UNKNOWN, evidence links exist, all source hashes reconcile, the
+Nemoy chain verifies, and the independent detached-statement hash verifies. The suite also checks no-delivery-without-
 choice, rejection of foreign output IDs, and fail-closed encoding errors.
 
 This is the first executable D/U/R/P/A/H/N composition seam. It is not yet a
 production deployment: external evaluator and witness implementations still
 need their concrete peer adapters, and the complete real-peer end-to-end test
 must be added after those adapters are connected.
+
+
+## CI evidence
+On source-code commit `205c174e7f84e8818528d8dce7fe9559d534d00d`, both USE workflows
+passed with 270 tests. The peer workflow also passed the upstream Singulyar
+translation and voice-atlas Whisper contract suites. The only later commit
+before the current PR head changes the append-only `dm/ledger.jsonl` and
+`dm/state.json` automation records; no source or test files changed.
