@@ -101,6 +101,8 @@ class ServerTranslationProcessor:
             raise TypeError("translation backend must return BackendTranslation")
         if not isinstance(result.text, str):
             raise TypeError("BackendTranslation.text must be a string")
+        if source_text.strip() and not result.text.strip():
+            raise ValueError("translation backend returned empty text for non-empty source")
         if result.detected_source_language is not None and (
             not isinstance(result.detected_source_language, str)
             or not result.detected_source_language
@@ -112,6 +114,8 @@ class ServerTranslationProcessor:
             raise TypeError("BackendTranslation.alignment must be a list of dicts")
         if not isinstance(result.quality, dict):
             raise TypeError("BackendTranslation.quality must be a dict")
+        if not isinstance(result.alignment_granularity, str) or not result.alignment_granularity:
+            raise TypeError("BackendTranslation.alignment_granularity must be a non-empty string")
         warnings = list(result.warnings)
         if not all(isinstance(item, str) for item in warnings):
             raise TypeError("BackendTranslation.warnings must be a list of strings")
@@ -121,6 +125,8 @@ class ServerTranslationProcessor:
             and result.detected_source_language == target_language
         )
         unchanged = result.text == source_text
+        if same_language and not unchanged:
+            raise ValueError("backend reported the target language as the source but changed the text")
         if same_language:
             warnings.append(_WARNING_SAME_LANGUAGE)
         if unchanged and not same_language:
@@ -136,7 +142,7 @@ class ServerTranslationProcessor:
             "backend_id": self.backend.backend_id,
             "source_language": result.detected_source_language or self.source_language,
             "target_language": target_language,
-            "translation_status": "same" if same_language and unchanged else "translated",
+            "translation_status": "same" if same_language else "translated",
             "semantic_quality": (
                 "backend_reported" if result.quality
                 else "not_independently_assessed"
