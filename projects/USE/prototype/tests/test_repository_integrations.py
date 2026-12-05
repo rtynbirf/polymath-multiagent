@@ -1,5 +1,6 @@
 """Execute actual peer repository APIs in CI; tests skip only outside the peer harness."""
 from __future__ import annotations
+import json
 import os
 import sys
 import unittest
@@ -20,19 +21,38 @@ POLYMATH = add_peer_path("USE_POLYMATH_PATH")
 
 class TestRealNemoyRepository(unittest.TestCase):
     @unittest.skipUnless(NEMOY, "peer checkout not configured")
-    def test_writer_chain_and_independent_statement_checker(self):
+    def test_writer_chain_replay_independent_check_and_tamper_detection(self):
         from integrations.nemoy_svidetel import append_to_nemoy
         import nemoy_witness
         from branch_reconciliation import IndependentChecker
-        result = append_to_nemoy(
-            {"claims": [], "evidence_count": 0, "conflicts": []},
-            "USE-INTEGRATION-TEST-001", "2026-12-05T00:00:00Z",
-            nemoy_module=nemoy_witness, checker=IndependentChecker(),
-        )
-        self.assertTrue(result["ledger"]["valid"])
-        self.assertGreaterEqual(result["ledger"]["count"], 1)
-        self.assertTrue(result["independent_statement_check"]["hash_ok"])
-        self.assertFalse(result["truth_attested"])
+        ledger_path = nemoy_witness.LEDGER_PATH
+        original_bytes = ledger_path.read_bytes()
+        checker = IndependentChecker()
+        try:
+            result = append_to_nemoy(
+                {"claims": [], "evidence_count": 0, "conflicts": []},
+                "USE-INTEGRATION-TEST-001", "2026-12-05T00:00:00Z",
+                nemoy_module=nemoy_witness, checker=checker,
+            )
+            self.assertTrue(result["ledger"]["valid"])
+            self.assertGreaterEqual(result["ledger"]["count"], 1)
+            self.assertTrue(result["independent_statement_check"]["hash_ok"])
+            self.assertFalse(result["truth_attested"])
+            replayed = nemoy_witness.read_ledger()
+            self.assertEqual(replayed[-1]["finding_id"], "USE-INTEGRATION-TEST-001")
+            replay_check = checker.verify_statement(replayed[-1]["detached_statement"])
+            self.assertTrue(replay_check["hash_ok"])
+            self.assertGreaterEqual(len(replayed), 2)
+            replayed[-2]["timestamp"] = str(replayed[-2].get("timestamp", "")) + ".tampered"
+            tampered_lines = [
+                json.dumps(row, ensure_ascii=False, sort_keys=False, separators=(",", ":"))
+                for row in replayed
+            ]
+            ledger_path.write_text(chr(10).join(tampered_lines) + chr(10), encoding="utf-8")
+            tamper_ok, _, _ = nemoy_witness.verify_ledger()
+            self.assertFalse(tamper_ok, "tampering with a chained predecessor must be detected")
+        finally:
+            ledger_path.write_bytes(original_bytes)
 
 class TestRealRuntimeProtocolRepository(unittest.TestCase):
     @unittest.skipUnless(RUNTIME, "peer checkout not configured")
