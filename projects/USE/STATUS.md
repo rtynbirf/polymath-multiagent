@@ -194,3 +194,11 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 
 - Post-merge CI confirmation: the main-branch USE integration workflow run 47527669542 and USE peer-integration workflow run 47527669642 both completed with conclusion SUCCESS on merge commit 5948def6185fd1cb7ae49e71b0efbca8141384ca. This supersedes the earlier snapshot above saying main CI was still running.
+
+## Host-session capability endpoint (2026-12-05)
+- `host/session_endpoint.py`: HostCapabilityApp WSGI surface
+- Flow: authenticate session → in-process `issue_capability` → short-lived Bearer to browser
+- CORS allowlist (credentialed; never `*`), HTTPS enforcement flag, per-IP + per-session rate limits
+- Revoke by token hash / user, TTL cleanup, `/v1/metrics` counters
+- 9 unit tests green (`tests/test_host_capability.py`)
+- TLS termination remains deployment responsibility; module refuses capability routes when `require_https=True` and scheme is http
