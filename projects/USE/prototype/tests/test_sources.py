@@ -58,13 +58,16 @@ class TestSourceAdapters(unittest.TestCase):
             runtime = USE(ledger_path=root / "events.jsonl")
             adapter = ChunkedSourceAdapter(runtime, cas)
             last = adapter.ingest_chunk(
-                "stream-A", 1, b"world", media_type="audio/example", offset=5, is_final=True
+                "stream-A", 1, b"world", media_type="audio/example", offset=5, is_final=True,
+                timestamp_start_ms=500, timestamp_end_ms=1000
             )
             first = adapter.ingest_chunk(
-                "stream-A", 0, b"hello", media_type="audio/example", offset=0
+                "stream-A", 0, b"hello", media_type="audio/example", offset=0,
+                timestamp_start_ms=0, timestamp_end_ms=500
             )
             duplicate = adapter.ingest_chunk(
-                "stream-A", 0, b"hello", media_type="audio/example", offset=0
+                "stream-A", 0, b"hello", media_type="audio/example", offset=0,
+                timestamp_start_ms=0, timestamp_end_ms=500
             )
             self.assertEqual(first.evidence_id, duplicate.evidence_id)
             manifest_evidence = adapter.finalize("stream-A")
@@ -75,6 +78,9 @@ class TestSourceAdapters(unittest.TestCase):
             self.assertEqual([item["sequence"] for item in manifest["chunks"]], [0, 1])
             self.assertEqual([item["offset"] for item in manifest["chunks"]], [0, 5])
             self.assertTrue(manifest["chunks"][-1]["is_final"])
+            self.assertEqual(manifest["chunks"][0]["timestamp_start_ms"], 0)
+            self.assertEqual(manifest["chunks"][1]["timestamp_end_ms"], 1000)
+            self.assertEqual(adapter.reassemble("stream-A"), b"helloworld")
 
     def test_chunk_manifest_reconstructs_after_runtime_restart(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -97,6 +103,7 @@ class TestSourceAdapters(unittest.TestCase):
             manifest = json.loads(cas.get("sha256:" + manifest_evidence.content_hash))
             self.assertEqual(manifest["total_size"], 12)
             self.assertEqual(len(manifest["chunks"]), 2)
+            self.assertEqual(resumed_adapter.reassemble("stream-B"), b"part-1part-2")
 
     def test_missing_chunk_and_conflicting_duplicate_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
