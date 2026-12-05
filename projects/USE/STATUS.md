@@ -160,5 +160,5 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
 - Implemented `use/ingress.py`: HMAC-SHA256 authentication, timestamp freshness, request-size bound, JSON/correlation validation, SQLite WAL + FULL synchronous idempotency receipt store, same-payload replay and conflicting-payload rejection, framework-neutral WSGI callable.
 - Callback performing the USE transformation is injected; ingress does not emulate or invoke browser Translator APIs.
-- Added 11 tests for accepted receipt, idempotent replay, request-ID conflict, invalid signature, stale timestamp, oversize/malformed payload, correlation mismatch, callback retry, route/method and secret strength.
+- Added 14 tests for accepted receipt, idempotent replay, request-ID conflict, invalid signature, stale/non-ASCII timestamp, oversize/malformed payload, correlation mismatch, callback retry, WSGI response, content type, route/method and secret strength.
 - Branch PR/CI status is pending; do not mark VERIFIED until GitHub Actions passes.
