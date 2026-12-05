@@ -1,10 +1,10 @@
 # USE shared task register
 
-Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** every task serves the one written-TEXT semantic-core device defined in [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); read it before claiming work.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** every task serves one semantic-core device whose foundation is meaning = Discipline of Thinking = culture = human, as defined in [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); read it and the Discipline of Thinking source before claiming work.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
-| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable TEXT SEMANTIC CORE DEVICE | Connect existing world-class written-text mechanisms, standards, processors and evaluators into one working source→meaning-preservation→receiver path. This goal governs every agent/task. Canonical contract: `SEMANTIC_CORE_MISSION.md`; coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
+| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable SEMANTIC CORE DEVICE | Connect the existing Discipline of Thinking apparatus, human/cultural meaning and the world’s working text resources/processors into one mechanism. Text is the written carrier, not the core; no language is privileged. Canonical contract: `SEMANTIC_CORE_MISSION.md`; source: [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya); coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
@@ -148,3 +148,11 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Integration comes before invention: find a maintained solution, verify its real contract/license/coverage, inspect project code for an existing compatible part, then write only missing glue or a proven missing component.
 - TMX/TBX/XLIFF/ICU/Unicode/translation engines/COMET/MetricX/other evaluators are complementary parallel branches that all connect to and strengthen the same device.
 - Every agent/issue/branch/PR must state its concrete contribution to the semantic core and the end-to-end text path.
+
+
+## Authoritative foundation correction — 2026-12-05
+- Earlier phrasing "text semantic core" was too narrow and is superseded. The core is **meaning = Discipline of Thinking = culture = human**. Text is the written carrier/evidence and the USE exchange path, not the meaning itself and not a privileged language.
+- Canonical foundation: https://github.com/rtynbirf/disciplina-myshleniya (PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ; PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН). Canonical house rules: https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md
+- Integrate the existing Discipline of Thinking apparatus: claims, sources, evidence, dependency groups, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit, scalar practices and append-only history. Do not rebuild it as a new ontology.
+- The USE carrier remains written text in any supported language/writing system. No language is the semantic foundation. Translation and text processors are supporting transformations, not the core.
+- Audio/sound/voice/phonemes do not define the core. All language/terminology/translation/evaluation workstreams remain complementary.
