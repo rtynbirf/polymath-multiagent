@@ -123,3 +123,12 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 
 ### Audit boundary
 This is preservation verification, not a semantic-quality certification of the translation model. The browser result fixture explicitly records semantic_quality=not_independently_assessed. Current evidence demonstrates that known fields and relationships survive the tested path and that the independent harness catches the listed corruptions. It does not yet establish meaning-equivalence for arbitrary inputs, all modalities, or production translation models. Continue USE-022 with independent semantic comparison fixtures and real processor-quality measurements; do not convert UNKNOWN into PASS.
+
+
+## PR #38 — bilingual semantic-frame audit fixture correction
+- Source and target fixture texts now both express negation; the English and Spanish sentence pair is aligned consistently.
+- Character alignment is recalculated from exact source/target strings (seven segments).
+- Test-owned golden semantic frames compare event, relation, participants and roles, quantity+unit and polarity field by field.
+- Mutations for participant-role swap, negation loss and quantity drift produce per-invariant FAIL records.
+- USE integration run 47538299151 SUCCESS (248 tests, 2 skipped); USE peer integration run 47538299165 SUCCESS.
+- This is controlled semantic-frame audit evidence, not a model-quality certification.
