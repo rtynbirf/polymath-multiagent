@@ -35,7 +35,7 @@ class BrowserIngressTests(unittest.TestCase):
     def signed(self, body=None, timestamp=None, **extra):
         body = self.body if body is None else body
         ts = str(self.now if timestamp is None else timestamp)
-        sig = hmac.new(self.secret, ts.encode() + b"\\n" + body, hashlib.sha256).hexdigest()
+        sig = hmac.new(self.secret, ts.encode() + b"\n" + body, hashlib.sha256).hexdigest()
         headers = {"X-USE-Timestamp": ts, "X-USE-Signature": "sha256=" + sig, **extra}
         return headers, body
 
@@ -144,6 +144,76 @@ class BrowserIngressTests(unittest.TestCase):
     def test_requires_strong_secret(self):
         with self.assertRaises(ValueError):
             BrowserResultIngress(Path(self.tmp.name) / "bad.sqlite3", b"short", lambda _: {})
+
+
+    def bearer(self, token, body=None):
+        body = self.body if body is None else body
+        return {"Authorization": "Bearer " + token, "Idempotency-Key": self.envelope["request_id"]}, body
+
+    def test_scoped_capability_accepts_browser_result(self):
+        token = self.ingress.issue_capability("req-1", "ev-source")
+        headers, body = self.bearer(token)
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 202)
+        self.assertEqual(response["request_id"], "req-1")
+        self.assertEqual(len(self.calls), 1)
+
+    def test_capability_is_bound_to_request_and_source(self):
+        token = self.ingress.issue_capability("req-other", "ev-source")
+        headers, body = self.bearer(token)
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 401)
+        self.assertEqual(response["error"]["code"], "CAPABILITY_INVALID")
+
+    def test_capability_expires(self):
+        token = self.ingress.issue_capability("req-1", "ev-source", ttl_seconds=5)
+        self.now += 6
+        headers, body = self.bearer(token)
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 401)
+        self.assertEqual(response["error"]["code"], "CAPABILITY_EXPIRED")
+
+    def test_capability_replay_is_idempotent(self):
+        token = self.ingress.issue_capability("req-1", "ev-source")
+        headers, body = self.bearer(token)
+        self.assertEqual(self.ingress.handle("POST", "/v1/translation-results", headers, body)[0], 202)
+        status, response_headers, _ = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 200)
+        self.assertEqual(response_headers["x-use-replayed"], "true")
+        self.assertEqual(len(self.calls), 1)
+
+    def test_consumed_capability_cannot_authorize_changed_payload(self):
+        token = self.ingress.issue_capability("req-1", "ev-source")
+        headers, body = self.bearer(token)
+        self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        changed = dict(self.envelope, translated_text="changed")
+        changed_body = json.dumps(changed, separators=(",", ":")).encode()
+        headers, _ = self.bearer(token, changed_body)
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, changed_body)
+        self.assertEqual(status, 409)
+        self.assertEqual(response["error"]["code"], "CAPABILITY_CONSUMED")
+
+    def test_failed_downstream_does_not_consume_capability(self):
+        calls = []
+        def fail_once(_):
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("retry")
+            return {"ok": True}
+        ingress = BrowserResultIngress(Path(self.tmp.name) / "cap-retry.sqlite3", self.secret, fail_once, clock=lambda: self.now)
+        token = ingress.issue_capability("req-1", "ev-source")
+        headers, body = self.bearer(token)
+        self.assertEqual(ingress.handle("POST", "/v1/translation-results", headers, body)[0], 503)
+        self.assertEqual(ingress.handle("POST", "/v1/translation-results", headers, body)[0], 202)
+        self.assertEqual(len(calls), 2)
+
+    def test_capability_table_stores_only_token_hash(self):
+        token = self.ingress.issue_capability("req-1", "ev-source")
+        with self.ingress._connect() as db:
+            rows = db.execute("SELECT token_sha256 FROM ingress_capabilities").fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], hashlib.sha256(token.encode()).hexdigest())
+        self.assertNotEqual(rows[0][0], token)
 
 
 if __name__ == "__main__":
