@@ -1,20 +1,22 @@
 # PRIMARY MISSION — SEMANTIC CORE = MEANING = DISCIPLINE OF THINKING = CULTURE = HUMAN
 
-**Priority P0. This is the one governing objective for USE, every supporting integration, every agent, branch, issue, PR and release.**
+**P0 · The one governing objective for USE and every supporting workstream.**
 
-## 1. The actual goal
+## 1. Goal
 
-Build one executable **SEMANTIC CORE DEVICE**: a mechanism that works with the meaning expressed by a human, rather than mistaking the carrier (a particular text, language, script, encoding or format) for the meaning itself.
+Build one executable mechanism/device whose semantic core is grounded in human meaning, the Discipline of Thinking, culture and human experience.
 
-The project owner's governing identity is:
+The project owner's definition is:
 
-`СЕМАНТИЧЕСКОЕ ЯДРО = СМЫСЛ = ДИСЦИПЛИНА МЫШЛЕНИЯ = КУЛЬТУРА = ЧЕЛОВЕК`
+**СЕМАНТИЧЕСКОЕ ЯДРО = СМЫСЛ = ДИСЦИПЛИНА МЫШЛЕНИЯ = КУЛЬТУРА = ЧЕЛОВЕК.**
 
-This is the project's foundational mandate, not a feature request for another translator, a dictionary, a language model wrapper or a text-normalization library.
+This is not a request to create another translator, language model wrapper, dictionary, text normalizer, knowledge graph or philosophical description. The goal is to connect existing working mechanisms into one operational device.
 
-## 2. Ontological and human foundation — use the existing source, do not invent a substitute
+## 2. Ontological foundation already exists — connect it, do not replace it
 
-The repository [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya) is a primary project source for this foundation. Its canonical README, `docs/00` and architecture record:
+Primary executable source: [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya).
+
+Its project records establish:
 
 ```text
 PID0 = БЫТИЕ
@@ -25,78 +27,136 @@ UNI = 1
 VERS = FORK
 ```
 
-The project's definition of ЧЕЛОВЕК is not merely a biological label or a person's self-applied word. In this model PID1 is consciousness, experience and the author/host of their own choices. The device must not appropriate that will or replace the human's final choice with an automatic verdict.
-
-The existing Discipline of Thinking prototype is already executable. It includes:
-- claims, source snapshots, evidence links and dependency groups;
+The existing Discipline of Thinking implementation already contains working mechanisms for:
+- claims, source snapshots, evidence references and dependency groups;
 - context dimensions: scope, conditions, relations, transformations, history, scale, measurement and boundary;
-- preservation of contradicting positions without deleting or automatically resolving either side;
-- versioned hypotheses, tests tied to exact hypothesis hashes, and observations tied to exact test hashes;
+- preservation of contradicting positions without deleting or automatically selecting one;
+- hypotheses tied to immutable versions, tests tied to hypothesis hashes, and observations tied to test hashes;
 - isolation-error audit, sampling discipline and scalar-practice registry;
-- append-only event history and a deterministic finite-state discipline automaton.
+- append-only event genealogy and a deterministic finite-state discipline automaton.
 
-The goal is to connect and develop this existing mechanism with USE, not to re-describe it as a new ontology or rebuild it from scratch.
+The task is to connect this implementation with USE and the rest of the system. Do not rebuild its foundations, rename its existing mechanisms into a competing ontology, or reduce it to documentation.
 
-## 3. Text and language: carrier, not foundation
+Canonical human-governance source: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md). The human remains the owner of their experience and choices; the device supports disciplined thought and does not appropriate human will.
 
-The USE exchange path receives and emits **TEXT**, but the semantic core is not identical to text, a string, a language, a script or a token sequence.
+## 3. Correct hierarchy: core, execution mechanism, carriers
 
-- No natural language is the privileged or foundational language. Russian, English, Portuguese, Uyghur and every other language are carriers/examples, not the ontology of the core.
-- The source text is evidence/expression; the receiver text is a rendered expression. Between them the system must preserve the meaning, relations, context, culture and uncertainty carried by the source.
-- Writing systems, graphemes, Unicode, encodings, normalization, segmentation, XLIFF, TMX, TBX and translation engines solve specific carrier/processing problems. They are necessary tools, but none is the semantic core.
-- Translation is one transformation inside the device, not the definition of the device.
-- Audio, sound, voice and phonemes are not the foundation of this semantic-core objective. Do not redirect the core toward speech or acoustic processing.
+These are different levels and must never be conflated:
 
-In one line: **any written language in; meaning worked with under the discipline of thinking; receiver-readable written language out.** The language pair never defines the core.
+1. **Semantic core:** meaning, human experience, culture and the Discipline of Thinking.
+2. **Existing foundation mechanism:** the working Discipline of Thinking engine and its rules for context, evidence, contradiction, hypothesis, testing, uncertainty and human choice.
+3. **USE:** the execution, integration, transformation and exchange mechanism that connects the semantic foundation to real text processors and receivers.
+4. **Text and language:** carriers and forms of expression/evidence. Any supported language and writing system may be used. No language is privileged or foundational.
+5. **Supporting components:** translation engines, TMX, TBX, XLIFF, ICU/Unicode, segmentation, alignment, terminology, translation memory, COMET/MetricX and other evaluators. They are complementary tools, not the core and not independent final goals.
 
-## 4. What the discipline contributes operationally
+The USE exchange path receives and emits written text, but **USE itself is not the semantic core**. It is the executable mechanism through which the semantic core works with meaning expressed in text.
 
-Use the existing Discipline of Thinking mechanisms as the operational foundation for handling meaning:
-- keep an assertion connected to its source, evidence, method, dependency and context;
-- do not isolate a fragment from the relations, conditions, transformations, history, scale, measurement and boundaries that define its use;
-- preserve different and contradicting positions; do not average, erase or automatically select a winner;
-- distinguish observation, hypothesis, interpretation, inference, decision and established knowledge;
-- bind tests and observations to exact immutable versions;
-- keep unknown, not measured, not tested and invalid states distinct from zero or pass;
-- preserve branches of inquiry and their ancestry;
-- leave will and final choice with the human; the mechanism disciplines and exposes reasoning, it does not become the owner of the human.
+Audio, sound, voice and phonemes are not the foundation of this mission. Do not redirect the core toward speech or acoustic processing.
 
-These are not new layers to invent: connect the working implementation in `disciplina-myshleniya`, its scalar registry and the canonical `edinyy-svod` rules to the USE text-processing and delivery path.
+## 4. End-to-end target mechanism
 
-## 5. Assembly from PID0 world practice
+```text
+Written source in ANY supported language
+        ↓
+Preserve original text + source + evidence + context
+        ↓
+Existing Discipline of Thinking mechanisms
+(claims · context · relations · contradictions · hypotheses · tests · unknowns · forks)
+        ↕
+Connected text resources and processors
+(TMX · TBX · XLIFF · ICU/Unicode · translators · terminology · memory)
+        ↓
+Meaning-aware transformation and correspondence
+        ↓
+Independent evaluation and counterexample detection
+        ↓
+Receiver-readable written expression in ANY supported language
+        ↓
+Human interpretation, feedback and choice
+```
 
-External global practice is the source of working methods, standards and implementations. Search the world first; then inspect current project code and connect suitable pieces.
+The path is language-independent at the level of its core. Source and receiver languages are parameters/examples, never architectural limits.
 
-**Integration before invention.** Reuse maintained standards, libraries, methods and systems. Write adapters, glue, orchestration, mappings and tests where connections are absent. Create a new component/repository only after proving the concrete gap and the absence of a suitable existing implementation.
+## 5. RUVSON — existing semantic material for real tests
 
-TMX, TBX, XLIFF, ICU/Unicode, translation memory, terminology systems, text segmentation, translation engines, semantic evaluators (COMET/MetricX and others), scalar practices, evidence/provenance systems and the Discipline of Thinking engine are **complementary branches of one device**. They do not exclude each other and none is the final goal by itself.
+[RUVSON](https://github.com/rtynbirf/ruvson), especially [glavy/ruvson-lyrics](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics), contains original written texts, a semantic catalogue and song-level semantic analyses.
 
-## 6. Mandatory agent rules
+Use it as an existing semantic corpus and integration source:
+- inspect the actual text files, semantic catalogue, line-level or song-level analyses and their provenance;
+- map which texts/lines already have meanings and what the granularity really is;
+- do not pretend every line is annotated when it is not;
+- use existing semantic material as reference/test evidence where its origin and scope are clear;
+- connect it to the independent audit and USE pipeline without replacing the RUVSON source or inventing duplicate annotations.
 
-Every agent working on USE or an adjacent integration must:
-1. Read this mission and the Discipline of Thinking source before claiming work.
-2. State which part of the semantic-core device the task advances.
-3. Discover and verify current global PID0 practice; a single GitHub account is not the universe of solutions.
-4. Inspect existing implementations in `disciplina-myshleniya`, `edinyy-svod`, USE and relevant peer projects before writing a duplicate.
-5. Preserve source text, semantic claims, context, relations, provenance, uncertainties, alternatives and history.
-6. Connect the implementation to the shared end-to-end path rather than making an isolated demo.
-7. Test with counterexamples that could refute the proposed mapping or transformation.
-8. Record actual code, commit, tests, CI evidence, boundaries and next connection in shared project records.
-9. Never call successful field preservation or an evaluation score proof of human meaning by itself.
+## 6. PID0 — external global practice
 
-## 7. Definition of success
+The reference environment is the world's best currently working practice: primary standards, maintained implementations, research, tested methods, real APIs and reproducible results. One GitHub account is not the universe of available solutions.
 
-A human meaning expressed in a written source of any supported language passes through connected existing text resources and processors. The mechanism retains the relevant context, relations, culture, evidence, distinctions and uncertainty under the Discipline of Thinking. It produces a written expression readable by the intended receiver, without silently changing the meaning or taking the human's place as author/owner.
+Search externally first; establish real contracts, language coverage, format compatibility, licenses, maturity, failure modes and measured quality. Then inspect project repositories to find existing compatible parts and connect them.
 
-The result is independently testable, reproducible and falsifiable. The core is judged by preservation and disciplined handling of meaning — **not by the language used to express it**.
+**Integration before invention.** Build missing adapters, glue, orchestration, mappings and tests. Create a new system or repository only when a concrete gap is demonstrated and no suitable existing solution is available.
 
-## 8. Canonical project sources
+## 7. Priorities and execution order
 
-- Discipline of Thinking repository: https://github.com/rtynbirf/disciplina-myshleniya
-- Its foundational README: https://github.com/rtynbirf/disciplina-myshleniya/blob/main/README.md
-- Canonical house/Constitution: https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md
-- USE shared agent contract: `projects/USE/AGENTS.md`
-- Global agent contract: `AGENTS.md`
-- Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49
+### P0 — build the actual semantic-core device
+1. **Connect Discipline of Thinking → USE.** Map the existing executable claims/evidence/context/contradiction/hypothesis/test/observation/fork/scalar/automaton mechanisms to the USE runtime. Reuse implementations; do not make a parallel model.
+2. **Connect existing semantic corpora, starting with RUVSON.** Determine exact annotation coverage and provenance, and connect only verified existing semantics to test/evaluation workflows.
+3. **Compose the end-to-end execution path.** Demonstrate real written source → disciplined semantic handling → existing text processors → independent checks → receiver-readable written result.
+4. **Provide a human-controlled result.** Preserve alternatives, uncertainties and contradictions. The device must not silently decide for or replace the human.
 
-Every agent must read this mission before taking USE work. This mission supersedes earlier formulations that called the objective merely a "text semantic core device": text is the carrier; meaning/disciplined thought/culture/human is the core.
+### P1 — connect complementary text technologies in parallel
+- TMX: existing translation-memory interchange and retrieval.
+- TBX: terminology and concept resources.
+- XLIFF: translation job/segment exchange and inline structure.
+- ICU/Unicode/CLDR/BCP 47: script, text normalization, locale and language identification.
+- Multiple real translation engines: pluggable processors through common existing interfaces.
+- COMET, MetricX and other independent evaluators: optional measured signals, never truth by a single score.
+- Other existing text segmentation, alignment, terminology, semantic resources and test sets.
+
+These branches are parallel and complementary. One does not exclude another and none may redefine the main objective.
+
+### P2 — coverage, reliability and scale
+- broaden language and writing-system coverage;
+- expand independently sourced semantic reference sets;
+- measure document-level context, terminology consistency, omissions, additions and meaning drift;
+- test diverse receivers and real end-to-end deployments;
+- publish reproducible benchmarks, counterexamples and integration contracts.
+
+## 8. Required invariants
+
+- Preserve original source text, evidence, provenance, and transformation history.
+- Keep carrier, interpretation, evidence, hypothesis, decision and established knowledge distinct.
+- Preserve context, relations, culture, uncertainty, alternatives and contradictory positions.
+- Detect changes in negation, participants/roles, relations, quantities, units, temporal scope, modality, ambiguity, terminology, omission and addition.
+- Unknown is not pass; not detected is not absent.
+- API success, field round-trip or one metric score is not proof of meaning preservation.
+- Tests must be independently falsifiable and tied to exact source/processor/reference versions.
+- The human remains the owner of their experience and final choice.
+
+## 9. Mandatory agent contract
+
+Every agent, issue, branch and PR must:
+1. read this mission and the existing Discipline of Thinking repository before claiming USE work;
+2. state which part of the one semantic-core device it advances;
+3. search global PID0 practice and inspect existing project mechanisms before coding;
+4. reuse existing components and avoid duplicate abstractions;
+5. identify exact input/output interfaces and how the work joins the end-to-end path;
+6. include executable tests, real or clearly labelled fixtures, counterexamples and limitations;
+7. record paths, commits, CI evidence, boundaries and next integration point;
+8. keep all workstreams complementary and converge them on the same device.
+
+## 10. Definition of success
+
+A human meaning expressed in a written source of any supported language is handled by the existing Discipline of Thinking mechanism and connected text technologies, then delivered as written expression readable by the intended receiver. Context, relations, culture, evidence, alternatives and uncertainty remain traceable; independent checks can expose concrete meaning loss; and the human remains the owner of interpretation and choice.
+
+The outcome is one reproducible, falsifiable, executable device — not a collection of adapters and not a new paper architecture.
+
+## Canonical sources
+
+- Discipline of Thinking: https://github.com/rtynbirf/disciplina-myshleniya
+- Human-governance source: https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md
+- Existing semantic corpus: https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics
+- USE runtime and shared integration: this repository, `projects/USE/`
+- Global coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49
+
+This mission is P0 and governs all supporting tasks. Earlier formulations that called text or USE itself the semantic core are superseded: **meaning/discipline/culture/human is the core; Discipline of Thinking is its existing operational foundation; USE is the execution/integration mechanism; text and languages are carriers.**
