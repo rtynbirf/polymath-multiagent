@@ -1,9 +1,14 @@
 from __future__ import annotations
+
+import copy
 import hashlib
 import json
+import os
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass, asdict, field
+from pathlib import Path
 from typing import Any
 
 
@@ -22,12 +27,12 @@ class Claim:
     predicate: str
     object: Any
     polarity: bool = True
-    modality: str = "asserted"  # asserted | possible | necessary | denied | uncertain
+    modality: str = "asserted"
     confidence: float | None = None
     evidence_refs: list[str] | None = None
     context_refs: list[str] | None = None
     language: str | None = None
-    temporal: str | None = None  # ISO interval or instant; optional
+    temporal: str | None = None
     assumptions: list[str] = field(default_factory=list)
 
     @classmethod
@@ -56,45 +61,185 @@ class Evidence:
 
 
 class Ledger:
-    def __init__(self) -> None:
-        self.events: list[dict] = []
+    """Append-only hash-chained ledger; optional durable JSONL backend.
 
-    def append(self, kind: str, data: Any) -> dict:
-        prev = self.events[-1]["hash"] if self.events else "0" * 64
-        e = {
-            "seq": len(self.events) + 1,
+    File-backed appends are serialized with an OS file lock and fsync'd before
+    success is returned. Each append reloads the latest head while holding the
+    lock, so independent processes cannot reuse a sequence or previous hash.
+    """
+
+    def __init__(self, path: str | os.PathLike | None = None) -> None:
+        self.path = Path(path) if path is not None else None
+        self.events: list[dict] = []
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.reload()
+
+    @contextmanager
+    def _file_lock(self):
+        if self.path is None:
+            yield
+            return
+        lock_path = Path(str(self.path) + ".lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a+", encoding="utf-8") as lock_file:
+            if os.name == "nt":
+                import msvcrt
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write("0")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    lock_file.seek(0)
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+    def _read_file_unlocked(self) -> list[dict]:
+        if self.path is None or not self.path.exists():
+            return []
+        events = []
+        with open(self.path, "r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                if not line.strip():
+                    raise ValueError(f"invalid JSONL ledger: blank line {line_number}")
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"invalid JSONL ledger at line {line_number}: {exc}") from exc
+                if not isinstance(event, dict):
+                    raise ValueError(f"invalid JSONL ledger at line {line_number}: event is not an object")
+                events.append(event)
+        return events
+
+    @staticmethod
+    def verify_events(events: list[dict]) -> tuple[bool, str]:
+        previous = "0" * 64
+        for index, event in enumerate(events, 1):
+            if event.get("seq") != index:
+                return False, f"sequence mismatch at {index}"
+            if event.get("previous_hash") != previous:
+                return False, f"chain break at {index}"
+            body = {key: value for key, value in event.items() if key != "hash"}
+            try:
+                actual = digest(body)
+            except (TypeError, ValueError) as exc:
+                return False, f"non-canonical event at {index}: {exc}"
+            if actual != event.get("hash"):
+                return False, f"content hash mismatch at {index}"
+            previous = event["hash"]
+        return True, f"{len(events)} events verified"
+
+    def reload(self) -> list[dict]:
+        """Reload and validate the persisted log under its cross-process lock."""
+        if self.path is None:
+            return copy.deepcopy(self.events)
+        with self._file_lock():
+            events = self._read_file_unlocked()
+            ok, reason = self.verify_events(events)
+            if not ok:
+                raise ValueError(f"invalid ledger: {reason}")
+            self.events = events
+            return copy.deepcopy(events)
+
+    @staticmethod
+    def _make_event(events: list[dict], kind: str, data: Any) -> dict:
+        previous = events[-1]["hash"] if events else "0" * 64
+        event = {
+            "seq": len(events) + 1,
             "id": str(uuid.uuid4()),
             "kind": kind,
             "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "data": data,
-            "previous_hash": prev,
+            "previous_hash": previous,
         }
-        e["hash"] = digest(e)
-        self.events.append(e)
-        return e
+        event["hash"] = digest(event)
+        return event
+
+    def append(self, kind: str, data: Any) -> dict:
+        # Freeze caller-owned objects at the ledger boundary.
+        snapshot = json.loads(canonical(data).decode("utf-8"))
+        if self.path is None:
+            event = self._make_event(self.events, kind, snapshot)
+            self.events.append(event)
+            return copy.deepcopy(event)
+
+        with self._file_lock():
+            latest = self._read_file_unlocked()
+            ok, reason = self.verify_events(latest)
+            if not ok:
+                raise ValueError(f"refusing append to invalid ledger: {reason}")
+            event = self._make_event(latest, kind, snapshot)
+            line = canonical(event) + b"\n"
+            with open(self.path, "ab") as stream:
+                stream.write(line)
+                stream.flush()
+                os.fsync(stream.fileno())
+            latest.append(event)
+            self.events = latest
+            return copy.deepcopy(event)
 
     def verify(self) -> tuple[bool, str]:
-        prev = "0" * 64
-        for i, e in enumerate(self.events, 1):
-            body = {k: v for k, v in e.items() if k != "hash"}
-            if e.get("seq") != i:
-                return False, f"sequence mismatch at {i}"
-            if e.get("previous_hash") != prev:
-                return False, f"chain break at {i}"
-            if digest(body) != e.get("hash"):
-                return False, f"content hash mismatch at {i}"
-            prev = e["hash"]
-        return True, f"{len(self.events)} events verified"
+        if self.path is not None:
+            try:
+                self.reload()
+            except (OSError, ValueError) as exc:
+                return False, str(exc)
+        return self.verify_events(self.events)
 
 
 class USE:
-    def __init__(self) -> None:
-        self.ledger = Ledger()
+    def __init__(self, ledger_path: str | os.PathLike | None = None) -> None:
+        self.ledger = Ledger(ledger_path)
         self.evidence: dict[str, Evidence] = {}
         self.claims: dict[str, Claim] = {}
         self.superseded: set[str] = set()
         self.context: dict[str, Any] = {}
-        self.observations: list[dict] = []  # non-promoted agent findings
+        self.observations: list[dict] = []
+        if self.ledger.events:
+            self._apply_events(self.ledger.events)
+
+    def _apply_events(self, events: list[dict]) -> None:
+        for event in events:
+            kind = event["kind"]
+            data = event["data"]
+            if kind == "evidence.ingested":
+                self.evidence[data["evidence_id"]] = Evidence(**data)
+            elif kind == "claim.asserted":
+                allowed = {item.name for item in Claim.__dataclass_fields__.values()}
+                filtered = {key: value for key, value in data.items() if key in allowed}
+                self.claims[data["claim_id"]] = Claim(**filtered)
+            elif kind == "claim.superseded":
+                self.superseded.add(data["claim_id"])
+                # New atomic revision events carry the replacement in the same record.
+                replacement_data = data.get("replacement")
+                if replacement_data:
+                    self.claims[replacement_data["claim_id"]] = Claim(**replacement_data)
+            elif kind == "context.attached":
+                self.context[data["evidence_ref"]] = data["context"]
+            elif kind == "observation.recorded":
+                self.observations.append(data)
+
+    def refresh(self) -> dict:
+        """Refresh semantic state from the durable log after other writers append."""
+        if self.ledger.path is not None:
+            events = self.ledger.reload()
+            self.evidence.clear()
+            self.claims.clear()
+            self.superseded.clear()
+            self.context.clear()
+            self.observations.clear()
+            self._apply_events(events)
+        return self.semantic_state(refresh=False)
 
     def ingest(
         self,
@@ -103,83 +248,105 @@ class USE:
         source_ref: str | None = None,
         context: Any = None,
     ) -> Evidence:
-        e = Evidence.make(payload, media_type, source_ref)
-        self.evidence[e.evidence_id] = e
-        self.ledger.append("evidence.ingested", asdict(e))
+        if self.ledger.path is not None:
+            self.refresh()
+        evidence = Evidence.make(payload, media_type, source_ref)
+        evidence_event = self.ledger.append("evidence.ingested", asdict(evidence))
+        self.evidence[evidence.evidence_id] = Evidence(**evidence_event["data"])
         if context is not None:
-            self.context[e.evidence_id] = context
-            self.ledger.append(
+            context_event = self.ledger.append(
                 "context.attached",
-                {"evidence_ref": e.evidence_id, "context": context},
+                {"evidence_ref": evidence.evidence_id, "context": context},
             )
-        return e
+            self.context[evidence.evidence_id] = context_event["data"]["context"]
+        return evidence
 
-    def assert_claim(self, c: Claim) -> Claim:
-        missing = [r for r in (c.evidence_refs or []) if r not in self.evidence]
+    def _validate_claim(self, claim: Claim) -> None:
+        missing = [ref for ref in (claim.evidence_refs or []) if ref not in self.evidence]
         if missing:
             raise ValueError(f"unknown evidence refs: {missing}")
-        if c.confidence is not None and not 0 <= c.confidence <= 1:
+        if claim.confidence is not None and not 0 <= claim.confidence <= 1:
             raise ValueError("confidence must be in [0,1]")
-        self.claims[c.claim_id] = c
-        self.ledger.append("claim.asserted", asdict(c))
-        return c
+
+    def assert_claim(self, claim: Claim) -> Claim:
+        if self.ledger.path is not None:
+            self.refresh()
+        self._validate_claim(claim)
+        event = self.ledger.append("claim.asserted", asdict(claim))
+        self.claims[claim.claim_id] = Claim(**event["data"])
+        return claim
 
     def revise_claim(self, claim_id: str, replacement: Claim, reason: str) -> Claim:
+        if self.ledger.path is not None:
+            self.refresh()
         if claim_id not in self.claims:
             raise KeyError(claim_id)
-        self.ledger.append(
+        # Validate before writing any supersession event.
+        self._validate_claim(replacement)
+        event = self.ledger.append(
             "claim.superseded",
             {
                 "claim_id": claim_id,
                 "replacement_id": replacement.claim_id,
                 "reason": reason,
+                "replacement": asdict(replacement),
             },
         )
         self.superseded.add(claim_id)
-        return self.assert_claim(replacement)
+        self.claims[replacement.claim_id] = Claim(**event["data"]["replacement"])
+        return replacement
 
     def add_observation(self, observation: dict) -> dict:
-        """Record agent finding without promoting to claim/truth."""
-        if "epistemic_status" not in observation:
-            observation = dict(observation)
-            observation["epistemic_status"] = "OBSERVATION_ONLY"
-        observation.setdefault("promotion_requires_evidence", True)
-        self.observations.append(observation)
-        self.ledger.append("observation.recorded", observation)
-        return observation
+        if self.ledger.path is not None:
+            self.refresh()
+        normalized = copy.deepcopy(observation)
+        normalized.setdefault("epistemic_status", "OBSERVATION_ONLY")
+        normalized.setdefault("promotion_requires_evidence", True)
+        self.ledger.append("observation.recorded", normalized)
+        self.observations.append(normalized)
+        return copy.deepcopy(normalized)
 
-    def conflicts(self) -> list[dict]:
-        active = [c for k, c in self.claims.items() if k not in self.superseded]
+    def conflicts(self, refresh: bool = True) -> list[dict]:
+        if refresh and self.ledger.path is not None:
+            self.refresh()
+        active = [claim for key, claim in self.claims.items() if key not in self.superseded]
         out: list[dict] = []
-        for i, a in enumerate(active):
-            for b in active[i + 1 :]:
-                same_context = a.context_refs == b.context_refs
-                same_subject_pred = a.subject == b.subject and a.predicate == b.predicate
-                if same_subject_pred and same_context and (
-                    a.object != b.object or a.polarity != b.polarity
+        for index, left in enumerate(active):
+            for right in active[index + 1 :]:
+                same_context = left.context_refs == right.context_refs
+                same_subject_predicate = (
+                    left.subject == right.subject and left.predicate == right.predicate
+                )
+                if same_subject_predicate and same_context and (
+                    left.object != right.object or left.polarity != right.polarity
                 ):
-                    out.append(
-                        {
-                            "claim_a": a.claim_id,
-                            "claim_b": b.claim_id,
-                            "subject": a.subject,
-                            "predicate": a.predicate,
-                            "values": [a.object, b.object],
-                            "polarities": [a.polarity, b.polarity],
-                            "modalities": [a.modality, b.modality],
-                            "status": "CONFLICT_UNRESOLVED",
-                        }
-                    )
+                    out.append({
+                        "claim_a": left.claim_id, "claim_b": right.claim_id,
+                        "subject": left.subject, "predicate": left.predicate,
+                        "values": [left.object, right.object],
+                        "polarities": [left.polarity, right.polarity],
+                        "modalities": [left.modality, right.modality],
+                        "status": "CONFLICT_UNRESOLVED",
+                    })
         return out
 
-    def semantic_state(self) -> dict:
+    def semantic_state(self, refresh: bool = True) -> dict:
+        if refresh and self.ledger.path is not None:
+            events = self.ledger.reload()
+            self.evidence.clear()
+            self.claims.clear()
+            self.superseded.clear()
+            self.context.clear()
+            self.observations.clear()
+            self._apply_events(events)
+        active_claims = [
+            asdict(claim) for key, claim in self.claims.items() if key not in self.superseded
+        ]
         return {
-            "claims": [
-                asdict(c) for k, c in self.claims.items() if k not in self.superseded
-            ],
+            "claims": active_claims,
             "superseded_claim_ids": sorted(self.superseded),
-            "conflicts": self.conflicts(),
-            "observations": list(self.observations),
+            "conflicts": self.conflicts(refresh=False),
+            "observations": copy.deepcopy(self.observations),
             "evidence_count": len(self.evidence),
             "ledger_head": self.ledger.events[-1]["hash"] if self.ledger.events else None,
         }
@@ -191,13 +358,17 @@ class USE:
             out = {"format": "application/json", "semantic_state": state}
         elif mode == "text":
             lines = []
-            for c in state["claims"]:
-                neg = "NOT " if not c["polarity"] else ""
-                mod = f" [{c['modality']}]" if c.get("modality") != "asserted" else ""
-                lines.append(f"{c['subject']} — {neg}{c['predicate']}{mod} — {c['object']}")
+            for claim in state["claims"]:
+                negation = "NOT " if not claim["polarity"] else ""
+                modality = (
+                    f" [{claim['modality']}]"
+                    if claim.get("modality") != "asserted" else ""
+                )
+                lines.append(
+                    f"{claim['subject']} — {negation}{claim['predicate']}{modality} — {claim['object']}"
+                )
             out = {
-                "format": "text/plain",
-                "content": "\n".join(lines),
+                "format": "text/plain", "content": "\n".join(lines),
                 "conflicts": state["conflicts"],
                 "observation_count": len(state["observations"]),
             }
@@ -206,69 +377,48 @@ class USE:
         self.ledger.append(
             "delivery.created",
             {
-                "receiver": receiver,
-                "delivery_format": out["format"],
+                "receiver": receiver, "delivery_format": out["format"],
                 "claim_count": len(state["claims"]),
             },
         )
         return out
 
     def export_events(self) -> list[dict]:
-        return list(self.ledger.events)
+        if self.ledger.path is not None:
+            self.ledger.reload()
+        return copy.deepcopy(self.ledger.events)
 
     @classmethod
     def replay(cls, events: list[dict]) -> "USE":
-        x = cls()
-        for e in events:
-            kind = e["kind"]
-            data = e["data"]
-            if kind == "evidence.ingested":
-                x.evidence[data["evidence_id"]] = Evidence(**data)
-            elif kind == "claim.asserted":
-                # tolerate extra fields from newer versions
-                allowed = {f.name for f in Claim.__dataclass_fields__.values()}
-                filtered = {k: v for k, v in data.items() if k in allowed}
-                x.claims[data["claim_id"]] = Claim(**filtered)
-            elif kind == "claim.superseded":
-                x.superseded.add(data["claim_id"])
-            elif kind == "context.attached":
-                x.context[data["evidence_ref"]] = data["context"]
-            elif kind == "observation.recorded":
-                x.observations.append(data)
-            x.ledger.events.append(e)
-        ok, why = x.ledger.verify()
+        ok, reason = Ledger.verify_events(events)
         if not ok:
-            raise ValueError(f"invalid ledger: {why}")
-        return x
+            raise ValueError(f"invalid ledger: {reason}")
+        runtime = cls()
+        runtime._apply_events(events)
+        runtime.ledger.events = copy.deepcopy(events)
+        return runtime
 
 
 def to_cloudevent(
     event_type: str, source: str, data: Any, subject: str | None = None
 ) -> dict:
-    e = {
-        "specversion": "1.0",
-        "id": str(uuid.uuid4()),
-        "source": source,
-        "type": event_type,
-        "datacontenttype": "application/json",
-        "data": data,
+    event = {
+        "specversion": "1.0", "id": str(uuid.uuid4()), "source": source,
+        "type": event_type, "datacontenttype": "application/json", "data": data,
     }
     if subject is not None:
-        e["subject"] = subject
-    return e
+        event["subject"] = subject
+    return event
 
 
-def from_cloudevent(e: dict) -> dict:
-    missing = [k for k in ("specversion", "id", "source", "type") if not e.get(k)]
+def from_cloudevent(event: dict) -> dict:
+    missing = [key for key in ("specversion", "id", "source", "type") if not event.get(key)]
     if missing:
         raise ValueError(f"invalid CloudEvent; missing {missing}")
-    if e["specversion"] != "1.0":
+    if event["specversion"] != "1.0":
         raise ValueError("unsupported CloudEvents specversion")
     return {
-        "event_id": e["id"],
-        "source": e["source"],
-        "type": e["type"],
-        "subject": e.get("subject"),
-        "data": e.get("data"),
-        "data_content_type": e.get("datacontenttype"),
+        "event_id": event["id"], "source": event["source"], "type": event["type"],
+        "subject": event.get("subject"), "data": event.get("data"),
+        "data_content_type": event.get("datacontenttype"),
     }
