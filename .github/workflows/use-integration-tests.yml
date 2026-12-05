@@ -32,14 +32,14 @@ jobs:
           node-version: "24"
       - name: Checkout voice-atlas-llm peer
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/rtynbirf/voice-atlas-llm.git voice-atlas-llm
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/voice-atlas-llm.git voice-atlas-llm
           git -C voice-atlas-llm sparse-checkout init --cone
           git -C voice-atlas-llm sparse-checkout set scripts tests
           git -C voice-atlas-llm fetch --depth 1 origin ce6959de8b9c0e92d0d0489f303699959bf57ae3
           git -C voice-atlas-llm checkout --detach FETCH_HEAD
       - name: Checkout Singulyar translation peer
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/rtynbirf/singulyar.git singulyar-peer
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/singulyar.git singulyar-peer
           git -C singulyar-peer sparse-checkout init --cone
           git -C singulyar-peer sparse-checkout set "СВЯЗЬ/SINGULYAR-LINK-0.7.0"
           git -C singulyar-peer fetch --depth 1 origin 17d2d8d9367f020243633188a53ce3c2b2ab0ce3
