@@ -178,3 +178,8 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - GitHub Actions run 47527178129 (USE peer integration) was queued at the last observation; results are not yet VERIFIED.
 
 - Upstream Singulyar PR #117 merged as 8ab37d2eeb762eb118961c9cfe41406569fdce12. Browser sender helper is now in the upstream peer; USE peer CI pins this merge and runs its five transport tests alongside the bridge tests.
+
+- Consolidation PR #27: https://github.com/rtynbirf/polymath-multiagent/pull/27. It is the clean, single-commit union of the PR #25 adapter and PR #26 ingress changes against current main; PR #25 remains divergent, PR #26 remains a separate overlapping proposal.
+- Upstream Singulyar PR #117 is merged at 8ab37d2eeb762eb118961c9cfe41406569fdce12; the peer workflow now pins that commit and runs the browser sender tests.
+- CI evidence: both USE integration and peer-integration workflows passed on the first consolidated implementation commit 62ca7aa. After additional capability replay hardening (22nd ingress test) and the upstream sender pin, the next workflow runs are pending/queued; the latest Pentad-generated branch commit has action_required. Do not mark the latest head VERIFIED until its checks are approved and pass.
+- Auto-merge for PR #27 was not enabled because GitHub reports the pull request as unstable while the latest checks are action_required.
