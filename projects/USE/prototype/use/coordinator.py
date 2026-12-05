@@ -23,6 +23,7 @@ class SemanticRunResult:
     source_evidence_id: str
     source_sha256: str
     discipline_link: dict[str, Any] | None
+    discipline_positions: tuple[dict[str, Any], ...]
     corpus_reference: dict[str, Any] | None
     transformations: tuple[dict[str, Any], ...]
     evaluations: tuple[dict[str, Any], ...]
@@ -37,6 +38,7 @@ class SemanticRunResult:
             "source_evidence_id": self.source_evidence_id,
             "source_sha256": self.source_sha256,
             "discipline_link": self.discipline_link,
+            "discipline_positions": list(self.discipline_positions),
             "corpus_reference": self.corpus_reference,
             "transformations": list(self.transformations),
             "evaluations": list(self.evaluations),
@@ -144,6 +146,8 @@ class SemanticCoreCoordinator:
                 raise ValueError("USE evidence hash differs from original source bytes")
 
             discipline_link = None
+            discipline_link_handle = None
+            discipline_positions: list[dict[str, Any]] = []
             if self.discipline_gateway is not None:
                 link = self.discipline_gateway.capture_text(
                     run_id=run_id,
@@ -152,6 +156,7 @@ class SemanticCoreCoordinator:
                     source_byte_sha256=source_sha256,
                     encoding=encoding,
                 )
+                discipline_link_handle = link
                 discipline_link = link.to_dict() if hasattr(link, "to_dict") else self._json_object(
                     link, "discipline_gateway"
                 )
@@ -181,6 +186,48 @@ class SemanticCoreCoordinator:
                     "source_evidence_id": source_evidence.evidence_id,
                     "reference": corpus_reference,
                 })
+
+                # A song-number association creates a candidate position, never a PASS.
+                if discipline_link_handle is not None:
+                    for unit in reference.units:
+                        position = self.discipline_gateway.create_position(
+                            link=discipline_link_handle,
+                            statement=unit.meaning,
+                            kind="hypothesis",
+                            status="UNKNOWN",
+                            context={
+                                "semantic_core": {
+                                    "source_system": "RUVSON",
+                                    "catalogue_ref": reference.catalogue_ref,
+                                    "catalogue_sha256": reference.catalogue_sha256,
+                                    "unit_id": unit.unit_id,
+                                    "song_number": song_number,
+                                    "association_level": "song",
+                                    "line_level_alignment": "UNKNOWN",
+                                }
+                            },
+                        )
+                        linked_evidence = self.discipline_gateway.link_evidence(
+                            link=discipline_link_handle,
+                            claim_id=position["claim_id"],
+                            relation="records",
+                            dependency_group="RUVSON:" + unit.unit_id,
+                            method="RUVSON catalogue song-number association",
+                            conditions="song-level association only; no line/span alignment established",
+                        )
+                        discipline_positions.append({
+                            "unit_id": unit.unit_id,
+                            "claim_id": position["claim_id"],
+                            "evidence_id": linked_evidence.get("evidence_id"),
+                            "status": position.get("status", "UNKNOWN"),
+                            "association_level": "song",
+                            "line_level_alignment": "UNKNOWN",
+                        })
+                    if discipline_positions:
+                        self.runtime.ledger.append("semantic.discipline.positions.linked", {
+                            "run_id": run_id,
+                            "positions": discipline_positions,
+                        })
 
             transformations: list[dict[str, Any]] = []
             evaluations: list[dict[str, Any]] = []
@@ -240,6 +287,7 @@ class SemanticCoreCoordinator:
                 "source_evidence_id": source_evidence.evidence_id,
                 "source_sha256": source_sha256,
                 "discipline_link": discipline_link,
+                "discipline_positions": discipline_positions,
                 "corpus_reference": corpus_reference,
                 "transformations": transformations,
                 "evaluations": evaluations,
@@ -289,6 +337,7 @@ class SemanticCoreCoordinator:
                 source_evidence_id=source_evidence.evidence_id,
                 source_sha256=source_sha256,
                 discipline_link=discipline_link,
+                discipline_positions=tuple(discipline_positions),
                 corpus_reference=corpus_reference,
                 transformations=tuple(transformations),
                 evaluations=tuple(evaluations),
