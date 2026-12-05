@@ -8,6 +8,9 @@
 - Supports reference-free COMET-Kiwi models when `reference_free=True`.
 - Returns the model-native segment score, direction, model ID/digest, language-pair
   context and available metadata/error spans.
+- Language coverage defaults to UNKNOWN unless an independently checked coverage
+  declaration is supplied; upstream COMET warns that uncovered language pairs
+  can produce unreliable results.
 - Requires explicit `reference_text` for reference-based models; it never
   substitutes a RUVSON meaning formulation as a translation reference.
 
