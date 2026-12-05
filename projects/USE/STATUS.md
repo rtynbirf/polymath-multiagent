@@ -162,3 +162,6 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Callback performing the USE transformation is injected; ingress does not emulate or invoke browser Translator APIs.
 - Added 14 tests for accepted receipt, idempotent replay, request-ID conflict, invalid signature, stale/non-ASCII timestamp, oversize/malformed payload, correlation mismatch, callback retry, WSGI response, content type, route/method and secret strength.
 - Branch PR/CI status is pending; do not mark VERIFIED until GitHub Actions passes.
+
+
+**Security boundary:** the HMAC key is a server-side secret and MUST NOT be embedded in browser JavaScript, an extension bundle, or a public PWA. For a direct browser client, the authenticated host must mint a short-lived, request-scoped capability after authenticating the user/session; capability issuance/consumption is the next hardening step. HMAC mode is suitable for a trusted server-side relay. TLS is mandatory in deployment.
