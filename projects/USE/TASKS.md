@@ -82,3 +82,5 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 
 
 - Post-merge: consolidated PR #27 is in main (5948def); old PRs #25/#26 are closed as superseded; upstream browser sender PR #117 is merged. Functional CI passed on PR head 91757cb. Remaining P0/P1 work: authenticated host-session capability issuance endpoint, deployment CORS/TLS/rate-limit configuration, and post-merge main CI confirmation.
+
+Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/CORS/rate/revoke/cleanup/metrics; 9/9 tests OK.
