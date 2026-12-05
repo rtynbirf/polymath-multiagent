@@ -17,19 +17,21 @@ def finding_record(semantic_state, run_id, timestamp, engine_version="USE-0.2.0"
     gates = [{"name": name, "status": "UNKNOWN",
               "detail": "Not evaluated for a USE semantic snapshot"}
              for name in MANDATORY_GATES]
-    statement_body = {
+    hash_body = {
         "finding_id": run_id, "result_type": "USE_SEMANTIC_SNAPSHOT",
         "participants": ["USE"],
         "gates": [(g["name"], g["status"]) for g in gates],
     }
     statement = {
-        "statement_type": "USE-Semantic-Snapshot", **statement_body,
+        "statement_type": "USE-Semantic-Snapshot",
+        "finding_id": run_id, "result_type": "USE_SEMANTIC_SNAPSHOT",
+        "participants": ["USE"], "gates": gates,
         "contexts": [], "basis": "evidence-preserving semantic snapshot",
         "evidence": [],
         "limitations": ["Snapshot is an observation, not a truth attestation",
                         "UNKNOWN gates are not PASS", "Receipt proves registration only"],
         "all_mandatory_passed": False,
-        "statement_hash": _canonical_hash(statement_body),
+        "statement_hash": _canonical_hash(hash_body),
         "semantic_state": semantic_state,
     }
     receipt_body = {"statement_hash": statement["statement_hash"],
