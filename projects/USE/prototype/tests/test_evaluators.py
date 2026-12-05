@@ -37,6 +37,7 @@ class EvaluatorAdapterTests(unittest.TestCase):
         self.assertEqual(model.kwargs["gpus"], 0)
         self.assertEqual(result["raw_score"], 0.91)
         self.assertEqual(result["direction"], "higher_is_better")
+        self.assertEqual(result["language_coverage"], "UNKNOWN")
         self.assertEqual(result["metadata"]["error_spans"][0][0]["severity"], "minor")
 
     def test_comet_reference_free_omits_reference_and_requires_no_reference(self):
@@ -95,6 +96,7 @@ class EvaluatorAdapterTests(unittest.TestCase):
         self.assertIn("--qe", captured["command"])
         self.assertEqual(result["raw_score"], 4.25)
         self.assertEqual(result["direction"], "lower_is_better")
+        self.assertEqual(result["language_coverage"], "UNKNOWN")
 
     def test_metricx23_qe_omits_reference_field(self):
         captured = {}
