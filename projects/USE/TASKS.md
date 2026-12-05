@@ -29,3 +29,11 @@ For each task, append below:
 
 ## Completion log
 USE-001: source package and continuity handoff are committed on branch use/continuity-contract-0.1.3; local archive verification passed 9/9 on 2026-12-05. CI remains pending. Do not mark the task VERIFIED until CI and acceptance are independently checked.
+
+
+## Release update — 2026-12-05
+- USE-001 source package and multi-agent continuity contract merged into `main`.
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/5
+- Merge commit: `fe145da693c903f38d89f5a3a5896e3a0e56518f`
+- CI workflow: `.github/workflows/use-tests.yml`; explicit least-privilege permission `contents: read`.
+- Post-merge GitHub Actions run for USE tests was observed in progress; do not mark CI verified until its conclusion is `success`.
