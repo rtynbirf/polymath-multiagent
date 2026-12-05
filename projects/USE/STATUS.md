@@ -88,3 +88,21 @@ Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from mai
 - singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
 - voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
 - These are candidate integrations, not yet connected to TransformationPipeline. Preserve their existing implementations; write thin adapters and test against the upstream peer repositories.
+
+
+## PR #22 — provenance-preserving transformation pipeline
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/22
+- Merge commit: db2c6e7842623305a5c7218d3a3d2c1e86db9287.
+- CI runs 47520385825 and 47520385974 passed; 70 tests, OK.
+- Processor Protocol and ProcessingResult define a backend-neutral processor contract.
+- TransformationPipeline reads verified source bytes from CAS, records transformation.started, calls an injected processor, stores derived bytes in CAS and ingests new evidence.
+- Original evidence is immutable; derived evidence records source evidence ID/hash, processor ID/version, target language/media type, alignment, warnings and quality metadata.
+- transformation.completed and transformation.failed events are append-only and replayable.
+- ProcessingReceipt links source and output evidence.
+- No default translation/ASR/OCR model is implied by the interface.
+
+## Existing processor candidates discovered
+- singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected and tests use mocks/frozen results. Model execution still requires an installed runner.
+- singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
+- voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
+- These are candidate integrations, not yet connected to TransformationPipeline. Next task is thin adapters and peer tests against upstream repositories.
