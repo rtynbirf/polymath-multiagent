@@ -162,3 +162,25 @@ The repository is not merely philosophical reference material: it contains an ex
 
 **Required next integration:** connect the existing `disciplina-myshleniya` apparatus to USE's text transformation/evidence/provenance path. Map existing structures before adding anything; do not rebuild its rules, PID0/PID1 foundation, context model, contradiction handling or evidence discipline as a new ontology.
 Canonical house law: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md).
+
+## Integration target — semantic core, foundation, runtime and carriers
+
+This is the governing integration hierarchy:
+1. Semantic core = meaning / Discipline of Thinking / culture / human.
+2. Existing `disciplina-myshleniya` implementation = operational human-oriented foundation.
+3. USE = execution, integration, transformation and exchange mechanism.
+4. Written text in any supported language = expression/carrier/evidence; no preferred language.
+5. TMX/TBX/XLIFF/ICU/Unicode/translation engines/COMET/MetricX = complementary adapters/resources/evaluators.
+
+### P0 integration work
+- USE-050: map and connect the existing Discipline of Thinking claims, evidence, context, contradictions, forks, hypothesis/test/observation versioning, scalar registry and automaton into USE runtime.
+- USE-051: inspect RUVSON texts and semantic catalogue/analyses; measure actual annotation granularity and provenance; connect only verified records through a thin corpus adapter.
+- USE-052: compose the real end-to-end path and test context, meaning, alternatives, uncertainty and human-controlled output.
+
+### P1 parallel workstreams
+TMX (#44), TBX (#45), ICU (#46), translation engines (#47), COMET/MetricX (#48) and XLIFF (#43) are mutually complementary. They must use shared interfaces and converge on USE-000.
+
+### P2 expansion
+Language/script coverage, independent references, document-level context/terminology evaluation, multiple receivers and reproducible public benchmarks.
+
+Do not confuse preservation of fields with preservation of meaning. Do not equate USE with the semantic core. Do not invent new foundation models while suitable working mechanisms already exist.

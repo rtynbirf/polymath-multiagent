@@ -321,3 +321,26 @@ The repository is not merely philosophical reference material: it contains an ex
 
 **Required next integration:** connect the existing `disciplina-myshleniya` apparatus to USE's text transformation/evidence/provenance path. Map existing structures before adding anything; do not rebuild its rules, PID0/PID1 foundation, context model, contradiction handling or evidence discipline as a new ontology.
 Canonical house law: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md).
+
+## USE-000 execution hierarchy and priorities — 2026-12-05 (authoritative)
+
+### Correct hierarchy
+- **Semantic core:** meaning = Discipline of Thinking = culture = human.
+- **Existing foundation:** executable `disciplina-myshleniya` mechanism (PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ; PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН).
+- **USE:** execution, integration, transformation and exchange mechanism; USE is not itself the semantic core.
+- **Carriers:** written text in any supported language/writing system; no language is privileged.
+- **Supporting components:** TMX/TBX/XLIFF/ICU/Unicode, translation engines, terminology/memory and COMET/MetricX/other evaluators.
+
+### P0 — build the actual device
+1. Connect the existing Discipline of Thinking engine to USE without duplicating models (USE-050).
+2. Connect verified RUVSON semantic material after measuring actual line/song annotation coverage and provenance (USE-051).
+3. Compose and test one end-to-end execution path across the foundation, text processors, independent evaluation and written receiver (USE-052).
+4. Preserve human choice, culture, evidence, context, relations, contradictions, alternatives and unknowns.
+
+### P1 — parallel complementary integrations
+TMX, TBX, XLIFF, ICU/Unicode/CLDR/BCP 47, multiple translation engines and COMET/MetricX/other evaluators proceed in parallel. They serve USE-000; none is a separate final objective.
+
+### P2 — coverage and reliability
+Broaden languages/writing systems and semantic references; evaluate document context, terminology consistency, omissions, additions and meaning drift; exercise multiple receivers and reproducible benchmarks.
+
+Task register: `TASKS.md`. Canonical mission: `SEMANTIC_CORE_MISSION.md`. Existing foundation: https://github.com/rtynbirf/disciplina-myshleniya. Existing semantic corpus: https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics.

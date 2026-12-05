@@ -1,10 +1,13 @@
 # USE shared task register
 
-Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** every task serves one semantic-core device whose foundation is meaning = Discipline of Thinking = culture = human, as defined in [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); read it and the Discipline of Thinking source before claiming work.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** the core is meaning = Discipline of Thinking = culture = human; the existing Discipline of Thinking implementation is the foundation; USE is the execution/integration mechanism; text and languages are carriers; all technology branches are supporting components. Read [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md) and the Discipline of Thinking source before claiming work.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
-| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable SEMANTIC CORE DEVICE | Connect the existing Discipline of Thinking apparatus, human/cultural meaning and the world’s working text resources/processors into one mechanism. Text is the written carrier, not the core; no language is privileged. Canonical contract: `SEMANTIC_CORE_MISSION.md`; source: [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya); coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
+| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable SEMANTIC CORE DEVICE | The core is meaning/Discipline of Thinking/culture/human; the existing Discipline of Thinking engine is the foundation; USE is the execution, integration, transformation and exchange mechanism; written text in any language is the carrier. Connect and test the existing parts as one end-to-end device. Mission: `SEMANTIC_CORE_MISSION.md`; source: [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya); semantic corpus: [RUVSON](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics); coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
+| USE-050 | P0 | OPEN | Connect Discipline of Thinking engine to USE runtime | Bridge the existing discipline-of-thinking claims, source/evidence/dependency groups, context, contradictions/forks, versioned hypothesis-test-observation, scalar registry and automaton into USE text ingress/transformation/delivery. Reuse existing structures; no duplicate ontology. Acceptance: one real end-to-end fixture, exact provenance, human choice preserved, adversarial tests and CI. |
+| USE-051 | P0 | OPEN | RUVSON semantic corpus integration | Inventory actual lyrics, meaning catalogue, song/line-level analyses, coverage and provenance. Do not assume every line is annotated. Build a thin read-only corpus adapter and connect verified meanings as references for USE semantic evaluation. Acceptance: coverage report with exact file/record refs, traceable source text, sample fixtures and tests. |
+| USE-052 | P0 | OPEN | Compose the semantic-core execution path | Integrate USE runtime + Discipline of Thinking + verified semantic corpus + existing text processors + independent evaluation + written receiver. Acceptance: reproducible source-to-receiver demonstration in multiple languages, preserved context/meaning evidence, explicit UNKNOWN/FAIL paths and counterexamples; no claims based on adapter count. |
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
@@ -156,3 +159,21 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Integrate the existing Discipline of Thinking apparatus: claims, sources, evidence, dependency groups, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit, scalar practices and append-only history. Do not rebuild it as a new ontology.
 - The USE carrier remains written text in any supported language/writing system. No language is the semantic foundation. Translation and text processors are supporting transformations, not the core.
 - Audio/sound/voice/phonemes do not define the core. All language/terminology/translation/evaluation workstreams remain complementary.
+
+## Execution priorities for USE-000 (authoritative)
+
+**P0 — compose the actual device**
+- USE-050: connect the existing Discipline of Thinking engine into USE.
+- USE-051: connect verified semantic material from RUVSON after measuring exact annotation coverage and provenance.
+- USE-052: compose and test the end-to-end path. This depends on the real interfaces established by USE-050/051 but preparatory work may proceed in parallel.
+- Preserve human choice, culture, context, evidence, contradictions, alternatives and unknowns.
+
+**P1 — complementary text resources/processors (parallel, one does not exclude another)**
+- Existing issues #43–#48: XLIFF, TMX, TBX, ICU/Unicode, translation engines and COMET/MetricX evaluators. Each is a supporting component of USE-000, not a separate final objective.
+
+**P2 — coverage and reliability**
+- Expand language/writing-system coverage and semantic reference corpora.
+- Evaluate document-level context, terminology consistency, omissions, additions and meaning drift.
+- Exercise multiple receivers; publish reproducible benchmarks and counterexamples.
+
+Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Thinking (existing foundation) → USE (execution/integration mechanism) → text/languages (carriers) → adapters/evaluators (supporting components). Read SEMANTIC_CORE_MISSION.md.
