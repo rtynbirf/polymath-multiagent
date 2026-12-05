@@ -36,4 +36,4 @@ USE-001: source package and continuity handoff are committed on branch use/conti
 - PR: https://github.com/rtynbirf/polymath-multiagent/pull/5
 - Merge commit: `fe145da693c903f38d89f5a3a5896e3a0e56518f`
 - CI workflow: `.github/workflows/use-tests.yml`; explicit least-privilege permission `contents: read`.
-- Post-merge GitHub Actions run for USE tests was observed in progress; do not mark CI verified until its conclusion is `success`.
+- Post-merge GitHub Actions run 47513238161 completed with conclusion `success`; job `test` and step `Run USE tests` both succeeded.
