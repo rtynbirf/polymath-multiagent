@@ -1,0 +1,61 @@
+name: USE live translation + COMET inference
+
+on:
+  push:
+    branches:
+      - feat/use-live-argos-comet-e2e
+    paths:
+      - "projects/USE/prototype/use/**"
+      - "projects/USE/prototype/tests/**"
+      - ".github/workflows/use-live-translation-inference.yml"
+  pull_request:
+    paths:
+      - "projects/USE/prototype/use/**"
+      - "projects/USE/prototype/tests/**"
+      - ".github/workflows/use-live-translation-inference.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: use-live-translation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-translation-inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install CPU inference runtime and real engines
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir torch==2.6.0+cpu --extra-index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --no-cache-dir "argostranslate==1.11.0" "unbabel-comet>=2.2,<3"
+      - name: Checkout RUVSON written-text corpus
+        run: git clone --depth 1 https://github.com/rtynbirf/ruvson-lyrics.git ruvson-lyrics
+      - name: Checkout Discipline of Thinking peer
+        run: git clone --depth 1 https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-myshleniya
+      - name: Checkout Nemoy Svidetel peer
+        run: git clone --depth 1 https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
+      - name: Run real Argos translation + COMET-QE + D/R/N genealogy
+        working-directory: projects/USE/prototype
+        env:
+          USE_LIVE_MT_INFERENCE: "1"
+          USE_RUVSON_CATALOGUE_PATH: ${{ github.workspace }}/ruvson-lyrics/data/RUVSON_vse_smysly.json
+          USE_DISCIPLINE_PATH: ${{ github.workspace }}/disciplina-myshleniya
+          USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel
+          USE_LIVE_RUN_OUTPUT_PATH: ${{ github.workspace }}/live-run-artifact
+          ARGOS_DEVICE_TYPE: cpu
+        run: python -m unittest discover -s tests -p test_live_translation_inference.py -v
+      - name: Preserve live run evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: use-live-translation-comet-evidence
+          path: live-run-artifact/
+          if-no-files-found: error
+          retention-days: 90

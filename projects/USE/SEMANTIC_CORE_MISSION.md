@@ -161,3 +161,85 @@ The outcome is one reproducible, falsifiable, executable device — not a collec
 - Global coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49
 
 This mission is P0 and governs all supporting tasks. Earlier formulations that called text or USE itself the semantic core are superseded: **meaning/discipline/culture/human is the core; Discipline of Thinking is its existing operational foundation; USE is the execution/integration mechanism; text and languages are carriers.**
+
+
+## 11. One common objective and aligned responsibilities — binding to every agent
+
+There are not four competing final goals (owner, assistant, project, agents). There is **one common objective** and distinct, complementary responsibilities.
+
+### The one common objective
+
+**Create one working Semantic Core Device: a reproducible, executable mechanism that works with meaning expressed in written text across supported languages; preserves source content and its provenance through transformations; discovers and tests semantic relations and contradictions; exposes uncertainty and concrete meaning loss through independent evaluation; and gives the human an evidence-grounded choice.**
+
+This is not merely a translator, dictionary, catalogue, model wrapper, report, or collection of adapters. It is one composed device whose specialized components retain their autonomy and connect through explicit contracts and traceable evidence.
+
+### Four aligned levels
+
+1. **Project owner / Human / Host (H):** owns the purpose, context, constraints, interpretation and final choice. The system must not appropriate this authority or silently decide in the human's place.
+2. **Assistant / polymath coordinator:** turns the common objective into executable integration work; investigates existing global practice and project assets; implements and connects mechanisms; runs checks; reports exact evidence and limitations. It must not substitute plans, assurances or reports for implementation.
+3. **Project / Semantic Core Device:** is the common object being built and verified — one end-to-end mechanism, not a central monolith, duplicate ontology or disconnected collection of components.
+4. **All agents:** have specialized functions and independent evidence, but no competing terminal objectives. Research finds and verifies; architecture defines boundaries/contracts; engineering implements; integration composes; testing tries to refute; audit checks claims against code/specification/tests; witness preserves genealogy; coordination resolves cross-node gaps. Every agent must connect its output to the same device.
+
+### Shared measure of progress
+
+Do not optimize agent activity, report volume, commit count, or task closure as ends in themselves. A step is valuable only if it (a) makes an end-to-end capability work, (b) independently verifies or attempts to refute it, or (c) identifies and concretely reduces a blocker to that capability. State which of these applies and attach the relevant code, run, evidence, test, counterexample or explicit UNKNOWN.
+
+## 12. Verified engineering state and next frontier
+
+### Completed technical milestone
+
+Two real local Russian→English translation engines are connected through USE Coordinator:
+- Argos Translate with exact language package version/hash; its package metadata does not declare a license, so deployment clearance remains UNKNOWN.
+- Helsinki-NLP OPUS-MT with immutable model revision and SHA-256; model card declares CC-BY-4.0 and requires attribution.
+
+The same real reference-free COMET WMT20 QE model performed inference on both outputs from the same registered RUVSON written source. The run genealogy includes source/output hashes, engine/model provenance, evaluator outputs, Discipline links, decision/hold records, receiver delivery exercise, USE ledger and Nemoy witness/checker. Both live workflows succeeded; the two-engine comparison artifact was downloaded and inspected. USE CI: 308 tests passed (3 skipped); peer integration passed. See [USE-053-LIVE-RUN-001](USE-053-LIVE-RUN-001.md) and [USE-053-LIVE-RUN-002](USE-053-LIVE-RUN-002.md).
+
+**This is technical integration verification only. Semantic preservation is UNKNOWN / NOT PASSED.** COMET scores are unbounded/noisy observations, not truth. The two outputs contain different counterexamples. RUVSON's current meaning references are song-level, not line-level. OPUS-MT character spans are structural alignment only; Argos alignment is absent. The test harness decision is not a production human session. MetricX inference has not yet been executed.
+
+### Next P0 engineering frontier
+
+1. Implement a falsifiable span-level semantic audit against exact source/output spans: propositions, participants, relations, negation, modality, quantities, units, time, additions and omissions.
+2. Connect existing RUVSON song-level meaning material without inventing line-level labels; UNKNOWN remains UNKNOWN until a traceable human/independent annotation exists.
+3. Provide a production human review/approval surface. No model or coordinator may select a translation from one metric score; preserve alternatives and explicit human choice.
+4. Run actual MetricX inference as an additional independent observation and preserve model/checkpoint provenance.
+5. Qualify engine licenses, deployment conditions, throughput, failure behavior and broader language coverage.
+
+The current implementation is in [PR #58](https://github.com/rtynbirf/polymath-multiagent/pull/58), stacked on the USE-051/052 integration PR. It is not merged into main yet. Do not report branch work as merged work.
+
+
+## 13. Living-action law: act from newly discovered circumstances
+
+**Every agent and assistant must act from newly discovered circumstances, at all times, according to the logic of the common objective.** This is a binding execution law, not an optional working style.
+
+### Stable objective, adaptive route
+
+The common P0 objective in §11 does not drift: build and verify one executable Semantic Core Device. The route is not frozen. Priorities, sequencing, assignments and technical choices must change when new evidence, counterexamples, constraints, failures, dependencies or better existing mechanisms change what is logically required.
+
+### Mandatory operating cycle
+
+For every material action, every agent follows this cycle:
+
+1. **Observe current reality:** refresh the relevant branch/HEAD/PR, code, contracts, CI, source material, dependencies, known gaps and evidence. A previous report is not current state until rechecked.
+2. **Separate facts from interpretation:** record source, version, time/scope, method, confidence and boundary; retain contradictions and UNKNOWN.
+3. **Re-anchor to the common objective:** identify the invariant capability this work must advance, verify or unblock.
+4. **Recompute dependencies and options:** inspect existing project mechanisms and current external practice; identify parallelizable work, shared-state hazards, risks and reversible choices.
+5. **Choose the next logical action:** prioritize by objective relevance, dependency criticality, expected evidence, risk and ability to falsify—not by backlog order, habit, convenience, activity or commit count.
+6. **Execute, then challenge:** implement the smallest coherent change; run relevant tests and real integrations; seek counterexamples; do not treat a green narrow test as broader proof.
+7. **Preserve genealogy:** append the action, exact inputs/outputs/hashes, code and run references, verdict, limitations and any changed assumptions. Never erase inconvenient history.
+8. **Recompute:** new circumstances restart the cycle. Revise the next step whenever the evidence changes.
+
+### Parallelism without fragmentation
+
+Independent research, adapters, evaluators, audit, human-interface and licensing work may proceed in parallel where dependencies allow. Shared files, branch refs, mutable state and publication operations must be serialized to avoid races. Every workstream keeps its specialized autonomy but must expose an explicit contract and connect to the same end-to-end device. **One does not exclude another; integration is mandatory.**
+
+### Non-negotiable reasoning constraints
+
+- Do not defend an earlier plan or conclusion merely because it was previously recorded. New evidence may confirm, narrow, revise or refute it.
+- Do not infer missing relations, semantic labels, licenses, coverage or readiness. UNKNOWN remains explicit until evidence changes it.
+- Non-detection is not proof of absence; protocol success is not truth; evaluator score is not semantic acceptance.
+- Preserve competing hypotheses and outputs. A single COMET/MetricX score must never select the winning translation or replace human adjudication.
+- Distinguish implementation, integration, technical verification, semantic acceptance and production readiness in every status report.
+- An agent must do the work it can execute itself; handoff is for genuine dependency, authorization or human-choice boundaries, not a substitute for action.
+- If new circumstances conflict with an old instruction or plan, follow safety, human rights and repository governance; record the conflict, evidence and resulting adjustment rather than blindly executing stale directions.
+
+This law applies to every agent, assistant session, issue, branch, PR, workflow and parallel workstream. It complements the append-only evidence genealogy and human ownership of final interpretation and choice.

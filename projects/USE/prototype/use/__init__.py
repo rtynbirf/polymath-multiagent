@@ -2,6 +2,7 @@ from .blobstore import ContentAddressedStore, content_hash
 from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
 from .coordinator import SemanticCoreCoordinator, SemanticRunResult
 from .evaluators import CometEvaluator, EvaluatorError, MetricXEvaluator
+from .translation_server import ArgosTranslateBackend, BackendTranslation, HelsinkiNlpMarianBackend, ServerTranslationProcessor, TranslationBackend
 from .resources import IcuTextAdapter, ResourceFormatError, TbxTerminologyAdapter, TmxMemoryAdapter
 from .discipline import DisciplineGateway, DisciplineGatewayError, DisciplineLink
 from .ruvson import RuvsonCorpusAdapter, RuvsonCorpusError, MeaningUnit, SongMeaningReference, TextAsset
@@ -42,6 +43,11 @@ __all__ = [
     "SemanticCoreCoordinator",
     "SemanticRunResult",
     "CometEvaluator",
+    "ArgosTranslateBackend",
+    "BackendTranslation",
+    "HelsinkiNlpMarianBackend",
+    "ServerTranslationProcessor",
+    "TranslationBackend",
     "MetricXEvaluator",
     "EvaluatorError",
     "TmxMemoryAdapter",
