@@ -1,0 +1,155 @@
+# USE — current checkpoint
+
+**Project:** Universal Semantic Exchange (USE)  
+**Version:** 0.8.0 voice-atlas ASR integration  
+**Date:** 2026-12-05  
+**State:** merged; 64-test CI passed before merge. Union of the steward p0-integrations batch (USE-002/003/004/008) with the peer/colleague line resolved locally on `use/p0-integrations-2026-12-05` (PR #19); final verification numbers in the steward section below.
+
+## Merged baseline
+- 0.1.3 core package and continuity contract.
+- 0.1.4 observation path, modality/temporal/assumptions support and adversarial QA.
+- 0.2.0 real peer integrations: Nemoy, Polymath, runtime-protocol and ST-CKG.
+- 0.2.1 Nemoy persisted replay and predecessor tamper detection.
+- 0.3.0 durable local JSONL event ledger with OS locks, fsync, restart reconstruction and single-event revisions (PR #13).
+- 0.3.0 colleague transport/CAS/multi-receiver pipeline (PR #14).
+- 0.4.1 streaming and USE evidence integration into shared CAS (PR #17).
+- 0.5.0 durable delivery outbox (PR #18).
+- 0.5.1 supervised outbox worker (PR #20).
+- 0.6.0 evidence-preserving text/structured/binary/chunked source adapters (PR #21).
+
+## PR #21 — source adapters
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/21
+- Merge commit: 2d50db5657bda87fd74dd4325868e5267bae6bb0.
+- CI: runs 47519727005 and 47519727068 passed; 64 tests, OK.
+- TextSourceAdapter stores exact UTF-8 bytes for str input; raw bytes are preserved without forced decoding. Optional language_hint is metadata, not a routing assumption.
+- StructuredSourceAdapter stores canonical JSON.
+- BinarySourceAdapter streams arbitrary audio/video/image/binary media into the shared CAS.
+- ChunkedSourceAdapter persists independently addressable chunks and a final manifest; chunks may arrive out of order.
+- Finalization requires contiguous zero-based sequence and exactly one final marker on the last chunk.
+- Optional byte offsets and millisecond timing metadata are preserved.
+- Duplicate identical chunks are idempotent only when content and metadata match; conflicting duplicates are rejected.
+- Finalization re-verifies every chunk in CAS; reassemble() reconstructs original bytes and checks total size.
+- Chunk state and manifests are reconstructed from the durable USE event ledger after restart.
+
+Usage:
+```python
+from use import USE, ContentAddressedStore, TextSourceAdapter, BinarySourceAdapter
+
+runtime = USE(ledger_path="data/use-events.jsonl")
+cas = ContentAddressedStore("data/cas")
+text_evidence = TextSourceAdapter().ingest(
+    runtime, cas, incoming_text, language_hint=None, source_ref="capture://text/1"
+)
+binary_evidence = BinarySourceAdapter().ingest(
+    runtime, cas, media_stream, media_type="audio/example", source_ref="capture://audio/1"
+)
+```
+
+## Verified delivery/transport
+- FileOutboxTransport persists CloudEvents before send; idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ.
+- HttpWebhookTransport propagates failures and sends Idempotency-Key.
+- OutboxWorker CLI supports bounded batches, JSON-line metrics, stop-event polling, SIGINT/SIGTERM, --once and explicit --dry-run.
+- Delivery is at-least-once, not exactly-once; receiver-side idempotency is required.
+- Colleague pipeline includes InMemoryBus, HttpWebhookTransport, shared CAS and JSON/Markdown/CloudEvents receivers.
+
+## Verified peer integrations
+- Nemoy: actual writer, ledger reader/verifier, independent statement check, persisted replay and predecessor tamper detection.
+- Polymath: actual orchestrator; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; claim promotion gated behind ingest-then-assert (evidence_gate/promote_observation).
+- Runtime protocol: actual fold_with replay.
+- ST-CKG: strict ten-field JSON envelope; explicit eight-field loss report for non-injective Claim→Step projection; full-fidelity mirrored bridge with IdRegistry and sidecar preservation.
+
+## P0-integrations steward batch (union merge, agent zai-USE-steward)
+Source branch: `use/p0-integrations-2026-12-05` (commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`), inspected against real upstream heads `nemoy-svidetel@b95f6c4`, `runtime-protocol@f345ffc`, `polymath-stckg-core@b09e50f`. Merged with `main` four times as main advanced (PR #9/#10/#13 peer line, 0.3.0–0.5.1 wave #14/#17/#18/#20, worker verification + USE-016 source adapters, USE-016 verification PR #21). Merge policy per AGENTS.md: both working mechanisms kept, superset wins on overlap, attribution preserved.
+
+- `integrations/witness_ledger.py`: canonical-compatible mirror of the Nemoy sha256-chain (pinned mechanics incl. empty-ledger verdict); fallback only — the real upstream module always takes precedence (`NEMOY_SVIDETEL_PATH`, peer-CI `USE_NEMOY_PATH`, or sibling-clone discovery).
+- `integrations/nemoy_svidetel.py`: two declared contracts in one module — steward witness path (`resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker`; upstream `canonical_hash` == `use.core.digest`, verified) and peer direct path (`append_to_nemoy`, DGF-shaped `finding_record_dgf`, kept verbatim from the PR #9/#10 line).
+- `integrations/polymath_multiagent.py`: peer API (`run_polymath`, sha256 observation ids, `evidence_resolver`, `synthesis_observation_bundle`, `ingest_observations`) + steward evidence gate (`evidence_gate`, `promote_observation`): promotion only via ingest-then-assert; pre-built claims or NON-EMPTY pre-set evidence refs denied; empty refs are not a bypass. Core `assert_claim` remains the hard stop.
+- `integrations/stckg.py`: peer strict ten-field envelope (verbatim) + steward full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting, sidecar preservation, `from_stckg_claim` refuses silent defaults; `project_to_step` polymorphic over both input shapes, blocked by default, exact loss reports; executable `step_collision` counterexample. Bridge updated to core 0.2.x Claim (12 fields): `temporal` SIDECAR_ONLY, `assumptions` TRANSFORMED with originals in sidecar and exact reconstruction.
+- `tests/`: adversarial suite extended with 21 tests; revision-order test updated to the 0.2.x one-event supersession contract; two core weaknesses kept visible: (1) `conflicts()` ignores modality divergence over the same triple; (2) core accepts claims with empty `evidence_refs` (delivered with empty `prov:wasDerivedFrom`).
+- Colleague additions (transport/CAS/receivers/outbox/worker/source adapters) merge cleanly and were not modified semantically.
+- Automat state (dm/): the branch-side pentad tick was generated from a stale base (chain fork vs main lineage); resolution keeps the main lineage ledger (valid chain) and its recomputed state. The superseded tick remains in git history as revision trace.
+- Final verification (2026-12-05, steward sandbox, sibling peer clones): `python -m unittest discover -s tests` with `USE_NEMOY_PATH`/`USE_RUNTIME_PROTOCOL_PATH`/`USE_POLYMATH_PATH` → **117 tests, OK**; CI-parity without peer env → 115 passed, 3 skipped (skipUnless-gated peer-harness tests). ruff: mechanical findings fixed across the union; 7 pre-existing findings remain, pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new.
+- Merge state: VERIFIED pending PR #19 merge + CI re-run.
+
+## Production gaps (not marked complete)
+- Source-specific semantic extraction: ASR, OCR, document parsing, demux/codec adapters and structured protocol decoders.
+- Translation/transformation models and alignment across modalities; current source adapters preserve original source rather than interpreting it.
+- Receiver-side idempotency persistence; sender header alone cannot guarantee exactly-once processing.
+- Broker integration for multi-node throughput and retention.
+- Dead-letter replay tooling, operator workflow, alerting and supervisor deployment manifests.
+- CAS garbage collection, retention, replication, backup and metadata policy.
+- Durable publication into Nemoy's canonical main ledger.
+- Native Lean serialization/FFI for ST-CKG.
+- Streaming/partial-chunk semantic adversarial suite and performance measurements.
+- Distributed event-log replication and torn-write recovery.
+
+## Resume instruction
+Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial QA, the steward p0-integrations union, the colleague's transport/CAS/receiver pipeline and the source-byte/provenance invariants.
+
+
+## USE-017 — pluggable transformation pipeline (branch use/processor-pipeline-0.7.0)
+- Processor Protocol and ProcessingResult define a backend-neutral processing contract.
+- TransformationPipeline reads the immutable source bytes from CAS, records transformation.started, calls a processor, stores derived bytes in the same CAS, and ingests new evidence.
+- Original evidence is never mutated; derived evidence records source evidence ID/hash, processor ID/version, target language/media type, alignment, warnings and quality metadata.
+- transformation.completed and transformation.failed events are append-only and replayable.
+- ProcessingReceipt links source and output evidence.
+- No default translation/ASR/OCR model is claimed; this layer is the executable provenance boundary for connecting real processors.
+- CI pending on the processor-pipeline PR.
+
+## Existing processor candidates discovered in rtynbirf repositories
+- singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected, tests use mocks/frozen results. Model execution still requires an installed runner.
+- singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
+- voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
+- These are candidate integrations, not yet connected to TransformationPipeline. Preserve their existing implementations; write thin adapters and test against the upstream peer repositories.
+
+
+## PR #22 — provenance-preserving transformation pipeline
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/22
+- Merge commit: db2c6e7842623305a5c7218d3a3d2c1e86db9287.
+- CI runs 47520385825 and 47520385974 passed; 70 tests, OK.
+- Processor Protocol and ProcessingResult define a backend-neutral processor contract.
+- TransformationPipeline reads verified source bytes from CAS, records transformation.started, calls an injected processor, stores derived bytes in CAS and ingests new evidence.
+- Original evidence is immutable; derived evidence records source evidence ID/hash, processor ID/version, target language/media type, alignment, warnings and quality metadata.
+- transformation.completed and transformation.failed events are append-only and replayable.
+- ProcessingReceipt links source and output evidence.
+- No default translation/ASR/OCR model is implied by the interface.
+
+## Existing processor candidates discovered
+- singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected and tests use mocks/frozen results. Model execution still requires an installed runner.
+- singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
+- voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
+- These are candidate integrations, not yet connected to TransformationPipeline. Next task is thin adapters and peer tests against upstream repositories.
+
+
+## USE-018 — voice-atlas Faster-Whisper ASR adapter (branch use/whisper-processor-0.8.0)
+Upstream peer:
+- Repository: https://github.com/rtynbirf/voice-atlas-llm
+- Upstream PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3.
+- New reusable upstream entrypoint: scripts/use_whisper_processor.py; stable JSON schema use.transcript/1, detected language/probability, segment timestamps/text and word-level timestamps.
+- Existing project-specific scripts/sing_transcribe.py was not modified.
+
+USE adapter:
+- FasterWhisperProcessor wraps the upstream CLI; model path, device, compute type, language, beam size, VAD, word timestamps and timeout are configurable.
+- Requires audio/* source media; target_language is deliberately rejected because ASR detects source language rather than translating.
+- The adapter returns a transcript artifact with timestamped alignment and language probability; TransformationPipeline records derived evidence and processor provenance.
+- CI checks out voice-atlas-llm at the pinned upstream commit, runs its model-free contract tests, then tests the USE adapter against a fake CLI.
+- Model weights are not bundled; offline production must use a local Faster-Whisper model path and installed dependencies.
+- CI pending on USE PR.
+
+## USE-019 — Singulyar browser translation core
+OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential translation, device-local cache and explicit user-activation statuses. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+
+
+## PR #23 — voice-atlas Faster-Whisper ASR integration
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/23
+- Merge commit: da536e2ebccc6a38818bca2e576ca8dde9157ed6.
+- Upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3.
+- Upstream peer is pinned in CI; the workflow runs its model-free transcript-contract tests before USE tests.
+- FasterWhisperProcessor wraps scripts/use_whisper_processor.py and returns use.transcript/1 with detected language/probability, segment timestamps/text and word timestamps.
+- TransformationPipeline passes source media type and source evidence metadata; derived transcript is stored in CAS and linked to immutable source evidence.
+- ASR accepts audio/* and rejects target_language; it detects source language and does not translate.
+- Model weights are not bundled; offline deployments must use a local Faster-Whisper model directory and installed dependencies.
+- CI runs 47520836679 and 47520836669 passed; 75 tests in peer integration run, 75 in USE integration run (one peer-only check skipped where peer path is intentionally absent).
+
+## USE-019 — Singulyar browser translation core
+OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
