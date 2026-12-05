@@ -147,3 +147,12 @@ The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py
 - Trusted server-to-server relays may instead authenticate raw bytes using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`); the HMAC secret must be at least 32 bytes and is never sent to browser code.
 - The injected callback must connect the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline`; ingress does not execute browser APIs.
 - TLS, host-session authentication, rate limiting, reverse-proxy/server deployment and operational monitoring remain deployment responsibilities.
+
+## Complete browser-to-runtime path
+The Singulyar bridge and USE ingress are now connected by two explicit edges:
+1. Browser host calls the existing SINGULYAR-LINK translation bridge and obtains a use.translation.result/1 envelope.
+2. Authenticated host-session code mints a short-lived capability with the USE runtime; the browser sends the envelope with the bearer capability using the upstream use-result-transport.js helper.
+3. USE ingress validates the capability and envelope, then make_singulyar_acceptor routes the result through SingulyarTranslationResultProcessor and TransformationPipeline.
+4. The runtime keeps original source evidence immutable, stores translated output as derived evidence, and exposes the same semantic state through JSON, Markdown and CloudEvents receivers.
+
+The callback includes request-level recovery: if the transformation ledger completed but the ingress receipt transaction did not commit, a retry finds the completed transformation by request ID + canonical envelope hash and returns the original receipt instead of creating duplicate evidence.
