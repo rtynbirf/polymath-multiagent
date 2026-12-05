@@ -72,6 +72,33 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
         self.assertEqual(manifest["coverage_granularity"], "song")
         self.assertEqual(manifest["line_level_alignment"], "UNKNOWN")
 
+    def test_registry_enforces_exact_path_and_file_hash(self):
+        lyric = "Текст песни".encode("utf-8")
+        registry = {
+            "schema": "lrc-registry/1",
+            "counts": {"tracks": 1},
+            "tracks": [{
+                "num": 1, "title": "Track 1", "lrc": "data/lyrics/01_track.lrc",
+                "sha256_lrc": hashlib.sha256(lyric).hexdigest(),
+                "source_txt": None, "sha256_txt": None, "sections": 1, "sync": "unsynced",
+            }],
+        }
+        adapter = RuvsonCorpusAdapter(
+            self.raw,
+            catalogue_ref="urn:test:catalogue",
+            raw_registry=json.dumps(registry).encode("utf-8"),
+        )
+        asset = adapter.attach_text(
+            song_number=1, path="data/lyrics/01_track.lrc", source_bytes=lyric
+        )
+        self.assertEqual(asset.source_sha256, hashlib.sha256(lyric).hexdigest())
+        with self.assertRaises(RuvsonCorpusError):
+            adapter.attach_text(song_number=1, path="wrong.lrc", source_bytes=lyric)
+        with self.assertRaises(RuvsonCorpusError):
+            adapter.attach_text(
+                song_number=1, path="data/lyrics/01_track.lrc", source_bytes=b"tampered"
+            )
+
     def test_duplicate_unit_ids_are_rejected(self):
         value = json.loads(self.raw)
         duplicate = dict(value["classes"][0]["groups"][0]["units"][0])
@@ -84,17 +111,31 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
 
 class TestRealRuvsonCatalogue(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("USE_RUVSON_CATALOGUE_PATH"), "RUVSON peer checkout not configured")
-    def test_real_curated_catalogue_loads_and_is_song_level_only(self):
+    def test_real_catalogue_registry_and_all_lrc_hashes(self):
         path = Path(os.environ["USE_RUVSON_CATALOGUE_PATH"])
         raw = path.read_bytes()
+        registry_path = path.parent / "lyrics" / "registry.json"
+        registry_raw = registry_path.read_bytes()
         adapter = RuvsonCorpusAdapter(
             raw,
             catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
             expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
+            raw_registry=registry_raw,
         )
-        self.assertGreater(adapter.unit_count, 0)
-        self.assertGreater(len(adapter.referenced_song_numbers), 0)
-        self.assertEqual(adapter.coverage_manifest()["line_level_alignment"], "UNKNOWN")
+        self.assertEqual(adapter.unit_count, 70)
+        self.assertEqual(len(adapter.referenced_song_numbers), 70)
+        self.assertEqual(len(adapter.registered_song_numbers), 68)
+        manifest = adapter.coverage_manifest()
+        self.assertEqual(manifest["line_level_alignment"], "UNKNOWN")
+        self.assertEqual(manifest["meaning_references_without_registered_lrc"], [69, 70])
+        repository_root = path.parent.parent
+        for track in adapter.tracks.values():
+            lyric_path = repository_root / track.lrc_path
+            adapter.attach_text(
+                song_number=track.song_number,
+                path=track.lrc_path,
+                source_bytes=lyric_path.read_bytes(),
+            )
 
 
 if __name__ == "__main__":
