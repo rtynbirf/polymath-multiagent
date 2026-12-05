@@ -425,3 +425,16 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 | Production deployment/security and distributed recovery | **DEFERRED / P2** |
 
 **Итого:** устройство теперь имеет однозначную топологию и контракты. Следующий коммит должен быть не ещё одной схемой, а первым исполняемым мостом D ↔ U по USE-050.
+
+
+## 14. Singulyar integration surface (node S)
+
+Singulyar is an active human-facing environment in the complete Semantic Core run, not simply a terminal receiver. It exposes real written works and multilingual variants, lyric fragments, available media-time anchors, audio/voice, multiple presentation modes, search and human interaction. The device must be bidirectional:
+
+- Semantic Core outputs evidence-backed alternatives, source/output provenance, fragment relations, contradictions, uncertainty and review prompts to Singulyar.
+- Singulyar returns explicit, permission-scoped human interaction events: selected context, chosen presentation, correction/adjudication, approval/rejection and available media-time anchors.
+- USE remains the lifecycle coordinator; D remains the existing Discipline engine; RUVSON owns its corpus; processors and evaluators retain their own models; Nemoy witnesses; Singulyar provides the living human experience and interaction boundary.
+
+**Do not assume the bridges exist just because both repositories exist.** The Singulyar Meaning Router has component tests for deterministic adapter selection and human preference, while the Singulyar Search architecture explicitly marks multimodality as not implemented in v1/v2. Crystal and EIR are candidate integration mechanisms pending exact contract and bridge tests. See §14 of `SEMANTIC_CORE_MISSION.md` for current evidence and the first end-to-end experiment.
+
+Target end-to-end view: original written text → translated alternatives → fragment/line links → available media-time context → semantic claims/relations → counterexamples and independent evaluator observations → explicit human adjudication → append-only Nemoy genealogy. Missing timing, alignment or semantic references remain UNKNOWN. Evaluator scores never choose a winner.
