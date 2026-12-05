@@ -6,7 +6,6 @@ from __future__ import annotations
 import unittest
 from dataclasses import asdict
 
-from use import Claim
 from integrations.stckg import (
     USE_FIELDS,
     IdRegistry,
@@ -16,6 +15,7 @@ from integrations.stckg import (
     step_collision,
     to_stckg_claim,
 )
+from use import Claim
 
 
 def rich_claim() -> Claim:
@@ -46,8 +46,7 @@ class ToStckgAccounting(unittest.TestCase):
     def test_every_use_field_accounted(self):
         reg = IdRegistry()
         reg.register(rich_claim().claim_id)
-        stckg, sidecar, acc = to_stckg_claim(rich_claim(), reg)
-        moved = {a["field"].split("->")[0].split(",")[0] for a in acc}
+        stckg, _sidecar, acc = to_stckg_claim(rich_claim(), reg)
         for f in USE_FIELDS:
             self.assertTrue(
                 any(f in a["field"] for a in acc),
@@ -83,7 +82,7 @@ class FromStckgReconstruction(unittest.TestCase):
     def test_no_sidecar_never_silently_defaults(self):
         reg = IdRegistry(); reg.register(rich_claim().claim_id)
         stckg, _, _ = to_stckg_claim(rich_claim(), reg)
-        claim, _, acc, partial = from_stckg_claim(stckg, reg, sidecar=None)
+        claim, _, _, partial = from_stckg_claim(stckg, reg, sidecar=None)
         self.assertIsNone(claim)
         self.assertTrue(partial["partial"])
         # subject/predicate are recoverable from the record itself;

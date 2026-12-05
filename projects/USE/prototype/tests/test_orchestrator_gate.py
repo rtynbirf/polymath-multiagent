@@ -14,16 +14,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))  # repo root: real polymath package
 
-from polymath.agent import Agent  # noqa: E402
-from polymath.orchestrator import DuplicateSkillError, PolymathOrchestrator  # noqa: E402
-
-from use import USE, Claim  # noqa: E402
-from use.graph import to_jsonld  # noqa: E402
-from integrations.polymath_multiagent import (  # noqa: E402
+from integrations.polymath_multiagent import (
     evidence_gate,
     observations_from_synthesis,
     promote_observation,
 )
+from use import USE, Claim
+from use.graph import to_jsonld
+
+from polymath.agent import Agent
+from polymath.orchestrator import DuplicateSkillError, PolymathOrchestrator
 
 
 def act_research(task: str):

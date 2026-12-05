@@ -1,10 +1,13 @@
 import unittest
 from functools import reduce
-from use import USE,Claim,to_cloudevent,from_cloudevent
-from use.graph import to_jsonld
+
 from integrations.nemoy_svidetel import append_to_existing_ledger
 from integrations.runtime_protocol import fold_use_history
 from integrations.stckg import project_to_step
+from use import USE, Claim, from_cloudevent, to_cloudevent
+from use.graph import to_jsonld
+
+
 class T(unittest.TestCase):
  def test_ingest_claim_delivery(self):
   u=USE();e=u.ingest({'raw':'x'},'text/plain');u.assert_claim(Claim.make('a','p','b',evidence_refs=[e.evidence_id]));self.assertIn('b',u.deliver({'format':'text'})['content']);self.assertTrue(u.ledger.verify()[0])

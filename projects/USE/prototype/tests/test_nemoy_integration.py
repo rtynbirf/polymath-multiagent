@@ -12,8 +12,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from use import USE, Claim
-from use.core import digest
 from integrations import witness_ledger
 from integrations.nemoy_svidetel import (
     append_snapshot,
@@ -21,6 +19,8 @@ from integrations.nemoy_svidetel import (
     finding_record,
     resolve_backend,
 )
+from use import USE, Claim
+from use.core import digest
 
 UPSTREAM = witness_ledger.load_upstream()
 UPSTREAM_CHECKER = None
@@ -33,8 +33,9 @@ if UPSTREAM is not None:
         )
         UPSTREAM_CHECKER = importlib.util.module_from_spec(_spec)
         _spec.loader.exec_module(UPSTREAM_CHECKER)
-    except Exception:
+    except Exception as _exc:  # noqa: BLE001 — любой сбой загрузки апстрима = просто нет чекера
         UPSTREAM_CHECKER = None
+        _UPSTREAM_LOAD_ERROR = f"{type(_exc).__name__}: {_exc}"
 
 
 def build_runtime():
@@ -82,7 +83,6 @@ class MirrorChain(unittest.TestCase):
         import os
         old = os.environ.pop("NEMOY_SVIDETEL_PATH", None)
         try:
-            witness_ledger_path = witness_ledger.__file__
             if witness_ledger.find_upstream() is None:
                 with self.assertRaises(ValueError):
                     resolve_backend(None)
@@ -164,7 +164,7 @@ class UpstreamConnection(unittest.TestCase):
         tampered["observation"]["evidence_count"] = 999  # silent field substitution
         lines[0] = json.dumps(tampered, ensure_ascii=False, sort_keys=False, separators=(",", ":"))
         self.ledger_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        ok, row, msg = UPSTREAM.verify_ledger()
+        ok, _row, msg = UPSTREAM.verify_ledger()
         self.assertFalse(ok)
         self.assertIn("prev_hash mismatch", msg)
 

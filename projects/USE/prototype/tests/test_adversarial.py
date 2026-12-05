@@ -9,12 +9,10 @@ instead of being normalized away — findings feed the STATUS "known gaps".
 
 from __future__ import annotations
 
-import json
 import unittest
 
-from use import USE, Claim, Evidence, from_cloudevent, to_cloudevent
+from use import USE, Claim, from_cloudevent, to_cloudevent
 from use.graph import to_jsonld
-from integrations.runtime_protocol import fold_use_history
 
 
 def seeded(*claim_specs, polarity=True, modality="asserted", context_refs=None, evidence_count=1):
@@ -51,7 +49,6 @@ class Negation(unittest.TestCase):
 class Modality(unittest.TestCase):
     def test_modality_is_preserved_not_normalized(self):
         u = seeded(("x", "p", "v"), modality="speculative")
-        c = next(iter(u.claims.values()))
         v = USE.replay(u.export_events())
         self.assertEqual(next(iter(v.claims.values())).modality, "speculative")
 
