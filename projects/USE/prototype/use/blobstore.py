@@ -14,7 +14,6 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, BinaryIO
 
-
 _SHA256 = re.compile(r"^sha256:([0-9a-f]{64})$")
 _DEFAULT_CHUNK_SIZE = 1024 * 1024
 
@@ -165,7 +164,7 @@ class ContentAddressedStore:
             stream.seek(offset)
             result = stream.read(length)
         if len(result) != length:
-            raise IOError("short read from verified CAS blob")
+            raise OSError("short read from verified CAS blob")
         return result
 
     def verify(self, digest: str) -> bool:

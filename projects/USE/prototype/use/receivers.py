@@ -5,8 +5,7 @@ World practice: multiple projections of one truth; receivers are thin.
 """
 from __future__ import annotations
 
-import json
-from typing import Any, Protocol
+from typing import Protocol
 
 
 class Receiver(Protocol):

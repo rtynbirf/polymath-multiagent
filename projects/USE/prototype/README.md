@@ -1,4 +1,4 @@
-# USE — Universal Semantic Exchange 0.5.1 candidate + p0-integrations union
+# USE — Universal Semantic Exchange 0.5.1
 
 Executable integration, durable event, content-addressed payload and durable delivery layers. Python 3.10+.
 
@@ -16,6 +16,7 @@ runtime = USE(ledger_path="data/use-events.jsonl")
 evidence = runtime.ingest({"text": "source payload"}, "application/json")
 runtime.refresh()
 ```
+The file-backed ledger serializes appends with an OS lock, reloads the latest head under that lock, flushes and fsyncs each event, validates the full hash chain, and reconstructs runtime state on restart.
 
 ## Shared CAS
 ```python
@@ -29,7 +30,6 @@ chunk = cas.get_range(digest, 0, 4096)
 ```
 
 ## Durable delivery outbox
-Enqueue is persisted before send:
 ```python
 from use import FileOutboxTransport, HttpWebhookTransport, make_ce
 webhook = HttpWebhookTransport("https://receiver.example/events")
@@ -43,11 +43,11 @@ outbox.drain()
 Delivery is at-least-once, not exactly-once. Receiver-side idempotency is required.
 
 ## Supervised worker
-Run a process under systemd/Kubernetes/another supervisor:
+Run as a supervised process:
 ```bash
 python -m use.outbox_worker --url https://receiver.example/events --ledger data/use-outbox.jsonl
 ```
-Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It does not create an untracked background thread.
+Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It starts no hidden background thread.
 
 ## Transport and receivers
 The shared pipeline provides CloudEvents 1.0, InMemoryBus, HttpWebhookTransport, FileOutboxTransport, JsonReceiver, MarkdownReceiver and CloudEventsReceiver. deliver_all() fans out from canonical semantic_state without mutation. The E2E suite covers source→USE→CAS→bus→multi-receiver.
@@ -60,7 +60,7 @@ CI executes real Nemoy Svidetel, runtime-protocol and polymath-multiagent APIs:
 - ST-CKG ten-field JSON round-trip and explicit lossy Claim→Step report.
 
 ## Steward p0-integrations union (USE-002/003/004/008)
-Merged alongside the peer line; two declared contracts coexist per module:
+Merged alongside the peer and colleague lines; two declared contracts coexist per module:
 - Nemoy witness path: `resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker` (upstream `canonical_hash` == `use.core.digest`, verified); the mirror is a fallback, never reported as a repository connection.
 - Orchestrator evidence gate: `evidence_gate`/`promote_observation` — promotion only via ingest-then-assert; pre-built claims or non-empty pre-set evidence refs are denied; agent authority is not a confidence source (claims carry `confidence=None`).
 - ST-CKG full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY, sidecar preservation incl. 0.2.x `temporal`/`assumptions`, `from_stckg_claim` refuses silent defaults without the sidecar; executable `toStep_not_injective` counterexample (`step_collision`).
@@ -69,9 +69,36 @@ Merged alongside the peer line; two declared contracts coexist per module:
 ## Preservation boundaries
 - Agent findings remain observations; they do not become claims without evidence.
 - USE snapshots are not DGF-NCG findings; Nemoy gates stay UNKNOWN and receipt is not truth.
-- ST-CKG contracts (strict envelope and full-fidelity bridge) are JSON bridges, not native Lean serialization/FFI.
+- ST-CKG envelope is a field-preserving JSON bridge, not yet native Lean serialization/FFI.
 - Durable event ledger, CAS and outbox are local components, not a distributed consensus system.
 - Production multimodal source adapters, external receiver connectors, broker integration and receiver-side dedup remain open.
 
 ## Multi-agent continuity
 Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from main and preserve the 0.1.4 adversarial work and colleague's transport/CAS/receiver pipeline.
+
+
+## Evidence-preserving source adapters (0.6.0 candidate)
+```python
+from use import USE, ContentAddressedStore, TextSourceAdapter, StructuredSourceAdapter, BinarySourceAdapter
+runtime = USE(ledger_path="data/use-events.jsonl")
+cas = ContentAddressedStore("data/cas")
+text_evidence = TextSourceAdapter().ingest(runtime, cas, incoming_text, language_hint=None)
+json_evidence = StructuredSourceAdapter().ingest(runtime, cas, structured_object)
+binary_evidence = BinarySourceAdapter().ingest(runtime, cas, media_stream, media_type="audio/example")
+```
+Text bytes are preserved; language_hint is metadata only. Binary payloads are streamed into CAS and represented in the event ledger by compact references.
+
+Chunked media:
+```python
+from use import ChunkedSourceAdapter
+chunks = ChunkedSourceAdapter(runtime, cas)
+chunks.ingest_chunk("stream-1", 0, first_bytes, media_type="audio/example", offset=0,
+                    timestamp_start_ms=0, timestamp_end_ms=500)
+chunks.ingest_chunk("stream-1", 1, next_bytes, media_type="audio/example", offset=first_size,
+                    timestamp_start_ms=500, timestamp_end_ms=1000, is_final=True)
+manifest = chunks.finalize("stream-1")
+original_bytes = chunks.reassemble("stream-1")
+```
+The manifest preserves sequence, byte offsets, SHA-256 references and optional timing. It can be reconstructed after restarting the USE runtime.
+
+These adapters preserve source content and provenance; they do not themselves perform ASR, OCR, translation, codec decoding or semantic interpretation.
