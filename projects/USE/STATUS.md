@@ -183,3 +183,11 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Upstream Singulyar PR #117 is merged at 8ab37d2eeb762eb118961c9cfe41406569fdce12; the peer workflow now pins that commit and runs the browser sender tests.
 - CI evidence: both USE integration and peer-integration workflows passed on the first consolidated implementation commit 62ca7aa. After additional capability replay hardening (22nd ingress test) and the upstream sender pin, the next workflow runs are pending/queued; the latest Pentad-generated branch commit has action_required. Do not mark the latest head VERIFIED until its checks are approved and pass.
 - Auto-merge for PR #27 was not enabled because GitHub reports the pull request as unstable while the latest checks are action_required.
+
+
+## Post-merge checkpoint — 2026-12-05
+- PR #27 merged into main: 5948def6185fd1cb7ae49e71b0efbca8141384ca. PR #25 and #26 were closed as superseded; their changes are included in the union.
+- Upstream Singulyar PR #117 merged: 8ab37d2eeb762eb118961c9cfe41406569fdce12. Peer CI pins this commit and executes the browser sender tests.
+- The 22-case ingress suite, browser→runtime→three-receiver E2E, Singulyar adapter contract and peer workflow passed on PR head 91757cb73ec486c84e2985e65cc5b5c0cd1eaf9a. The same code tree is present in the merge commit; the only later head delta before merge was Pentad's append-only dm ledger/state tick.
+- Main-branch post-merge workflows are running; final main CI result is not yet recorded here.
+- Production gap remains explicit: the host application still needs an authenticated session endpoint that calls the in-process issue_capability API and returns the short-lived capability to the browser. TLS deployment, CORS allowlist, rate limits, revocation/cleanup policy and runtime operations must be configured. Do not label production deployment complete until these are implemented and tested.
