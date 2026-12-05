@@ -66,3 +66,13 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - ASR result schema: use.transcript/1; detected language/probability, segment and word timestamps.
 - TransformationPipeline records the derived transcript and source provenance; original audio evidence remains unchanged.
 - Runtime model weights are external; local model directory required for offline execution.
+
+
+## Singulyar browser translation bridge
+- Upstream repository: rtynbirf/singulyar.
+- Upstream PR #116 merge commit: 17d2d8d9367f020243633188a53ce3c2b2ab0ce3.
+- Bridge imports the existing SINGULYAR-LINK translator core; upstream focused workflow passed 21 Node tests.
+- Result schema: use.translation.result/1.
+- USE adapter validates schema, request ID, source evidence ID, processor identity/version, target language and media type.
+- Node→Python peer integration test creates a result from the actual upstream bridge with deterministic fake browser APIs, then feeds it through TransformationPipeline. This validates the cross-language contract without pretending Node has the browser Translator API.
+- Browser model installation still requires an active user gesture. The browser-to-runtime relay is not yet implemented.
