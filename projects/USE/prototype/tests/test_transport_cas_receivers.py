@@ -137,9 +137,10 @@ class TestReceivers(unittest.TestCase):
         results = deliver_all(state)
         after = json.dumps(state, sort_keys=True)
         self.assertEqual(before, after)
-        self.assertEqual(len(results), 3)
+        self.assertEqual(len(results), 4)
         formats = {r["format"] for r in results}
         self.assertIn("application/json", formats)
+        self.assertIn("application/ld+json", formats)
         self.assertIn("text/markdown", formats)
         self.assertIn("application/cloudevents+json", formats)
 
@@ -161,7 +162,7 @@ class TestE2EPipeline(unittest.TestCase):
             publish_use_state(bus, u)
             self.assertEqual(len(seen), 1)
             outs = deliver_all(u.semantic_state())
-            self.assertEqual(len(outs), 3)
+            self.assertEqual(len(outs), 4)
             self.assertEqual(len(u.semantic_state()["claims"]), 1)
 
 
