@@ -20,9 +20,10 @@ class BrowserToRuntimeFanoutTests(unittest.TestCase):
             self.runtime, self.cas, "hello world", source_ref="capture://browser/e2e"
         )
         self.now = 1_800_000_000
+        self.accept_result = make_singulyar_acceptor(self.runtime, self.cas)
         self.ingress = BrowserResultIngress(
             self.root / "ingress.sqlite3", b"e" * 32,
-            make_singulyar_acceptor(self.runtime, self.cas),
+            self.accept_result,
             clock=lambda: self.now,
         )
         self.envelope = {
@@ -81,6 +82,10 @@ class BrowserToRuntimeFanoutTests(unittest.TestCase):
         self.assertEqual(replay_status, 200)
         self.assertEqual(replay_headers["x-use-replayed"], "true")
         self.assertEqual(replay["receipt"], receipt)
+        self.assertEqual(self.runtime.semantic_state()["evidence_count"], 2)
+        # Simulate the process-crash window after pipeline completion but before ingress receipt commit.
+        recovered = self.accept_result(self.envelope)
+        self.assertEqual(recovered, receipt)
         self.assertEqual(self.runtime.semantic_state()["evidence_count"], 2)
 
 
