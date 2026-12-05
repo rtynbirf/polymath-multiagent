@@ -287,7 +287,7 @@ def make_singulyar_acceptor(runtime, cas):
     the ingress receipt commit does not duplicate derived evidence on retry.
     """
     import hashlib
-    from .processors import ProcessingReceipt, TransformationPipeline
+    from .processors import TransformationPipeline
     from .singulyar import SingulyarTranslationResultProcessor
 
     pipeline = TransformationPipeline(runtime, cas)
