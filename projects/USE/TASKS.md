@@ -77,3 +77,5 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - USE-020: browser ingress implemented on `use/browser-ingress-0.10.0`; 22 unit tests authored. Browser capability API is host-session gated, token hashes only, request/source bound, expiry and one-success consumption; HMAC retained for trusted server relay. Awaiting CI and actual USE-019 callback wiring.
 
 - USE-019/020 union: `use/browser-singulyar-union-0.11.0`; adapter, schema, pinned upstream peer test, browser sender proposal PR #117, scoped capability ingress, replay-safe pipeline callback and multi-receiver E2E authored. Await CI.
+
+- Consolidation: PR #27 now carries the combined USE-019/020 implementation from #25 + #26. Upstream Singulyar PR #117 merged at `8ab37d2eeb762eb118961c9cfe41406569fdce12`. The latest code adds scoped capability replay hardening (22 ingress tests); current PR-head Actions still require approval after a Pentad-generated commit. Keep task IN_PROGRESS until latest-head checks pass and PR #27 merges.
