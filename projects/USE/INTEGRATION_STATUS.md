@@ -1,6 +1,6 @@
-# USE 0.6.0 — integration, storage, delivery and source evidence
+# USE 0.7.0 — integration, storage, delivery, source and transformation evidence
 
-**State: MERGED; PR #21 CI VERIFIED**
+**State: MERGED; PR #22 CI VERIFIED**
 
 - PR #9: a8a626aad4dfc1b95de9adb8e21851c887cc49ee.
 - PR #10: 25232c85e18b3ebcec32590b71224924819bc4cf.
@@ -41,3 +41,17 @@
 
 ## Remaining production gates
 Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignment and translation, receiver-side dedup, broker integration, DLQ operator workflow, deployment manifests, CAS GC/replication/backup, production source adapters, external receiver connectors, native Lean serialization, streaming/performance testing and distributed event-log replication.
+
+
+## PR #22 — transformation pipeline
+- Merge commit db2c6e7842623305a5c7218d3a3d2c1e86db9287.
+- Runs 47520385825 and 47520385974 — success.
+- Test log: 70 tests run, OK.
+- Source evidence remains immutable; derived artifacts are linked by source evidence ID/hash.
+- Processor identity/version, target language/media type, alignment, warnings, quality, and start/completed/failed events are preserved.
+- This is a backend contract, not an installed ASR/OCR/translation model.
+
+## Peer processor inventory (discovered, not yet connected)
+- `rtynbirf/singulyar`: Adapter OS speech/OCR/Demucs contracts; SINGULYAR-LINK 0.7.0 browser Translator/LanguageDetector core (39 language codes; 11 tests).
+- `rtynbirf/voice-atlas-llm`: faster-whisper transcription, Z.AI-backed translation script, Piper/Edge TTS and OpenVoice V2 voice conversion (20-language pipeline).
+- Required next work: thin adapters, dependency/model manifests, pinned peer commits, and end-to-end processor tests. Preserve upstream implementations; do not copy them into USE.
