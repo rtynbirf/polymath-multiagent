@@ -344,3 +344,10 @@ TMX, TBX, XLIFF, ICU/Unicode/CLDR/BCP 47, multiple translation engines and COMET
 Broaden languages/writing systems and semantic references; evaluate document context, terminology consistency, omissions, additions and meaning drift; exercise multiple receivers and reproducible benchmarks.
 
 Task register: `TASKS.md`. Canonical mission: `SEMANTIC_CORE_MISSION.md`. Existing foundation: https://github.com/rtynbirf/disciplina-myshleniya. Existing semantic corpus: https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics.
+
+## Semantic-core execution plan — merged and CI-verified
+- PR #52 merged into main: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Canonical hierarchy now recorded: semantic core = meaning/Discipline of Thinking/culture/human; existing Discipline of Thinking is the foundation; USE is the execution/integration mechanism; written text in any supported language is the carrier; TMX/TBX/XLIFF/ICU/Unicode/translation engines/evaluators are complementary components.
+- P0 implementation queue: USE-050 connect Discipline of Thinking to USE; USE-051 inventory and connect verified RUVSON semantic records; USE-052 compose and test the end-to-end mechanism.
+- Post-merge main CI: USE integration `47554865059` SUCCESS; USE peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+- The merge establishes the mission and task plan; it does not mark USE-050/051/052 as implemented.
