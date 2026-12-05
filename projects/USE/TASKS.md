@@ -22,6 +22,8 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
 | USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
+| USE-019 | P0 | IN_PROGRESS | Singulyar browser translation core + result adapter | Existing browser bridge emits use.translation.result/1; Python adapter validates and ingests through TransformationPipeline; upstream sender transport PR #117 pending. |
+| USE-020 | P0 | IN_PROGRESS | Browser-to-runtime ingress — GPT-6 session, union branch use/browser-singulyar-union-0.11.0 | One-use scoped capabilities, WSGI ingress, real Singulyar callback, idempotent recovery and JSON/Markdown/CloudEvents E2E; CI pending. |
 | USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
@@ -73,3 +75,5 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 
 
 - USE-020: browser ingress implemented on `use/browser-ingress-0.10.0`; 21 unit tests authored. Browser capability API is host-session gated, token hashes only, request/source bound, expiry and one-success consumption; HMAC retained for trusted server relay. Awaiting CI and actual USE-019 callback wiring.
+
+- USE-019/020 union: `use/browser-singulyar-union-0.11.0`; adapter, schema, pinned upstream peer test, browser sender proposal PR #117, scoped capability ingress, replay-safe pipeline callback and multi-receiver E2E authored. Await CI.
