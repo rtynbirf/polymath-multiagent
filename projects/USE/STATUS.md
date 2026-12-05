@@ -26,7 +26,7 @@ From repository root:
 cd projects/USE/prototype
 python -m unittest discover -s tests -v
 ```
-**Local run from the 0.1.3 archive:** 9 tests passed, 0 failed (2026-12-05). GitHub Actions workflow is committed and triggered on repository push/PR; the first post-merge run is in progress. This is not yet a passing CI result.
+**Local run from the 0.1.3 archive:** 9 tests passed, 0 failed (2026-12-05). GitHub Actions workflow completed successfully on the merge commit (run 47513238161, 2026-12-05).
 
 ## Existing repository surfaces inspected
 - `rtynbirf/nemoy-svidetel`: `nemoy_witness.py` exposes `append_to_ledger(record)`; independent dossier verification exists. Actual integration remains pending.
@@ -38,7 +38,7 @@ python -m unittest discover -s tests -v
 - [x] 0.1.3 executable source files committed to this repository branch.
 - [x] 9 local tests pass from the supplied 0.1.3 package.
 - [x] CI workflow configured to run tests from this repository.
-- [ ] Post-merge GitHub Actions run completes successfully.
+- [x] Post-merge GitHub Actions run completed successfully (run 47513238161).
 - [ ] Real Nemoy append + independent verification + tamper/replay tests.
 - [ ] Real polymath-multiagent orchestrator integration and evidence gate.
 - [ ] Bidirectional ST-CKG round-trip with field-by-field accounting.
