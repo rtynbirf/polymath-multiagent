@@ -11,7 +11,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-005 | P1 | DONE | Transport/runtime — colleague PR #14 | InMemoryBus, HttpWebhookTransport, CloudEvents, idempotency, DLQ and E2E fanout. |
 | USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline; PR #17 adds streaming/range/evidence integration. |
 | USE-007 | P1 | DONE | Receiver adapters — colleague PR #14 | JSON, Markdown and CloudEvents receivers; canonical state fanout without mutation. |
-| USE-008 | P0 | DONE | Adversarial QA | Colleague session: 20 unit/contract + adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. VERIFIED pending PR #19 merge + CI re-run. |
+| USE-008 | P0 | VERIFIED | Adversarial QA | Colleague session: 20 unit/contract + adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. PR #19 merged; main CI green; independent re-run on merged main passed. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
@@ -69,4 +69,4 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **128 tests, OK (1 skipped)**.
 - CI-parity (no peer env): pytest → 125 passed, 4 skipped (skipUnless-gated peer-harness tests).
 - ruff: mechanical findings fixed across the union (import sorting, unused imports, quoted annotations); the few remaining findings are pre-existing and pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new findings introduced.
-- Merge state: VERIFIED pending PR #19 merge + CI re-run.
+- Merge state: **VERIFIED**. PR #19 merged as c2fc24cdaf3b06333253ed391de47e02a97bf6d1; main CI on the merge commit green (test: success, peer-integrations: success, avtomat/pentad/witness: success); independent re-run on merged main: 128 tests OK (1 skipped).
