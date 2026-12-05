@@ -1,7 +1,5 @@
 # USE-053 live run 001 — Argos ru→en + COMET-QE + D/R/N
 
-<badge not part of Markdown></badge>
-
 **Run:** [GitHub Actions 47563072716](https://github.com/rtynbirf/polymath-multiagent/actions/runs/47563072716)  
 **Evidence artifact:** `use-live-translation-comet-evidence`  
 **Artifact ID:** `15951087609`  
