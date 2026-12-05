@@ -1,0 +1,308 @@
+"""Thin composition root for one auditable Semantic Core text run.
+
+This class coordinates existing owners (USE/CAS, Discipline, RUVSON,
+processors, evaluator callbacks, human decision, receiver and witness). It
+does not copy their state into a new database or declare semantic truth.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable
+
+from .blobstore import ContentAddressedStore
+from .core import USE
+from .processors import Processor, ProcessingReceipt, TransformationPipeline
+from .ruvson import RuvsonCorpusAdapter
+
+
+@dataclass(frozen=True)
+class SemanticRunResult:
+    run_id: str
+    source_evidence_id: str
+    source_sha256: str
+    discipline_link: dict[str, Any] | None
+    corpus_reference: dict[str, Any] | None
+    transformations: tuple[dict[str, Any], ...]
+    evaluations: tuple[dict[str, Any], ...]
+    human_decision: dict[str, Any] | None
+    delivery: dict[str, Any] | None
+    witness: dict[str, Any] | None
+    status: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "source_evidence_id": self.source_evidence_id,
+            "source_sha256": self.source_sha256,
+            "discipline_link": self.discipline_link,
+            "corpus_reference": self.corpus_reference,
+            "transformations": list(self.transformations),
+            "evaluations": list(self.evaluations),
+            "human_decision": self.human_decision,
+            "delivery": self.delivery,
+            "witness": self.witness,
+            "status": self.status,
+        }
+
+
+class SemanticCoreCoordinator:
+    """Execute one text lifecycle while retaining each peer's data ownership.
+
+    Evaluators expose evaluator_id, version and evaluate(source_bytes,
+    output_bytes, context). Decision, receiver and witness are injected
+    functions so the coordinator cannot impersonate the human or a peer.
+    """
+
+    def __init__(
+        self,
+        runtime: USE,
+        cas: ContentAddressedStore,
+        *,
+        discipline_gateway: Any | None = None,
+        corpus: RuvsonCorpusAdapter | None = None,
+        pipeline: TransformationPipeline | None = None,
+        evaluators: Iterable[Any] = (),
+        decision: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        receiver: Callable[[bytes, dict[str, Any]], Any] | None = None,
+        witness: Callable[[dict[str, Any]], Any] | None = None,
+    ) -> None:
+        self.runtime = runtime
+        self.cas = cas
+        self.discipline_gateway = discipline_gateway
+        self.corpus = corpus
+        self.pipeline = pipeline or TransformationPipeline(runtime, cas)
+        self.evaluators = tuple(evaluators)
+        self.decision = decision
+        self.receiver = receiver
+        self.witness = witness
+
+    @staticmethod
+    def _json_object(value: Any, label: str) -> dict[str, Any]:
+        if not isinstance(value, dict):
+            raise TypeError(f"{label} must return a JSON object")
+        try:
+            return json.loads(json.dumps(value, ensure_ascii=False, sort_keys=True))
+        except (TypeError, ValueError) as exc:
+            raise TypeError(f"{label} returned non-JSON data") from exc
+
+    def run_text(
+        self,
+        *,
+        run_id: str,
+        source_bytes: bytes,
+        encoding: str,
+        source_ref: str,
+        song_number: int | None = None,
+        corpus_text_path: str | None = None,
+        processors: Iterable[Processor] = (),
+        target_language: str | None = None,
+        processor_context: dict[str, Any] | None = None,
+    ) -> SemanticRunResult:
+        if not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError("run_id is required")
+        if not isinstance(source_bytes, bytes):
+            raise TypeError("source_bytes must be bytes")
+        if not isinstance(encoding, str) or not encoding.strip():
+            raise ValueError("a declared text encoding is required")
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            raise ValueError("source_ref is required")
+        if processor_context is not None and not isinstance(processor_context, dict):
+            raise TypeError("processor_context must be a dict")
+
+        source_sha256 = hashlib.sha256(source_bytes).hexdigest()
+        self.runtime.ledger.append("semantic.run.started", {
+            "run_id": run_id,
+            "source_ref": source_ref,
+            "source_sha256": source_sha256,
+            "encoding": encoding,
+        })
+        try:
+            try:
+                source_bytes.decode(encoding, errors="strict")
+            except (LookupError, UnicodeDecodeError) as exc:
+                raise ValueError(f"source is not valid under declared encoding {encoding!r}") from exc
+
+            digest = self.cas.put(
+                source_bytes,
+                media_type="text/plain",
+                meta={"modality": "text", "semantic_run_id": run_id, "source_encoding": encoding},
+            )
+            blob_ref = self.cas.describe(digest, media_type="text/plain")
+            source_evidence = self.runtime.ingest_blob(
+                blob_ref,
+                source_ref=source_ref,
+                context={
+                    "semantic_run_id": run_id,
+                    "source_encoding": encoding,
+                    "source_byte_sha256": source_sha256,
+                    "modality": "text",
+                },
+            )
+            if source_evidence.content_hash != source_sha256:
+                raise ValueError("USE evidence hash differs from original source bytes")
+
+            discipline_link = None
+            if self.discipline_gateway is not None:
+                link = self.discipline_gateway.capture_text(
+                    run_id=run_id,
+                    evidence_id=source_evidence.evidence_id,
+                    source_bytes=source_bytes,
+                    source_byte_sha256=source_sha256,
+                    encoding=encoding,
+                )
+                discipline_link = link.to_dict() if hasattr(link, "to_dict") else self._json_object(
+                    link, "discipline_gateway"
+                )
+                self.runtime.ledger.append("semantic.discipline.linked", {
+                    "run_id": run_id,
+                    "use_evidence_id": source_evidence.evidence_id,
+                    "link": discipline_link,
+                })
+
+            corpus_reference = None
+            if self.corpus is not None and song_number is not None:
+                reference = self.corpus.reference_for_song(song_number)
+                corpus_reference = reference.to_dict()
+                if corpus_text_path is not None:
+                    text_asset = self.corpus.attach_text(
+                        song_number=song_number,
+                        path=corpus_text_path,
+                        source_bytes=source_bytes,
+                        encoding=encoding,
+                    )
+                    corpus_reference["text_asset"] = text_asset.to_dict()
+                corpus_reference["meaning_units"] = [
+                    unit.to_dict() for unit in reference.units
+                ]
+                self.runtime.ledger.append("semantic.corpus.reference", {
+                    "run_id": run_id,
+                    "source_evidence_id": source_evidence.evidence_id,
+                    "reference": corpus_reference,
+                })
+
+            transformations: list[dict[str, Any]] = []
+            evaluations: list[dict[str, Any]] = []
+            output_by_evidence: dict[str, bytes] = {}
+            for processor in processors:
+                receipt: ProcessingReceipt = self.pipeline.transform(
+                    source_evidence.evidence_id,
+                    processor,
+                    target_language=target_language,
+                    context={
+                        **(processor_context or {}),
+                        "semantic_run_id": run_id,
+                        "source_ref": source_ref,
+                    },
+                )
+                receipt_dict = receipt.to_dict()
+                transformations.append(receipt_dict)
+                output = self.cas.get("sha256:" + receipt.output_content_hash)
+                output_by_evidence[receipt.output_evidence_id] = output
+                for evaluator in self.evaluators:
+                    evaluator_id = getattr(evaluator, "evaluator_id", None)
+                    version = getattr(evaluator, "version", None)
+                    if not isinstance(evaluator_id, str) or not evaluator_id:
+                        raise ValueError("evaluator must expose evaluator_id")
+                    if not isinstance(version, str) or not version:
+                        raise ValueError("evaluator must expose version")
+                    result = self._json_object(
+                        evaluator.evaluate(
+                            source_bytes,
+                            output,
+                            {
+                                "run_id": run_id,
+                                "source_sha256": source_sha256,
+                                "output_sha256": receipt.output_content_hash,
+                                "processor_id": receipt.processor_id,
+                                "processor_version": receipt.processor_version,
+                            },
+                        ),
+                        f"evaluator {evaluator_id}",
+                    )
+                    record = {
+                        "evaluator_id": evaluator_id,
+                        "version": version,
+                        "source_sha256": source_sha256,
+                        "output_sha256": receipt.output_content_hash,
+                        "processor_id": receipt.processor_id,
+                        "processor_version": receipt.processor_version,
+                        "result": result,
+                    }
+                    evaluations.append(record)
+                    self.runtime.ledger.append("semantic.evaluation.recorded", {
+                        "run_id": run_id, **record,
+                    })
+
+            decision_packet = {
+                "run_id": run_id,
+                "source_evidence_id": source_evidence.evidence_id,
+                "source_sha256": source_sha256,
+                "discipline_link": discipline_link,
+                "corpus_reference": corpus_reference,
+                "transformations": transformations,
+                "evaluations": evaluations,
+                "available_output_evidence_ids": list(output_by_evidence),
+            }
+            human_decision = None
+            if self.decision is not None:
+                human_decision = self._json_object(
+                    self.decision(decision_packet), "human decision"
+                )
+                self.runtime.ledger.append("semantic.human.decision", {
+                    "run_id": run_id, "decision": human_decision,
+                })
+
+            delivery = None
+            if self.receiver is not None and human_decision is not None:
+                selected_id = human_decision.get("selected_output_evidence_id")
+                if selected_id is not None:
+                    if selected_id not in output_by_evidence:
+                        raise ValueError("human decision selected an output not produced in this run")
+                    receiver_result = self.receiver(
+                        output_by_evidence[selected_id],
+                        {"run_id": run_id, "evidence_id": selected_id, "decision": human_decision},
+                    )
+                    delivery = self._json_object(receiver_result, "receiver")
+                    self.runtime.ledger.append("semantic.delivery.recorded", {
+                        "run_id": run_id, "delivery": delivery,
+                    })
+
+            manifest = {
+                **decision_packet,
+                "human_decision": human_decision,
+                "delivery": delivery,
+            }
+            witness_result = None
+            if self.witness is not None:
+                witness_result = self._json_object(self.witness(manifest), "witness")
+                self.runtime.ledger.append("semantic.witness.recorded", {
+                    "run_id": run_id, "witness": witness_result,
+                })
+
+            status = "DELIVERED" if delivery is not None else (
+                "AWAITING_HUMAN_DECISION" if human_decision is None else "RECORDED"
+            )
+            result = SemanticRunResult(
+                run_id=run_id,
+                source_evidence_id=source_evidence.evidence_id,
+                source_sha256=source_sha256,
+                discipline_link=discipline_link,
+                corpus_reference=corpus_reference,
+                transformations=tuple(transformations),
+                evaluations=tuple(evaluations),
+                human_decision=human_decision,
+                delivery=delivery,
+                witness=witness_result,
+                status=status,
+            )
+            self.runtime.ledger.append("semantic.run.completed", result.to_dict())
+            return result
+        except Exception as exc:
+            self.runtime.ledger.append("semantic.run.failed", {
+                "run_id": run_id,
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+            })
+            raise
