@@ -260,6 +260,8 @@ class SemanticCoreCoordinator:
                             output,
                             {
                                 **(processor_context or {}),
+                                "source_encoding": encoding,
+                                "output_encoding": (processor_context or {}).get("output_encoding", "utf-8"),
                                 "run_id": run_id,
                                 "source_sha256": source_sha256,
                                 "output_sha256": receipt.output_content_hash,
