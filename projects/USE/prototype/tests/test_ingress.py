@@ -25,6 +25,7 @@ class BrowserIngressTests(unittest.TestCase):
             "processor_version": "0.7.0", "status": "translated",
             "source_language": "en", "target_language": "es",
             "translated_text": "hola", "media_type": "text/plain",
+            "alignment": [], "warnings": [], "quality": {},
         }
         self.body = json.dumps(self.envelope, separators=(",", ":")).encode()
 
@@ -98,8 +99,9 @@ class BrowserIngressTests(unittest.TestCase):
             return {"ok": True}
         failing = BrowserResultIngress(Path(self.tmp.name) / "retry.sqlite3", self.secret, fail_once, clock=lambda: self.now)
         headers, body = self.signed()
-        with self.assertRaises(RuntimeError):
-            failing.handle("POST", "/v1/translation-results", headers, body)
+        first_status, _, first_response = failing.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(first_status, 503)
+        self.assertEqual(first_response["error"]["code"], "DOWNSTREAM_UNAVAILABLE")
         status, _, _ = failing.handle("POST", "/v1/translation-results", headers, body)
         self.assertEqual(status, 202)
         self.assertEqual(len(calls), 2)
