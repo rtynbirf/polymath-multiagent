@@ -1,6 +1,7 @@
 from .blobstore import ContentAddressedStore, content_hash
 from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
 from .coordinator import SemanticCoreCoordinator, SemanticRunResult
+from .evaluators import CometEvaluator, EvaluatorError, MetricXEvaluator
 from .discipline import DisciplineGateway, DisciplineGatewayError, DisciplineLink
 from .ruvson import RuvsonCorpusAdapter, RuvsonCorpusError, MeaningUnit, SongMeaningReference, TextAsset
 from .graph import to_jsonld
@@ -39,6 +40,9 @@ __all__ = [
     "USE",
     "SemanticCoreCoordinator",
     "SemanticRunResult",
+    "CometEvaluator",
+    "MetricXEvaluator",
+    "EvaluatorError",
     "BinarySourceAdapter",
     "BrowserResultIngress",
     "ChunkedSourceAdapter",
