@@ -1,4 +1,4 @@
-# USE 0.7.0 — integration, storage, delivery, source and transformation evidence
+# USE 0.8.0 — integration, storage, delivery, source, transformation and ASR evidence
 
 **State: MERGED; PR #22 CI VERIFIED**
 
@@ -55,3 +55,14 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - `rtynbirf/singulyar`: Adapter OS speech/OCR/Demucs contracts; SINGULYAR-LINK 0.7.0 browser Translator/LanguageDetector core (39 language codes; 11 tests).
 - `rtynbirf/voice-atlas-llm`: faster-whisper transcription, Z.AI-backed translation script, Piper/Edge TTS and OpenVoice V2 voice conversion (20-language pipeline).
 - Required next work: thin adapters, dependency/model manifests, pinned peer commits, and end-to-end processor tests. Preserve upstream implementations; do not copy them into USE.
+
+
+## PR #23 — Faster-Whisper ASR
+- USE merge commit da536e2ebccc6a38818bca2e576ca8dde9157ed6.
+- Upstream voice-atlas PR #27 commit ce6959de8b9c0e92d0d0489f303699959bf57ae3.
+- Runs 47520836679 and 47520836669 — success.
+- Peer integration workflow checked out the pinned voice-atlas commit and ran its model-free contract tests.
+- USE test suite: 75 tests, OK.
+- ASR result schema: use.transcript/1; detected language/probability, segment and word timestamps.
+- TransformationPipeline records the derived transcript and source provenance; original audio evidence remains unchanged.
+- Runtime model weights are external; local model directory required for offline execution.
