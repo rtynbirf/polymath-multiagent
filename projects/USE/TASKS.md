@@ -5,7 +5,6 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
 | USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable TEXT SEMANTIC CORE DEVICE | Connect existing world-class written-text mechanisms, standards, processors and evaluators into one working source→meaning-preservation→receiver path. This goal governs every agent/task. Canonical contract: `SEMANTIC_CORE_MISSION.md`; coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
-|---|---:|---|---|---|
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
