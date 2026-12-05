@@ -20,6 +20,8 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
+| USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
+| USE-018 | P0 | OPEN | Existing processor integrations | Connect Singulyar browser translation core and voice-atlas local ASR/TTS components through thin adapters; peer tests and explicit capability/status reporting. |
 | USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
@@ -39,3 +41,6 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-016: PR #21 merged as 2d50db5657bda87fd74dd4325868e5267bae6bb0; runs 47519727005 and 47519727068 passed; 64 tests, OK.
 
 - USE-017: GPT-6 session, branch use/processor-pipeline-0.7.0. Added ProcessingResult/Processor/TransformationPipeline with append-only transformation genealogy; awaiting CI.
+
+- USE-017: PR #22 merged as db2c6e7842623305a5c7218d3a3d2c1e86db9287; runs 47520385825 and 47520385974 passed; 70 tests, OK.
+- USE-018: next integration task; candidates identified in rtynbirf/singulyar and rtynbirf/voice-atlas-llm. No implementation is marked complete yet.
