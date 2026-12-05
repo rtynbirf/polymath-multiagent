@@ -93,5 +93,5 @@ XCOMET metadata conversion, MetricX-23/24 input schemas, lower-is-better score
 direction, required references and declared legacy encodings. It runs without
 installing COMET or downloading MetricX checkpoints. On source-code commit
 `c93dc4b1133ff5af15b578f4a7e772f373ae9692`, the complete USE suite passed
-278 tests in both standard and peer-integration workflows. This verifies the
+283 tests in both standard and peer-integration workflows. This verifies the
 adapter contracts, not actual inference with heavyweight model checkpoints.
