@@ -133,7 +133,7 @@ class ServerTranslationProcessor:
         quality: dict[str, Any] = {
             **result.quality,
             "backend_id": self.backend.backend_id,
-            "source_language": result.detected_source_language,
+            "source_language": result.detected_source_language or self.source_language,
             "target_language": target_language,
             "translation_status": "same" if same_language and unchanged else "translated",
             "semantic_quality": (
