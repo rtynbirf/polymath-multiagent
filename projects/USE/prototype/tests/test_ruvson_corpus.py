@@ -121,6 +121,7 @@ class TestRealRuvsonCatalogue(unittest.TestCase):
             catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
             expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
             raw_registry=registry_raw,
+            expected_registry_sha256="4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640",
         )
         self.assertEqual(adapter.unit_count, 70)
         self.assertEqual(len(adapter.referenced_song_numbers), 70)
