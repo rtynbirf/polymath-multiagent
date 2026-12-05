@@ -1,7 +1,7 @@
 # USE — current checkpoint
 
 **Project:** Universal Semantic Exchange (USE)  
-**Version:** 0.7.0 pluggable transformation pipeline candidate  
+**Version:** 0.8.0 voice-atlas ASR adapter candidate  
 **Date:** 2026-12-05  
 **State:** merged; 64-test CI passed before merge.
 
@@ -106,3 +106,22 @@ Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from mai
 - singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
 - voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
 - These are candidate integrations, not yet connected to TransformationPipeline. Next task is thin adapters and peer tests against upstream repositories.
+
+
+## USE-018 — voice-atlas Faster-Whisper ASR adapter (branch use/whisper-processor-0.8.0)
+Upstream peer:
+- Repository: https://github.com/rtynbirf/voice-atlas-llm
+- Upstream PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3.
+- New reusable upstream entrypoint: scripts/use_whisper_processor.py; stable JSON schema use.transcript/1, detected language/probability, segment timestamps/text and word-level timestamps.
+- Existing project-specific scripts/sing_transcribe.py was not modified.
+
+USE adapter:
+- FasterWhisperProcessor wraps the upstream CLI; model path, device, compute type, language, beam size, VAD, word timestamps and timeout are configurable.
+- Requires audio/* source media; target_language is deliberately rejected because ASR detects source language rather than translating.
+- The adapter returns a transcript artifact with timestamped alignment and language probability; TransformationPipeline records derived evidence and processor provenance.
+- CI checks out voice-atlas-llm at the pinned upstream commit, runs its model-free contract tests, then tests the USE adapter against a fake CLI.
+- Model weights are not bundled; offline production must use a local Faster-Whisper model path and installed dependencies.
+- CI pending on USE PR.
+
+## USE-019 — Singulyar browser translation core
+OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential translation, device-local cache and explicit user-activation statuses. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
