@@ -52,7 +52,9 @@ class BinarySourceAdapter:
         digest = cas.put_stream(source, media_type=media_type,
                                 meta={"modality": "binary"}, chunk_size=chunk_size)
         ref = cas.describe(digest, media_type=media_type)
-        metadata = {**(context or {}), "modality": "binary",
+        major_type = media_type.split("/", 1)[0].lower()
+        modality = major_type if major_type in {"audio", "video", "image"} else "binary"
+        metadata = {**(context or {}), "modality": modality,
                     "media_type": media_type, "byte_length": ref["size"]}
         return runtime.ingest_blob(ref, source_ref=source_ref, context=metadata)
 
@@ -75,13 +77,17 @@ class ChunkedSourceAdapter:
                     "evidence_id": evidence_id, "ref": evidence.payload,
                     "offset": context.get("offset"),
                     "is_final": context.get("is_final", False),
+                    "timestamp_start_ms": context.get("timestamp_start_ms"),
+                    "timestamp_end_ms": context.get("timestamp_end_ms"),
                     "media_type": evidence.media_type,
                 }
         return result
 
     def ingest_chunk(self, stream_id: str, sequence: int, payload: bytes, *,
                      media_type: str, source_ref: str | None = None,
-                     offset: int | None = None, is_final: bool = False) -> Evidence:
+                     offset: int | None = None, is_final: bool = False,
+                     timestamp_start_ms: int | None = None,
+                     timestamp_end_ms: int | None = None) -> Evidence:
         if not isinstance(stream_id, str) or not stream_id:
             raise ValueError("stream_id must be non-empty")
         if type(sequence) is not int or sequence < 0:
@@ -94,6 +100,12 @@ class ChunkedSourceAdapter:
             raise ValueError("offset must be a non-negative integer")
         if type(is_final) is not bool:
             raise TypeError("is_final must be bool")
+        for timestamp in (timestamp_start_ms, timestamp_end_ms):
+            if timestamp is not None and (type(timestamp) is not int or timestamp < 0):
+                raise ValueError("timestamps must be non-negative integer milliseconds")
+        if (timestamp_start_ms is not None and timestamp_end_ms is not None
+                and timestamp_end_ms < timestamp_start_ms):
+            raise ValueError("timestamp_end_ms must not precede timestamp_start_ms")
 
         existing = self._chunks(stream_id)
         digest = self.cas.put(payload, media_type=media_type,
@@ -104,7 +116,9 @@ class ChunkedSourceAdapter:
             if (previous["ref"]["sha256"] == ref["sha256"]
                     and previous["offset"] == offset
                     and previous["is_final"] == is_final
-                    and previous["media_type"] == media_type):
+                    and previous["media_type"] == media_type
+                    and previous["timestamp_start_ms"] == timestamp_start_ms
+                    and previous["timestamp_end_ms"] == timestamp_end_ms):
                 return self.runtime.evidence[previous["evidence_id"]]
             raise ValueError(f"conflicting duplicate chunk: {stream_id}/{sequence}")
         if any(item["media_type"] != media_type for item in existing.values()):
@@ -117,7 +131,9 @@ class ChunkedSourceAdapter:
         return self.runtime.ingest_blob(
             ref, source_ref=f"{source_ref or stream_id}#chunk={sequence}",
             context={"modality": "stream-chunk", "stream_id": stream_id,
-                     "sequence": sequence, "offset": offset, "is_final": is_final},
+                     "sequence": sequence, "offset": offset, "is_final": is_final,
+                     "timestamp_start_ms": timestamp_start_ms,
+                     "timestamp_end_ms": timestamp_end_ms},
         )
 
     def finalize(self, stream_id: str, *, source_ref: str | None = None) -> Evidence:
@@ -148,10 +164,15 @@ class ChunkedSourceAdapter:
             if item["offset"] is not None and item["offset"] != cursor:
                 raise ValueError(f"non-contiguous offset at sequence {sequence}: expected {cursor}")
             ref = item["ref"]
+            verified_ref = self.cas.describe("sha256:" + ref["sha256"], media_type=item["media_type"])
+            if verified_ref["size"] != ref["size"]:
+                raise ValueError(f"chunk size changed after ingestion: {stream_id}/{sequence}")
             manifest_chunks.append({
                 "sequence": sequence, "offset": cursor, "size": ref["size"],
                 "sha256": ref["sha256"], "uri": ref["uri"],
                 "evidence_id": item["evidence_id"], "is_final": item["is_final"],
+                "timestamp_start_ms": item["timestamp_start_ms"],
+                "timestamp_end_ms": item["timestamp_end_ms"],
             })
             cursor += ref["size"]
 
@@ -167,3 +188,23 @@ class ChunkedSourceAdapter:
             context={"modality": "stream-manifest", "stream_id": stream_id,
                      "chunk_count": len(manifest_chunks), "total_size": cursor},
         )
+
+    def reassemble(self, stream_id: str) -> bytes:
+        """Rebuild the original byte stream from its verified manifest and chunks."""
+        if self.runtime.ledger.path is not None:
+            self.runtime.refresh()
+        manifest_evidence = None
+        for evidence_id, context in self.runtime.context.items():
+            if context.get("modality") == "stream-manifest" and context.get("stream_id") == stream_id:
+                manifest_evidence = self.runtime.evidence.get(evidence_id)
+                break
+        if manifest_evidence is None:
+            raise KeyError(f"no finalized manifest for stream: {stream_id}")
+        manifest = json.loads(self.cas.get("sha256:" + manifest_evidence.content_hash).decode("utf-8"))
+        payload = b"".join(
+            self.cas.get("sha256:" + item["sha256"])
+            for item in sorted(manifest["chunks"], key=lambda item: item["sequence"])
+        )
+        if len(payload) != manifest["total_size"]:
+            raise ValueError("reassembled stream size does not match manifest")
+        return payload
