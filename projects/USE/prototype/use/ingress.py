@@ -75,6 +75,8 @@ class BrowserResultIngress:
         timestamp = headers.get("x-use-timestamp", "")
         signature = headers.get("x-use-signature", "")
         try:
+            if not timestamp.isascii() or not timestamp.isdigit():
+                raise ValueError("timestamp must be ASCII decimal")
             ts = int(timestamp)
         except (TypeError, ValueError):
             raise IngressError(401, "AUTH_TIMESTAMP_INVALID", "missing or invalid timestamp")
@@ -205,6 +207,8 @@ class BrowserResultIngress:
                 key[5:].replace("_", "-").lower(): value
                 for key, value in environ.items() if key.startswith("HTTP_")
             }
+            if environ.get("CONTENT_TYPE"):
+                request_headers["content-type"] = environ["CONTENT_TYPE"]
             status, headers, payload = self.handle(
                 environ.get("REQUEST_METHOD", "GET"),
                 environ.get("PATH_INFO", "/"),
