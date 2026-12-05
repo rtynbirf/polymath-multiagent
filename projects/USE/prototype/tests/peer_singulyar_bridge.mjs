@@ -38,5 +38,5 @@ try {
   });
   process.stdout.write(JSON.stringify(result));
 } finally {
-  bridge.destroy();
+  await bridge.destroy();
 }
