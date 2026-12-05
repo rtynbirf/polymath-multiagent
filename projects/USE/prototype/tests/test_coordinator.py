@@ -9,13 +9,13 @@ from use import ContentAddressedStore, ProcessingResult, SemanticCoreCoordinator
 from use.ruvson import RuvsonCorpusAdapter
 
 
-class UppercaseProcessor:
-    processor_id = "fixture.uppercase"
+class DerivedTextProcessor:
+    processor_id = "fixture.suffix"
     version = "1"
 
     def process(self, payload, **kwargs):
         return ProcessingResult(
-            payload=payload.upper(),
+            payload=payload + b" [derived]",
             media_type="text/plain",
             language="en",
             quality={"fixture": True},
@@ -115,7 +115,7 @@ class SemanticCoreCoordinatorTests(unittest.TestCase):
             self.assertEqual(result.corpus_reference["line_level_status"], "UNKNOWN")
             self.assertEqual(len(result.corpus_reference["meaning_units"]), 1)
             self.assertEqual(result.evaluations[0]["result"]["byte_identical"], False)
-            self.assertEqual(delivered[0][0], source.upper())
+            self.assertEqual(delivered[0][0], source + b" [derived]")
             self.assertEqual(witnessed[0]["run_id"], "semantic-demo-001")
             self.assertEqual(len(discipline.calls), 1)
             kinds = [event["kind"] for event in runtime.ledger.events]
