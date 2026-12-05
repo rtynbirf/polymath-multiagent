@@ -50,3 +50,6 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 
 - USE-018: upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE PR #23 merged as da536e2ebccc6a38818bca2e576ca8dde9157ed6; runs 47520836679 and 47520836669 passed; 75 tests, OK.
 - USE-019: OPEN — integrate Singulyar SINGULYAR-LINK browser translation core as a browser-side processor; keep browser API constraints explicit.
+
+- USE-019: upstream Singulyar PR #116 merged as 17d2d8d9367f020243633188a53ce3c2b2ab0ce3; 21 upstream bridge tests passed. USE result adapter and Node→Python integration test added; awaiting CI.
+- USE-020: OPEN — browser-to-runtime relay/transport. Current bridge is browser-side; result envelope must be transported to USE without pretending the browser API is server-side.
