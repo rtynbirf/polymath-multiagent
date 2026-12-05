@@ -1,0 +1,31 @@
+# USE shared task register
+
+Task states: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `VERIFIED`. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
+
+| ID | Priority | State | Skill/mandate | Deliverable / acceptance |
+|---|---:|---|---|---|
+| USE-001 | P0 | IN_PROGRESS | Integration/release steward | Make handoff discoverable; establish durable versioned project home and CI entrypoint. No duplicated core. |
+| USE-002 | P0 | OPEN | Nemoy integration | Connect USE record to actual `nemoy_witness.append_to_ledger`; run independent verifier against produced ledger; test tampering and replay. |
+| USE-003 | P0 | OPEN | Multiagent runtime | Run real polymath orchestrator; convert AgentReport findings into observations with source/evidence references; prohibit claim promotion without evidence. |
+| USE-004 | P0 | OPEN | ST-CKG formal/data bridge | Implement bidirectional mapping; round-trip every field; classify any non-injective mapping and prove lossy path blocked by default. |
+| USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters (e.g. NATS/JetStream, Kafka, HTTP/CloudEvents) behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
+| USE-006 | P1 | OPEN | Evidence/blob storage | Add content-addressed storage for large payloads; hash verification, range/temporal references, retention policy. |
+| USE-007 | P1 | OPEN | Receiver adapters | Add at least two structurally different receivers; render from canonical semantic state without mutating it. |
+| USE-008 | P0 | OPEN | Adversarial QA | Build golden and counterexample suite: negation, modality, ambiguity, contradiction, temporal alignment, context, omissions, revisions, partial streaming. |
+| USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim; identify missing glue, not hypothetical blockers. |
+| USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; no quality/latency conflation. |
+
+## Agent claim protocol
+Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate via PR. Do not edit the same file concurrently.
+
+## Required completion record
+For each task, append below:
+- task ID and agent;
+- branch/commit/PR;
+- files changed;
+- commands and test output;
+- acceptance criteria results;
+- remaining gaps and next task.
+
+## Completion log
+No tasks are marked verified in this checkpoint. Prior local 9/9 test result is provisional until rerun from durable project source.
