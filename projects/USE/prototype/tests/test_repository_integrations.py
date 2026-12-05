@@ -25,7 +25,6 @@ class TestRealNemoyRepository(unittest.TestCase):
         from integrations.nemoy_svidetel import append_to_nemoy
         import nemoy_witness
         from branch_reconciliation import IndependentChecker
-
         ledger_path = nemoy_witness.LEDGER_PATH
         original_bytes = ledger_path.read_bytes()
         checker = IndependentChecker()
@@ -39,21 +38,17 @@ class TestRealNemoyRepository(unittest.TestCase):
             self.assertGreaterEqual(result["ledger"]["count"], 1)
             self.assertTrue(result["independent_statement_check"]["hash_ok"])
             self.assertFalse(result["truth_attested"])
-
-            # Replay from the persisted JSONL, not from the in-memory return value.
             replayed = nemoy_witness.read_ledger()
             self.assertEqual(replayed[-1]["finding_id"], "USE-INTEGRATION-TEST-001")
             replay_check = checker.verify_statement(replayed[-1]["detached_statement"])
             self.assertTrue(replay_check["hash_ok"])
-
-            # Tamper with the penultimate row: the final row's prev_hash must expose it.
             self.assertGreaterEqual(len(replayed), 2)
             replayed[-2]["timestamp"] = str(replayed[-2].get("timestamp", "")) + ".tampered"
             tampered_lines = [
                 json.dumps(row, ensure_ascii=False, sort_keys=False, separators=(",", ":"))
                 for row in replayed
             ]
-            ledger_path.write_text("\\n".join(tampered_lines) + "\\n", encoding="utf-8")
+            ledger_path.write_text(chr(10).join(tampered_lines) + chr(10), encoding="utf-8")
             tamper_ok, _, _ = nemoy_witness.verify_ledger()
             self.assertFalse(tamper_ok, "tampering with a chained predecessor must be detected")
         finally:
