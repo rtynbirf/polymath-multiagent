@@ -194,3 +194,14 @@ The browser translation path and runtime ingress are integrated and verified in 
 **Development boundary:** `/v1/session` is a test bootstrap, not production authentication. A production host must inject its real authenticated session/identity provider. TLS termination, deployed CORS policy, distributed rate limiting and operational controls are deferred; do not treat this prototype as production-ready.
 
 **Next semantic work:** audit the existing Claim, graph, ST-CKG, translation-result and provenance contracts for temporal/context/alignment coverage before extending them. Preserve original modality payloads and loss reports; do not introduce a forced single canonical ontology.
+
+
+## Live production translation + independent COMET inference (USE-053)
+
+A dedicated opt-in E2E now uses the real local Argos Translate ru→en NMT package and the real Unbabel WMT20 COMET-QE checkpoint, not a fixture processor or fake evaluator. It runs a registered RUVSON written source through USE Coordinator, the real Discipline peer, the actual COMET inference, an explicit test-harness decision, receiver delivery and the Nemoy witness/checker.
+
+See [USE-053](../USE-053-LIVE-TRANSLATION-INFERENCE.md) and workflow [use-live-translation-inference.yml](../../../.github/workflows/use-live-translation-inference.yml).
+
+The live run fingerprints the exact source, Argos package, COMET checkpoint and output, and uploads a genealogy bundle. The test is deliberately not part of ordinary lightweight CI because it downloads model artifacts and performs CPU inference. **The integration remains unverified until the dedicated workflow succeeds and its uploaded evidence is inspected.**
+
+Boundaries: the test decision is not a production human approval UI; COMET-QE is unbounded/noisy and not a truth verdict; song-level RUVSON references do not establish line-level alignment; Argos alignment remains absent; MetricX remains contract-tested only.
