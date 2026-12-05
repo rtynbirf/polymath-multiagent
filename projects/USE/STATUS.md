@@ -191,3 +191,6 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - The 22-case ingress suite, browser→runtime→three-receiver E2E, Singulyar adapter contract and peer workflow passed on PR head 91757cb73ec486c84e2985e65cc5b5c0cd1eaf9a. The same code tree is present in the merge commit; the only later head delta before merge was Pentad's append-only dm ledger/state tick.
 - Main-branch post-merge workflows are running; final main CI result is not yet recorded here.
 - Production gap remains explicit: the host application still needs an authenticated session endpoint that calls the in-process issue_capability API and returns the short-lived capability to the browser. TLS deployment, CORS allowlist, rate limits, revocation/cleanup policy and runtime operations must be configured. Do not label production deployment complete until these are implemented and tested.
+
+
+- Post-merge CI confirmation: the main-branch USE integration workflow run 47527669542 and USE peer-integration workflow run 47527669642 both completed with conclusion SUCCESS on merge commit 5948def6185fd1cb7ae49e71b0efbca8141384ca. This supersedes the earlier snapshot above saying main CI was still running.
