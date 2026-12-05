@@ -158,10 +158,12 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 ## USE-020 — browser-to-runtime ingress (in progress)
 - Agent/branch: GPT-6 session, `use/browser-ingress-0.10.0`, 2026-12-05.
 - Scope: inbound browser-result relay boundary, separate from the Singulyar browser-only translation engine and its result processor (USE-019).
-- Implemented `use/ingress.py`: HMAC-SHA256 authentication, timestamp freshness, request-size bound, JSON/correlation validation, SQLite WAL + FULL synchronous idempotency receipt store, same-payload replay and conflicting-payload rejection, framework-neutral WSGI callable.
-- Callback performing the USE transformation is injected; ingress does not emulate or invoke browser Translator APIs.
-- Added 14 tests for accepted receipt, idempotent replay, request-ID conflict, invalid signature, stale/non-ASCII timestamp, oversize/malformed payload, correlation mismatch, callback retry, WSGI response, content type, route/method and secret strength.
-- Branch PR/CI status is pending; do not mark VERIFIED until GitHub Actions passes.
+- Implemented `use/ingress.py`: request-scoped bearer capabilities for browser clients plus HMAC-SHA256 for trusted relays; timestamp freshness; request-size/schema/correlation validation; SQLite WAL + FULL synchronous idempotency receipts; framework-neutral WSGI callable.
+- `issue_capability` is an in-process host API (not a public route): call only after authenticating the user/session. It stores only SHA-256 token hashes, binds each opaque token to request_id + source_evidence_id, enforces expiry, and consumes only after downstream success.
+- Exact retry of a consumed capability + identical payload replays the durable receipt; changed payload, mismatched binding, expired/unknown capability are rejected. Callback failure rolls back capability consumption for retry.
+- HMAC signing uses timestamp + actual newline + raw body; the shared key remains server-side and is never embedded in browser code.
+- Added 21 tests covering the original 14 ingress cases plus capability acceptance, binding, expiry, replay, changed-payload rejection, callback retry and hash-only persistence.
+- PR/CI status remains pending; do not mark VERIFIED until GitHub Actions passes.
 
 
-**Security boundary:** the HMAC key is a server-side secret and MUST NOT be embedded in browser JavaScript, an extension bundle, or a public PWA. For a direct browser client, the authenticated host must mint a short-lived, request-scoped capability after authenticating the user/session; capability issuance/consumption is the next hardening step. HMAC mode is suitable for a trusted server-side relay. TLS is mandatory in deployment.
+**Security boundary:** the host must authenticate the user/session before issuing a capability. TLS, rate limiting, server deployment and monitoring remain deployment responsibilities.
