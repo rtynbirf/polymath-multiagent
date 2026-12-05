@@ -9,13 +9,14 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as observations; evidence refs only via resolver; no automatic claim promotion. |
 | USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope; exact round-trip; explicit Claim→Step eight-field loss accounting; native Lean serializer/FFI remains a separate production task. |
 | USE-005 | P1 | DONE | Transport/runtime | Compare and connect transport adapters behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
-| USE-006 | P1 | DONE | Evidence/blob storage | Content-addressed storage for large payloads; hash verification, range/temporal references, retention. |
+| USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline. |
 | USE-007 | P1 | DONE | Receiver adapters | At least two structurally different receivers; render from canonical state without mutation. |
 | USE-008 | P0 | DONE | Adversarial QA — colleague session | 20 unit/contract + adversarial tests on 0.1.4; preserve and extend with streaming cases. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
 | USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
+| USE-013 | P1 | IN_PROGRESS | Streaming CAS + USE evidence integration — GPT-6 session, branch use/cas-streaming-0.4.1 | Extend colleague's ContentAddressedStore with streaming put/range verification and compact evidence references; no duplicate CAS. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -33,3 +34,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 USE-005/006/007: agent=grok 2026-12-05; branch use/transport-cas-receivers-0.3.0; transport+CAS+receivers; tests green.
 
 - USE-006: GPT-6 session, branch use/blob-store-0.4.1. BlobStore, streaming put_stream, integrity-checked get/read_range, and USE.ingest_blob committed; awaiting CI.
+
+- USE-013: GPT-6 session, branch use/cas-streaming-0.4.1. Extending existing CAS with put_stream/get_range/describe and USE.ingest_blob; duplicate BlobStore removed. Awaiting CI.
