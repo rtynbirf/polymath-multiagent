@@ -13,20 +13,25 @@ The project owner has explicitly set the operating principle: **POLYMATH = MULTI
 5. Continue from the recorded checkpoint. Do not recreate completed components, duplicate repositories, or replace existing working mechanisms without measured reason.
 
 ## Project objective — P0 primary mission
-Build one executable **TEXT SEMANTIC CORE DEVICE**: a unified mechanism that receives written text from arbitrary supported sources, connects existing text-processing resources and transformations, preserves/reconstructs the meaning expressed by the text, and delivers written text readable by the intended receiver across languages and writing systems.
+Build one executable **SEMANTIC CORE DEVICE** whose core is meaning, disciplined thinking, culture and the human — not a particular text, language, script, encoding or translation engine.
 
-**The subject is always written TEXT.** Languages, scripts, graphemes/characters, writing systems, encodings, document formats, segmentation, terminology, translation memory, translation and semantic evaluation are parts of the text problem. Audio, sound, voice, phonemes, speech recognition/synthesis and acoustic processing are not the semantic core's foundation or scope. Existing speech/audio components may remain adjacent/legacy work; they must not redirect the core architecture.
+The project owner's governing identity is:
+`СЕМАНТИЧЕСКОЕ ЯДРО = СМЫСЛ = ДИСЦИПЛИНА МЫШЛЕНИЯ = КУЛЬТУРА = ЧЕЛОВЕК`.
 
-Core path:
-`written-text source → evidence-preserving intake → existing text processors/resources → semantic interpretation and correspondence → independent preservation/evaluation → receiver-readable written text`.
+Use the existing source [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya): `PID0 = БЫТИЕ`, `PID1 = СОЗНАНИЕ`, `БЫТИЕ → СОЗНАНИЕ`, `PID1 = ЧЕЛОВЕК = ОПЫТ = ХОЗЯИН`. Its working apparatus already handles claims, evidence, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit and disciplined recording of unknowns. Connect and develop that apparatus with USE; do not rebuild or replace it.
 
-This is an assembly mandate, not a greenfield theory mandate: discover the best working global implementations (PID0), inspect existing project components, connect compatible parts, and write only the missing glue or a proven missing component. TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX and other evaluators are complementary workstreams that all serve this one device.
+**Text is the written carrier and evidence in the USE exchange path, not the semantic core itself.** The text pipeline accepts written content in any supported language and writing system. No natural language is privileged. Translation, transliteration, normalization and segmentation are transformations/adapters; they do not define meaning and must not silently erase the source's context, distinctions or uncertainty.
+
+The operational path is:
+`written source in any language → preserved evidence/context → existing Discipline of Thinking mechanisms + connected text resources/processors → meaning-aware transformation and independent checking → receiver-readable written expression`.
+
+The core is not a speech/audio system: sound, voice and phonemes are outside this mission's foundation. The mission is assembly, not greenfield theory: discover verified global PID0 practice, inspect existing components, connect compatible mechanisms, and write only the missing glue or a proven missing component. TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, scalar practices and evidence systems are complementary branches serving the same device.
 
 ## Non-negotiable engineering rules
 - Reuse existing working mechanisms and standards. Invent only the missing glue or genuinely missing component.
-- Every task must directly advance, connect, verify or operate the P0 TEXT SEMANTIC CORE DEVICE in `SEMANTIC_CORE_MISSION.md`; no supporting component becomes a competing project goal.
+- Every task must directly advance, connect, verify or operate the P0 SEMANTIC CORE DEVICE in `SEMANTIC_CORE_MISSION.md`; no supporting component becomes a competing project goal.
 - Treat global working standards and implementations as PID0; a single GitHub account or its repositories are not the universe of available solutions.
-- Keep the semantic-core path text-only: written source text → text transformations/resources → meaning preservation/evaluation → receiver-readable written text.
+- Keep the USE exchange carrier written-text based, language-independent, and rooted in the Discipline of Thinking: source expression → preserved context/evidence → disciplined meaning handling → receiver-readable written expression. Text is carrier; meaning/human/culture is the core.
 - Keep evidence, observation, interpretation, semantic claim, and delivery distinct.
 - Every claim must retain evidence/provenance links where available. Agent output is not truth by authority.
 - Preserve contradictions, alternatives, unknowns, and uncertainty. Never silently choose or normalize them away.
