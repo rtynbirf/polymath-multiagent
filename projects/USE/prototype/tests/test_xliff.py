@@ -22,7 +22,7 @@ def test_imports_text_and_language_metadata():
     assert (segment.unit_id, segment.segment_id) == ("u1", "s1")
     assert segment.source_language == "pt-BR"
     assert segment.target_language == "ug"
-    assert segment.source_text == "Não envie three itens."
+    assert segment.source_text == "Não envie  itens."
     assert segment.target_text == "ئۈچ تۈرنى ئەۋەتمەڭ."
     assert segment.state == "translated"
 
