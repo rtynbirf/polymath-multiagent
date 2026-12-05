@@ -103,4 +103,10 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Added `USE.interpretation_divergences()`: reports same-content claims whose modality, confidence or language differs, retaining both claim IDs and all compared values. It does not promote or normalize either interpretation.
 - `prototype/tests/test_adversarial.py`: replaced the old test that codified the known modality blind spot; added explicit checks for separate divergence reporting and non-conflict across distinct temporal scopes.
 - Existing Claim already carries temporal, context_refs, modality, confidence, language and evidence_refs. ST-CKG bridge preserves fields absent from Lean Claim in sidecar. Therefore no new canonical schema was introduced.
-- Verification pending on this branch: run full Python test suite and CI. Do not mark VERIFIED until Actions pass.
+- Verification: PR #34 merged to main as `80f27aa8cd6c829776857a4f6a53499ab5e8e7b5`; `USE integration tests` run `47532531203` SUCCESS and `USE peer integration tests` run `47532531239` SUCCESS. The diagnostics are implemented and covered, but USE-021 remains IN_PROGRESS until the divergence set is included in receiver projections and the independent source-to-derived audit is complete.
+
+
+## Follow-on agent assignment — USE-022 (2026-12-05)
+- Opened issue #35: https://github.com/rtynbirf/polymath-multiagent/issues/35
+- Mandate: build an independent source-to-derived semantic-preservation auditor, exercise the actual browser translation/TransformationPipeline path, and verify all receiver projections including the new conflict-versus-interpretation-divergence distinction from PR #34.
+- Acceptance includes per-invariant PASS/FAIL/UNKNOWN, hashes and field paths, adversarial counterexamples, CI execution, and an append-only handoff. This task is complementary to the USE-021 implementation, not a duplicate.
