@@ -3,6 +3,7 @@ from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
 from .graph import to_jsonld
 from .outbox import FileOutboxTransport
 from .outbox_worker import OutboxWorker
+from .processors import ProcessingReceipt, ProcessingResult, Processor, TransformationPipeline
 from .receivers import CloudEventsReceiver, JsonReceiver, MarkdownReceiver, deliver_all
 from .sources import (
     BinarySourceAdapter,
@@ -36,9 +37,13 @@ __all__ = [
     "Ledger",
     "MarkdownReceiver",
     "OutboxWorker",
+    "ProcessingReceipt",
+    "ProcessingResult",
+    "Processor",
     "SourceAdapter",
     "StructuredSourceAdapter",
     "TextSourceAdapter",
+    "TransformationPipeline",
     "content_hash",
     "deliver_all",
     "from_cloudevent",

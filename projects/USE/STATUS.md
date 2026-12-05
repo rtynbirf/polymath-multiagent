@@ -1,7 +1,7 @@
 # USE — current checkpoint
 
 **Project:** Universal Semantic Exchange (USE)  
-**Version:** 0.6.0 evidence-preserving source adapters  
+**Version:** 0.7.0 pluggable transformation pipeline candidate  
 **Date:** 2026-12-05  
 **State:** merged; 64-test CI passed before merge. Union of the steward p0-integrations batch (USE-002/003/004/008) with the peer/colleague line resolved locally on `use/p0-integrations-2026-12-05` (PR #19); final verification numbers in the steward section below.
 
@@ -85,3 +85,37 @@ Source branch: `use/p0-integrations-2026-12-05` (commits `43dd91f`, `3f4c21f`, `
 
 ## Resume instruction
 Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial QA, the steward p0-integrations union, the colleague's transport/CAS/receiver pipeline and the source-byte/provenance invariants.
+
+
+## USE-017 — pluggable transformation pipeline (branch use/processor-pipeline-0.7.0)
+- Processor Protocol and ProcessingResult define a backend-neutral processing contract.
+- TransformationPipeline reads the immutable source bytes from CAS, records transformation.started, calls a processor, stores derived bytes in the same CAS, and ingests new evidence.
+- Original evidence is never mutated; derived evidence records source evidence ID/hash, processor ID/version, target language/media type, alignment, warnings and quality metadata.
+- transformation.completed and transformation.failed events are append-only and replayable.
+- ProcessingReceipt links source and output evidence.
+- No default translation/ASR/OCR model is claimed; this layer is the executable provenance boundary for connecting real processors.
+- CI pending on the processor-pipeline PR.
+
+## Existing processor candidates discovered in rtynbirf repositories
+- singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected, tests use mocks/frozen results. Model execution still requires an installed runner.
+- singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
+- voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
+- These are candidate integrations, not yet connected to TransformationPipeline. Preserve their existing implementations; write thin adapters and test against the upstream peer repositories.
+
+
+## PR #22 — provenance-preserving transformation pipeline
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/22
+- Merge commit: db2c6e7842623305a5c7218d3a3d2c1e86db9287.
+- CI runs 47520385825 and 47520385974 passed; 70 tests, OK.
+- Processor Protocol and ProcessingResult define a backend-neutral processor contract.
+- TransformationPipeline reads verified source bytes from CAS, records transformation.started, calls an injected processor, stores derived bytes in CAS and ingests new evidence.
+- Original evidence is immutable; derived evidence records source evidence ID/hash, processor ID/version, target language/media type, alignment, warnings and quality metadata.
+- transformation.completed and transformation.failed events are append-only and replayable.
+- ProcessingReceipt links source and output evidence.
+- No default translation/ASR/OCR model is implied by the interface.
+
+## Existing processor candidates discovered
+- singulyar / Adapter OS: speech, OCR and Demucs adapter contracts; local runners are injected and tests use mocks/frozen results. Model execution still requires an installed runner.
+- singulyar / SINGULYAR-LINK 0.7.0: browser Translator + LanguageDetector API core; 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit.
+- voice-atlas-llm: faster-whisper local transcription script; translation script uses an external Z.AI SDK; multilingual TTS/voice-conversion pipeline uses Piper, Edge TTS and OpenVoice V2 across 20 languages. Existing scripts include project-specific paths and must be generalized before production reuse.
+- These are candidate integrations, not yet connected to TransformationPipeline. Next task is thin adapters and peer tests against upstream repositories.

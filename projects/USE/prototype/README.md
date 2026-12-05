@@ -102,3 +102,18 @@ original_bytes = chunks.reassemble("stream-1")
 The manifest preserves sequence, byte offsets, SHA-256 references and optional timing. It can be reconstructed after restarting the USE runtime.
 
 These adapters preserve source content and provenance; they do not themselves perform ASR, OCR, translation, codec decoding or semantic interpretation.
+
+
+## Pluggable transformation pipeline (0.7.0 candidate)
+```python
+from use import TransformationPipeline
+pipeline = TransformationPipeline(runtime, cas)
+receipt = pipeline.transform(
+    source_evidence.evidence_id,
+    processor,  # injected ASR/OCR/translation/TTS/codec backend
+    target_language="target-language-code",
+    target_media_type="text/plain",
+)
+derived_evidence = runtime.evidence[receipt.output_evidence_id]
+```
+The processor must expose processor_id/version and return ProcessingResult. The pipeline stores the output separately, keeps source evidence immutable, and records start/completion/failure genealogy with alignment, warnings and quality metadata. No built-in translation or recognition model is implied by this interface.
