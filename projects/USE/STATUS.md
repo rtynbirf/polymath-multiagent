@@ -1,7 +1,7 @@
 # USE — current checkpoint
 
 **Project:** Universal Semantic Exchange (USE)  
-**Version:** 0.8.0 voice-atlas ASR adapter candidate  
+**Version:** 0.8.0 voice-atlas ASR integration  
 **Date:** 2026-12-05  
 **State:** merged; 64-test CI passed before merge.
 
@@ -125,3 +125,18 @@ USE adapter:
 
 ## USE-019 — Singulyar browser translation core
 OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential translation, device-local cache and explicit user-activation statuses. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
+
+
+## PR #23 — voice-atlas Faster-Whisper ASR integration
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/23
+- Merge commit: da536e2ebccc6a38818bca2e576ca8dde9157ed6.
+- Upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3.
+- Upstream peer is pinned in CI; the workflow runs its model-free transcript-contract tests before USE tests.
+- FasterWhisperProcessor wraps scripts/use_whisper_processor.py and returns use.transcript/1 with detected language/probability, segment timestamps/text and word timestamps.
+- TransformationPipeline passes source media type and source evidence metadata; derived transcript is stored in CAS and linked to immutable source evidence.
+- ASR accepts audio/* and rejects target_language; it detects source language and does not translate.
+- Model weights are not bundled; offline deployments must use a local Faster-Whisper model directory and installed dependencies.
+- CI runs 47520836679 and 47520836669 passed; 75 tests in peer integration run, 75 in USE integration run (one peer-only check skipped where peer path is intentionally absent).
+
+## USE-019 — Singulyar browser translation core
+OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It uses browser Translator/LanguageDetector APIs, 39 language codes, sequential processing, device-local cache and 11 tests. Browser API availability/activation is explicit. Next integration must remain browser-side and preserve no-api/no-source/unavailable/need-action statuses; do not pretend a browser-only API is a server-side Python model.
