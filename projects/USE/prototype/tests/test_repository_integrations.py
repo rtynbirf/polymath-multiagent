@@ -118,20 +118,6 @@ class TestRealDisciplineRepository(unittest.TestCase):
         from use.discipline import DisciplineGateway
         import hashlib
 
-        nemoy_ledger_path = nemoy_witness.LEDGER_PATH
-        nemoy_ledger_existed = nemoy_ledger_path.exists()
-        nemoy_ledger_original = nemoy_ledger_path.read_bytes() if nemoy_ledger_existed else b""
-        checker = IndependentChecker()
-
-        def witness_callback(manifest):
-            return append_to_nemoy(
-                manifest,
-                "USE-052-REAL-D-R-P-A-H-N-001",
-                "2026-12-05T00:00:00Z",
-                nemoy_module=nemoy_witness,
-                checker=checker,
-            )
-
         with tempfile.TemporaryDirectory() as home:
             Handler.app = App(home)
             server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -230,6 +216,20 @@ class TestRealSemanticCoreComposition(unittest.TestCase):
         source_bytes = source_path.read_bytes()
         units = corpus.units_for_song(2)
         self.assertGreater(len(units), 0)
+
+        nemoy_ledger_path = nemoy_witness.LEDGER_PATH
+        nemoy_ledger_existed = nemoy_ledger_path.exists()
+        nemoy_ledger_original = nemoy_ledger_path.read_bytes() if nemoy_ledger_existed else b""
+        checker = IndependentChecker()
+
+        def witness_callback(manifest):
+            return append_to_nemoy(
+                manifest,
+                "USE-052-REAL-D-R-P-A-H-N-001",
+                "2026-12-05T00:00:00Z",
+                nemoy_module=nemoy_witness,
+                checker=checker,
+            )
 
         with tempfile.TemporaryDirectory() as home:
             Handler.app = App(home)
