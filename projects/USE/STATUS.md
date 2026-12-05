@@ -167,3 +167,12 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 
 
 **Security boundary:** the host must authenticate the user/session before issuing a capability. TLS, rate limiting, server deployment and monitoring remain deployment responsibilities.
+
+## USE-019/020 union — browser result path
+- Singulyar browser result adapter and schema imported from PR #25 branch; bridge remains the existing upstream SINGULYAR-LINK core.
+- USE-020 now supports short-lived one-use browser bearer capabilities and trusted-relay HMAC. Browser capability issuance is an in-process API that must be called only after host-session authentication.
+- Added make_singulyar_acceptor: ingress result → SingulyarTranslationResultProcessor → TransformationPipeline → immutable source + derived CAS evidence.
+- Callback recovery correlates request ID + canonical envelope hash against transformation.started/completed events, avoiding duplicate derived evidence if ingress receipt commit is interrupted after pipeline completion.
+- Added browser→runtime→three-receiver E2E test (JSON, Markdown, CloudEvents) and retry/recovery assertions.
+- Upstream Singulyar browser sender is proposed in PR #117; it uses HTTPS, bearer capability, Idempotency-Key, credentials omitted and no shared HMAC key in browser code.
+- GitHub Actions run 47527178129 (USE peer integration) was queued at the last observation; results are not yet VERIFIED.
