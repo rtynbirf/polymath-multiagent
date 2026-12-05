@@ -18,13 +18,13 @@ class EvaluatorError(RuntimeError):
     """An evaluator could not produce a verifiable result."""
 
 
-def _decode_text(payload: bytes, label: str) -> str:
+def _decode_text(payload: bytes, label: str, encoding: str = "utf-8") -> str:
     if not isinstance(payload, bytes):
         raise TypeError(f"{label} must be bytes")
     try:
-        return payload.decode("utf-8", errors="strict")
+        return payload.decode(encoding, errors="strict")
     except UnicodeDecodeError as exc:
-        raise EvaluatorError(f"{label} is not valid UTF-8; evaluator input was not coerced") from exc
+        raise EvaluatorError(f"{label} is not valid under declared encoding {encoding!r}; evaluator input was not coerced") from exc
 
 
 def _plain(value: Any) -> Any:
