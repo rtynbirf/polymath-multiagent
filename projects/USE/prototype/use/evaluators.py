@@ -262,6 +262,7 @@ class MetricXEvaluator:
             "model_digest": self.model_digest,
             "reference_free": self.reference_free,
             "language_pair": context.get("language_pair"),
+            "language_coverage": context.get("language_coverage", "UNKNOWN"),
             "raw_score": score,
             "score_scale": "MetricX error score [0,25] (model-family specific)",
             "direction": "lower_is_better",
