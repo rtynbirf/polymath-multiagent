@@ -110,6 +110,37 @@ class BrowserIngressTests(unittest.TestCase):
         headers, body = self.signed()
         self.assertEqual(self.ingress.handle("GET", "/v1/translation-results", headers, body)[0], 404)
 
+    def test_wsgi_returns_json_http_response(self):
+        import io
+        headers, body = self.signed()
+        captured = {}
+        environ = {
+            "REQUEST_METHOD": "POST", "PATH_INFO": "/v1/translation-results",
+            "CONTENT_LENGTH": str(len(body)), "CONTENT_TYPE": "application/json",
+            "wsgi.input": io.BytesIO(body),
+            "HTTP_X_USE_TIMESTAMP": headers["X-USE-Timestamp"],
+            "HTTP_X_USE_SIGNATURE": headers["X-USE-Signature"],
+        }
+        def start_response(status, response_headers):
+            captured["status"] = status
+            captured["headers"] = dict(response_headers)
+        response = b"".join(self.ingress(environ, start_response))
+        self.assertTrue(captured["status"].startswith("202"))
+        self.assertEqual(json.loads(response)["request_id"], "req-1")
+        self.assertEqual(captured["headers"]["Content-Type"], "application/json")
+
+    def test_content_type_must_be_json(self):
+        headers, body = self.signed(**{"Content-Type": "text/plain"})
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 415)
+        self.assertEqual(response["error"]["code"], "CONTENT_TYPE_UNSUPPORTED")
+
+    def test_non_ascii_timestamp_is_rejected_cleanly(self):
+        headers, body = self.signed(timestamp="١٨٠٠٠٠٠٠٠٠")
+        status, _, response = self.ingress.handle("POST", "/v1/translation-results", headers, body)
+        self.assertEqual(status, 401)
+        self.assertEqual(response["error"]["code"], "AUTH_TIMESTAMP_INVALID")
+
     def test_requires_strong_secret(self):
         with self.assertRaises(ValueError):
             BrowserResultIngress(Path(self.tmp.name) / "bad.sqlite3", b"short", lambda _: {})
