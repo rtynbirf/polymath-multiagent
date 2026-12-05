@@ -15,6 +15,7 @@ from .blobstore import ContentAddressedStore
 from .core import USE
 from .processors import Processor, ProcessingReceipt, TransformationPipeline
 from .ruvson import RuvsonCorpusAdapter
+from .resources import IcuTextAdapter, TbxTerminologyAdapter, TmxMemoryAdapter
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class SemanticRunResult:
     source_sha256: str
     discipline_link: dict[str, Any] | None
     discipline_positions: tuple[dict[str, Any], ...]
+    resource_context: dict[str, Any]
     corpus_reference: dict[str, Any] | None
     transformations: tuple[dict[str, Any], ...]
     evaluations: tuple[dict[str, Any], ...]
@@ -39,6 +41,7 @@ class SemanticRunResult:
             "source_sha256": self.source_sha256,
             "discipline_link": self.discipline_link,
             "discipline_positions": list(self.discipline_positions),
+            "resource_context": self.resource_context,
             "corpus_reference": self.corpus_reference,
             "transformations": list(self.transformations),
             "evaluations": list(self.evaluations),
@@ -64,6 +67,9 @@ class SemanticCoreCoordinator:
         *,
         discipline_gateway: Any | None = None,
         corpus: RuvsonCorpusAdapter | None = None,
+        tmx_memory: TmxMemoryAdapter | None = None,
+        tbx_terminology: TbxTerminologyAdapter | None = None,
+        icu_text: IcuTextAdapter | None = None,
         pipeline: TransformationPipeline | None = None,
         evaluators: Iterable[Any] = (),
         decision: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
@@ -74,6 +80,9 @@ class SemanticCoreCoordinator:
         self.cas = cas
         self.discipline_gateway = discipline_gateway
         self.corpus = corpus
+        self.tmx_memory = tmx_memory
+        self.tbx_terminology = tbx_terminology
+        self.icu_text = icu_text
         self.pipeline = pipeline or TransformationPipeline(runtime, cas)
         self.evaluators = tuple(evaluators)
         self.decision = decision
@@ -98,6 +107,7 @@ class SemanticCoreCoordinator:
         source_ref: str,
         song_number: int | None = None,
         corpus_text_path: str | None = None,
+        source_language: str | None = None,
         processors: Iterable[Processor] = (),
         target_language: str | None = None,
         processor_context: dict[str, Any] | None = None,
@@ -122,9 +132,29 @@ class SemanticCoreCoordinator:
         })
         try:
             try:
-                source_bytes.decode(encoding, errors="strict")
+                source_text = source_bytes.decode(encoding, errors="strict")
             except (LookupError, UnicodeDecodeError) as exc:
                 raise ValueError(f"source is not valid under declared encoding {encoding!r}") from exc
+
+            resource_context: dict[str, Any] = {}
+            if self.tmx_memory is not None and source_language and target_language:
+                resource_context["translation_memory_matches"] = self.tmx_memory.lookup(
+                    source_text, source_language, target_language
+                )
+            if self.tbx_terminology is not None and source_language and target_language:
+                resource_context["terminology_matches"] = self.tbx_terminology.lookup_in_text(
+                    source_text, source_language, target_language
+                )
+            if self.icu_text is not None:
+                resource_context["icu_text_analysis"] = self.icu_text.analyze(
+                    source_text, locale=source_language or "und"
+                ).to_dict()
+            if resource_context:
+                self.runtime.ledger.append("semantic.resources.context", {
+                    "run_id": run_id,
+                    "source_sha256": source_sha256,
+                    "resources": resource_context,
+                })
 
             digest = self.cas.put(
                 source_bytes,
@@ -239,6 +269,7 @@ class SemanticCoreCoordinator:
                     target_language=target_language,
                     context={
                         **(processor_context or {}),
+                        **resource_context,
                         "semantic_run_id": run_id,
                         "source_ref": source_ref,
                     },
@@ -260,6 +291,7 @@ class SemanticCoreCoordinator:
                             output,
                             {
                                 **(processor_context or {}),
+                                **resource_context,
                                 "source_encoding": encoding,
                                 "output_encoding": (processor_context or {}).get("output_encoding", "utf-8"),
                                 "run_id": run_id,
@@ -291,6 +323,7 @@ class SemanticCoreCoordinator:
                 "source_sha256": source_sha256,
                 "discipline_link": discipline_link,
                 "discipline_positions": discipline_positions,
+                "resource_context": resource_context,
                 "corpus_reference": corpus_reference,
                 "transformations": transformations,
                 "evaluations": evaluations,
@@ -341,6 +374,7 @@ class SemanticCoreCoordinator:
                 source_sha256=source_sha256,
                 discipline_link=discipline_link,
                 discipline_positions=tuple(discipline_positions),
+                resource_context=resource_context,
                 corpus_reference=corpus_reference,
                 transformations=tuple(transformations),
                 evaluations=tuple(evaluations),
