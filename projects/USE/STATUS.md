@@ -293,7 +293,7 @@ This audit currently proves that the tested pipeline and projections preserve th
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
 
 
-## AUTHORITATIVE P0 MISSION — TEXT SEMANTIC CORE DEVICE
+## Historical checkpoint — earlier text-carrier wording (superseded by the semantic-core foundation correction)
 - Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
 - Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
 - The semantic core always processes written text: content across languages, scripts, writing systems, character systems, encodings and text formats. Audio, sound, voice, phonemes and speech processing are not its subject or architectural foundation. Existing ASR/audio work stays adjacent/legacy and must not redirect core development.
