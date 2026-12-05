@@ -15,7 +15,7 @@ class UppercaseProcessor:
     def process(self, payload, *, target_language=None, target_media_type=None, context=None):
         return ProcessingResult(
             payload=payload.upper(),
-            media_type=target_media_type or "text/plain",
+            media_type="text/plain",
             language=target_language or "und",
             alignment=[{"source_start": 0, "source_end": len(payload),
                         "target_start": 0, "target_end": len(payload)}],
