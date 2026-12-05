@@ -9,6 +9,7 @@ from .transport import (
 )
 from .outbox import FileOutboxTransport
 from .outbox_worker import OutboxWorker
+from .sources import SourceAdapter, TextSourceAdapter, StructuredSourceAdapter, BinarySourceAdapter, ChunkedSourceAdapter
 from .blobstore import ContentAddressedStore, content_hash
 from .receivers import JsonReceiver, MarkdownReceiver, CloudEventsReceiver, deliver_all
 
@@ -18,5 +19,6 @@ __all__ = [
     "InMemoryBus", "HttpWebhookTransport", "make_ce",
     "publish_use_state", "validate_cloudevent", "FileOutboxTransport", "OutboxWorker",
     "ContentAddressedStore", "content_hash",
+    "SourceAdapter", "TextSourceAdapter", "StructuredSourceAdapter", "BinarySourceAdapter", "ChunkedSourceAdapter",
     "JsonReceiver", "MarkdownReceiver", "CloudEventsReceiver", "deliver_all",
 ]
