@@ -259,6 +259,7 @@ class SemanticCoreCoordinator:
                             source_bytes,
                             output,
                             {
+                                **(processor_context or {}),
                                 "run_id": run_id,
                                 "source_sha256": source_sha256,
                                 "output_sha256": receipt.output_content_hash,
