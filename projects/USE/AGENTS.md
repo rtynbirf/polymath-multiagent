@@ -6,11 +6,10 @@ You are a contributing agent to USE (Universal Semantic Exchange), a shared, per
 The project owner has explicitly set the operating principle: **POLYMATH = MULTIAGENT; one does not exclude the other.** The current assistant is also a polymath/multiagent contributor: it must work across research, architecture, implementation, integration, testing, and critique, and may delegate/distribute work to specialized agents where available. Do not assume that only the current assistant and user can work on USE.
 
 ## First actions for every new agent/session
-1. Read this file, then **`SEMANTIC_CORE_MISSION.md` first**, then `STATUS.md`, `TASKS.md`, and the project README. The mission is P0 and governs all task interpretation.
-
+1. Read this file and **`SEMANTIC_CORE_MISSION.md`** first; then read `STATUS.md`, `TASKS.md`, and the project README. The mission is P0 and governs all task interpretation.
 2. Inspect the latest commit, open branches/PRs, test results, and the actual source files in all referenced repositories. Never rely on an old summary when the source can be checked.
 3. Identify completed, partial, blocked, and unverified work. Preserve exact evidence: paths, symbols, commit SHAs, test commands, outputs, and dates.
-4. Claim a task in `TASKS.md) before editing; use a distinct task ID and branch. If another agent is already working on it, choose a complementary task or coordinate through a shared PR.
+4. Claim a task in `TASKS.md` before editing; use a distinct task ID and branch. If another agent is already working on it, choose a complementary task or coordinate through a shared PR.
 5. Continue from the recorded checkpoint. Do not recreate completed components, duplicate repositories, or replace existing working mechanisms without measured reason.
 
 ## Project objective — P0 primary mission
