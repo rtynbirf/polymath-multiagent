@@ -291,3 +291,35 @@ This audit currently proves that the tested pipeline and projections preserve th
 - USE-022 commits 26bbfa2 and ac531f0 are present on main (independent preservation audit + bilingual fixture); the register row stays IN_PROGRESS pending the semantic-quality/coverage gates recorded in its boundary.
 - Drift enforcement: prototype/tests/test_docs_drift.py (USE-030) fails CI on duplicate section titles, OPEN-bodied sections of DONE/VERIFIED tasks, and "CI pending" phrases in their sections.
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
+
+
+## USE-031 server-side translation processor — 2026-12-06 (agent zai-USE-pid0, branch `use/031-server-translation-2026-12-06`)
+
+### What changed and why
+Scalar from `FORECAST_2026-12-05-r2.md`: the browser Translator API is not Baseline and Mozilla declined the Web Translation API, so the USE-019 browser path is progressive enhancement, not the production foundation. USE-031 adds the production translation path outside the browser, behind the same backend-neutral Processor contract introduced in USE-017 (additive only; no existing module was modified except the package export list).
+
+### Exact files and symbols
+- `prototype/use/translation_server.py` (new): `BackendTranslation` (frozen dataclass: text, detected_source_language, alignment, quality, warnings), `TranslationBackend` (protocol: `backend_id` + `translate(text, *, source_language, target_language)`), `ServerTranslationProcessor` (processor_id `use.server-translation`, version `use.server-translation/1`).
+- `prototype/use/__init__.py`: exports `BackendTranslation`, `ServerTranslationProcessor`, `TranslationBackend`.
+- `prototype/tests/test_server_translation.py` (new): 12 tests.
+
+### Contract and honesty rules enforced
+- No MT engine or model weights bundled: the backend is injected and its `backend_id` is recorded in every derived-evidence context (thin-adapter rule).
+- Derived evidence flows through the real `TransformationPipeline` → CAS → `ingest_blob` path with full provenance (`derived_from`, `processor_id`, ledger `transformation.started/completed/failed`).
+- Loss is declared: when the backend provides no alignment, warnings carry an explicit loss report and `quality.alignment` is `absent`; with alignment it is `recorded`.
+- Quality honesty: backend metrics pass through verbatim; `semantic_quality` is `not_independently_assessed` unless the backend reported real metrics (`backend_reported`). The adapter never fabricates or rescales scores.
+- Source payload is data, never instructions: the adapter hands text verbatim to the backend and never parses or acts on content (documented boundary towards the USE-033 anti-injection contract; the instruction-like-input test proves pass-through behaviour).
+- Same-language and byte-identical outputs are declared (`translation_status` `same`/`translated` plus warnings), never silently normalized.
+- Failures are recorded, not silent: backend exceptions and invalid backend results leave no derived evidence and produce `transformation.failed` linked by `transformation_id`.
+
+### Verification (this session, local sandbox)
+- Baseline before the change: `python -m unittest discover -s tests` → 251 tests OK, 9 skipped (peer-gated).
+- After the change: **263 tests OK, 9 skipped** (12 new tests in `tests/test_server_translation.py`).
+- Deterministic golden control pair EN→ES ("Alice did not send three items to Bob." → "Alicia no envió tres artículos a Bob.") passes through the real pipeline; negation, quantity and participants survive in the target bytes. This is a deterministic fixture, NOT a translation-quality certificate for arbitrary pairs or engines.
+- ruff: `python -m ruff check` on the three touched files → All checks passed; 0 new findings introduced (pre-existing findings in other modules are left pinned, not expanded).
+- CI is not verified in this session (sandbox has no credential/run access); the register row stays IN_PROGRESS until PR CI is green — per M-11, no green is claimed without evidence.
+
+### Known gaps, risks, next executable action
+- Real QE measurement on own control pairs (COMET-QE or equivalent) remains open; the golden pair is deterministic, not a quality gate.
+- The processor accepts any injected backend; wiring an actual engine (LLM translation via a generalized voice-atlas script, or local MADLAD-400/NLLB) is the follow-up integration decision, with the backend chosen by measured QE on own pairs.
+- HTTP-side backend adapter (outbox/transport-backed) is complementary and unclaimed; does not block this contract.
