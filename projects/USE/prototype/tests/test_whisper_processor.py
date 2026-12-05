@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from io import BytesIO
@@ -84,6 +85,14 @@ class TestFasterWhisperProcessor(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not accept target_language"):
                 processor.process(b"x", target_language="fr",
                                   context={"source_media_type": "audio/wav"})
+
+    def test_upstream_voice_atlas_checkout_exposes_the_processor(self):
+        peer = os.environ.get("USE_VOICE_ATLAS_PATH")
+        if not peer:
+            self.skipTest("voice-atlas peer checkout is not configured in this run")
+        processor = FasterWhisperProcessor.from_voice_atlas_checkout(peer)
+        self.assertTrue(processor.script_path.is_file())
+        self.assertEqual(processor.processor_id, "voice-atlas-llm.faster-whisper")
 
     def test_invalid_upstream_schema_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
