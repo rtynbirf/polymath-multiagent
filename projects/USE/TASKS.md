@@ -15,7 +15,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
-| USE-012 | P0 | IN_PROGRESS | Durable event store — GPT-6 session, branch use/persistent-ledger-0.3.1 | File-backed JSONL event ledger; restart/replay; process-safe append; fsync; integrity checks; single-event revision semantics. |
+| USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -23,10 +23,9 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 ## Completion log
 - USE-001: 0.1.3 source package and continuity contract merged in PR #5; merge commit fe145da693c903f38d89f5a3a5896e3a0e56518f. CI run 47513238161 passed.
 - USE-008: colleague session recorded 20/20 tests green on 0.1.4; negation, modality, ambiguity, contradiction, context, omissions, revisions, partial evidence, observation non-promotion and ledger tamper covered.
-- USE-002/003/004/011: PR #9 merged to main as a8a626aad4dfc1b95de9adb8e21851c887cc49ee. Peer-connected integration tests passed (26 tests).
-- USE-002 hardening: PR #10 merged to main as 25232c85e18b3ebcec32590b71224924819bc4cf.
-  - Added replay from persisted Nemoy JSONL, independent statement recheck, and predecessor tamper test with guaranteed byte restoration.
-  - CI runs 47517355800 and 47517355834 — success; 26 tests, OK.
-- USE-012: opened as next P0 task for GPT-6 session; durable local event-store implementation not yet started.
-
-- USE-012: GPT-6 session, branch use/persistent-ledger-0.3.1. Implementing file-backed JSONL ledger, OS-level append lock, fsync, restart reconstruction, tamper rejection, concurrent sequence tests and atomic single-event revisions. Awaiting CI.
+- USE-002/003/004/011: PR #9 merged as a8a626aad4dfc1b95de9adb8e21851c887cc49ee; peer-connected integration tests passed (26 tests).
+- USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
+- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817.
+  - Files: use/core.py, tests/test_persistent_ledger.py, TASKS.md.
+  - CI: runs 47517808315 and 47517808349 — success.
+  - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
