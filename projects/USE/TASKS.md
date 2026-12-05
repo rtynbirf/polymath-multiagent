@@ -19,6 +19,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
 | USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
+| USE-016 | P0 | IN_PROGRESS | Evidence-preserving source adapters — GPT-6 session, branch use/source-adapters-0.6.0 | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -34,3 +35,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb; runs 47518797198 and 47518797186 passed; 50 tests, OK.
 - USE-014: PR #18 merged as 53eb4a49e46eb97cb21742363df913405ff1ddae; runs 47519156953 and 47519156957 passed; 56 tests, OK.
 - USE-015: PR #20 merged as 1219927f1d2b8149d6ce09177590d61782bff9f9; runs 47519383019 and 47519383080 passed; 58 tests, OK.
+
+- USE-016: GPT-6 session, branch use/source-adapters-0.6.0. Added text/structured/binary/chunked source adapters, restartable manifests and reassembly; awaiting CI.
