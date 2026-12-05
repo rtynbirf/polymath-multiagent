@@ -328,17 +328,25 @@ class USE:
         return copy.deepcopy(normalized)
 
     def conflicts(self, refresh: bool = True) -> list[dict]:
+        """Return incompatible claim contents within the same context and time.
+
+        Modality differences alone are not contradictions; use
+        interpretation_divergences() to inspect those without collapsing them.
+        """
         if refresh and self.ledger.path is not None:
             self.refresh()
         active = [claim for key, claim in self.claims.items() if key not in self.superseded]
         out: list[dict] = []
         for index, left in enumerate(active):
             for right in active[index + 1 :]:
-                same_context = left.context_refs == right.context_refs
+                same_scope = (
+                    left.context_refs == right.context_refs
+                    and left.temporal == right.temporal
+                )
                 same_subject_predicate = (
                     left.subject == right.subject and left.predicate == right.predicate
                 )
-                if same_subject_predicate and same_context and (
+                if same_subject_predicate and same_scope and (
                     left.object != right.object or left.polarity != right.polarity
                 ):
                     out.append({
@@ -347,7 +355,51 @@ class USE:
                         "values": [left.object, right.object],
                         "polarities": [left.polarity, right.polarity],
                         "modalities": [left.modality, right.modality],
+                        "temporal": left.temporal,
+                        "context_refs": left.context_refs,
                         "status": "CONFLICT_UNRESOLVED",
+                    })
+        return out
+
+    def interpretation_divergences(self, refresh: bool = True) -> list[dict]:
+        """Expose same-content claims with differing epistemic framing.
+
+        This is deliberately separate from contradiction detection: asserted,
+        speculative, reported, and other modalities can coexist without one
+        being silently promoted to or treated as a negation of another.
+        """
+        if refresh and self.ledger.path is not None:
+            self.refresh()
+        active = [claim for key, claim in self.claims.items() if key not in self.superseded]
+        out: list[dict] = []
+        for index, left in enumerate(active):
+            for right in active[index + 1 :]:
+                same_content = (
+                    left.subject == right.subject
+                    and left.predicate == right.predicate
+                    and left.object == right.object
+                    and left.polarity == right.polarity
+                    and left.context_refs == right.context_refs
+                    and left.temporal == right.temporal
+                )
+                if same_content and (
+                    left.modality != right.modality
+                    or left.confidence != right.confidence
+                    or left.language != right.language
+                ):
+                    out.append({
+                        "claim_a": left.claim_id,
+                        "claim_b": right.claim_id,
+                        "subject": left.subject,
+                        "predicate": left.predicate,
+                        "object": left.object,
+                        "polarities": [left.polarity, right.polarity],
+                        "modalities": [left.modality, right.modality],
+                        "confidences": [left.confidence, right.confidence],
+                        "languages": [left.language, right.language],
+                        "temporal": left.temporal,
+                        "context_refs": left.context_refs,
+                        "status": "INTERPRETATION_DIVERGENCE",
                     })
         return out
 
