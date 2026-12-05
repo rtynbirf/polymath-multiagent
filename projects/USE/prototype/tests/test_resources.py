@@ -14,7 +14,7 @@ from use.resources import (
 )
 
 
-TMX = b"""<?xml version="1.0" encoding="UTF-8"?>
+TMX = """<?xml version="1.0" encoding="UTF-8"?>
 <tmx version="1.4">
   <header srclang="en" creationtool="fixture" creationtoolversion="1"/>
   <body>
@@ -25,7 +25,7 @@ TMX = b"""<?xml version="1.0" encoding="UTF-8"?>
     </tu>
   </body>
 </tmx>
-"""
+""".encode("utf-8")
 
 TBX = """<?xml version="1.0" encoding="UTF-8"?>
 <martif type="TBX-Basic">
