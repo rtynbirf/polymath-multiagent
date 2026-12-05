@@ -101,7 +101,10 @@ class ChunkedSourceAdapter:
         ref = self.cas.describe(digest, media_type=media_type)
         if sequence in existing:
             previous = existing[sequence]
-            if previous["ref"]["sha256"] == ref["sha256"]:
+            if (previous["ref"]["sha256"] == ref["sha256"]
+                    and previous["offset"] == offset
+                    and previous["is_final"] == is_final
+                    and previous["media_type"] == media_type):
                 return self.runtime.evidence[previous["evidence_id"]]
             raise ValueError(f"conflicting duplicate chunk: {stream_id}/{sequence}")
         if any(item["media_type"] != media_type for item in existing.values()):
@@ -118,6 +121,13 @@ class ChunkedSourceAdapter:
         )
 
     def finalize(self, stream_id: str, *, source_ref: str | None = None) -> Evidence:
+        if self.runtime.ledger.path is not None:
+            self.runtime.refresh()
+        for evidence_id, context in self.runtime.context.items():
+            if context.get("modality") == "stream-manifest" and context.get("stream_id") == stream_id:
+                existing_manifest = self.runtime.evidence.get(evidence_id)
+                if existing_manifest is not None:
+                    return existing_manifest
         chunks = self._chunks(stream_id)
         if not chunks:
             raise ValueError(f"stream has no chunks: {stream_id}")
