@@ -294,6 +294,12 @@ class SemanticCoreCoordinator:
                                 **resource_context,
                                 "source_encoding": encoding,
                                 "output_encoding": (processor_context or {}).get("output_encoding", "utf-8"),
+                                "source_language": source_language,
+                                "target_language": target_language,
+                                "language_pair": (processor_context or {}).get(
+                                    "language_pair",
+                                    f"{source_language}-{target_language}" if source_language and target_language else None,
+                                ),
                                 "run_id": run_id,
                                 "source_sha256": source_sha256,
                                 "output_sha256": receipt.output_content_hash,
