@@ -44,6 +44,8 @@ class SingulyarTranslationResultProcessor:
             raise ValueError("translation result processor_id mismatch")
         if result.get("processor_version") != self.version:
             raise ValueError("translation result processor_version mismatch")
+        if result.get("media_type") != "text/plain":
+            raise ValueError("translation result media_type must be text/plain")
         if not isinstance(result.get("request_id"), str) or not result["request_id"]:
             raise ValueError("translation result request_id is required")
         if self.expected_request_id and result["request_id"] != self.expected_request_id:
