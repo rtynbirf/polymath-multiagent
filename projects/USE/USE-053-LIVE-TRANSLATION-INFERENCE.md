@@ -57,7 +57,7 @@ The manifest records:
 
 ## Boundaries — do not overclaim
 
-- **Live CI result:** pending until the dedicated workflow actually completes successfully and its evidence artifact is inspected. A committed workflow is not an inference result.
+- **Live CI result:** first real run completed successfully: [workflow run 47563072716](https://github.com/rtynbirf/polymath-multiagent/actions/runs/47563072716). Its uploaded artifact was downloaded and inspected. Exact provenance, scores, chain checks and counterexamples are recorded in [USE-053-LIVE-RUN-001.md](USE-053-LIVE-RUN-001.md). This verifies one technical end-to-end run only; semantic preservation remains UNKNOWN / NOT PASSED.
 - **Decision callback:** this E2E uses an explicit test-harness decision to exercise the delivery gate. It is not a production human-facing approval UI.
 - **COMET:** WMT20 QE score is unbounded and noisy. It is a model observation/ranking signal, not a truth verdict or an absolute quality threshold.
 - **Language pair:** the model card lists Russian and English, but pair-specific reliability is not independently established by this run.
@@ -74,4 +74,4 @@ The manifest records:
 - COMET upstream: https://github.com/Unbabel/COMET
 - Selected reference-free QE model card and Apache-2.0 license: https://huggingface.co/Unbabel/wmt20-comet-qe-da
 
-**Acceptance condition:** do not mark USE-053 verified until the real workflow succeeds, the uploaded manifest and source/output/model hashes are checked, and the actual evaluator output plus D/Nemoy verifications are present.
+**Technical integration acceptance:** VERIFIED for this one ru→en run. The workflow succeeded, the artifact was downloaded, source/output/model hashes were inspected, actual COMET inference was present, Discipline store verification succeeded, and Nemoy's 11-record chain plus independent statement hash check succeeded. **Semantic-quality acceptance remains OPEN:** the COMET score is not a truth verdict, preliminary translation counterexamples remain, line-level alignment is UNKNOWN, and the decision callback is not a production human session.
