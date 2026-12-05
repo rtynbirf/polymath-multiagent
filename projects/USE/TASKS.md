@@ -74,6 +74,6 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - Merge state: **VERIFIED**. PR #19 merged as c2fc24cdaf3b06333253ed391de47e02a97bf6d1; main CI on the merge commit green (test: success, peer-integrations: success, avtomat/pentad/witness: success); independent re-run on merged main: 128 tests OK (1 skipped).
 
 
-- USE-020: browser ingress implemented on `use/browser-ingress-0.10.0`; 21 unit tests authored. Browser capability API is host-session gated, token hashes only, request/source bound, expiry and one-success consumption; HMAC retained for trusted server relay. Awaiting CI and actual USE-019 callback wiring.
+- USE-020: browser ingress implemented on `use/browser-ingress-0.10.0`; 22 unit tests authored. Browser capability API is host-session gated, token hashes only, request/source bound, expiry and one-success consumption; HMAC retained for trusted server relay. Awaiting CI and actual USE-019 callback wiring.
 
 - USE-019/020 union: `use/browser-singulyar-union-0.11.0`; adapter, schema, pinned upstream peer test, browser sender proposal PR #117, scoped capability ingress, replay-safe pipeline callback and multi-receiver E2E authored. Await CI.
