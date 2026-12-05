@@ -68,6 +68,8 @@ class TestSourceAdapters(unittest.TestCase):
             )
             self.assertEqual(first.evidence_id, duplicate.evidence_id)
             manifest_evidence = adapter.finalize("stream-A")
+            manifest_again = adapter.finalize("stream-A")
+            self.assertEqual(manifest_evidence.evidence_id, manifest_again.evidence_id)
             manifest = json.loads(cas.get("sha256:" + manifest_evidence.content_hash))
             self.assertEqual(manifest["total_size"], 10)
             self.assertEqual([item["sequence"] for item in manifest["chunks"]], [0, 1])
@@ -104,6 +106,8 @@ class TestSourceAdapters(unittest.TestCase):
             adapter.ingest_chunk("stream-C", 0, b"a", media_type="image/example")
             with self.assertRaisesRegex(ValueError, "conflicting duplicate"):
                 adapter.ingest_chunk("stream-C", 0, b"different", media_type="image/example")
+            with self.assertRaisesRegex(ValueError, "conflicting duplicate"):
+                adapter.ingest_chunk("stream-C", 0, b"a", media_type="image/example", offset=9)
             adapter.ingest_chunk(
                 "stream-C", 2, b"c", media_type="image/example", is_final=True
             )
