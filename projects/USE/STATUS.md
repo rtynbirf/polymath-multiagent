@@ -291,3 +291,12 @@ This audit currently proves that the tested pipeline and projections preserve th
 - USE-022 commits 26bbfa2 and ac531f0 are present on main (independent preservation audit + bilingual fixture); the register row stays IN_PROGRESS pending the semantic-quality/coverage gates recorded in its boundary.
 - Drift enforcement: prototype/tests/test_docs_drift.py (USE-030) fails CI on duplicate section titles, OPEN-bodied sections of DONE/VERIFIED tasks, and "CI pending" phrases in their sections.
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
+
+
+## USE-037 — XLIFF 2.x text exchange bridge (OPEN, PR #43)
+- Integrated an existing external text interchange standard as a thin adapter rather than creating a parallel format: `prototype/use/xliff.py`.
+- The importer reads XLIFF 2.0/2.1 segment text and retains unit/segment IDs, language tags, target state and serialized inline XML.
+- Added focused tests and adapter documentation. This is not a translator and does not establish semantic equivalence.
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/43
+- Branch: `feat/xliff21-text-bridge`; latest PR head at handoff: `95fcbda179a546b39cd3219b06c8badecca130a1`.
+- Tests have not yet been executed in this environment. PR CI/review pending. Next: verify CI, add real CAT-tool fixtures, then wire parsed segments into existing USE ingress/evidence flow.
