@@ -13,14 +13,17 @@ One `run_text()` call:
    returned cross-system link;
 4. optionally resolves RUVSON song-level meaning references and records their
    catalogue provenance and explicit coverage level;
-5. runs supplied USE Processor implementations through the existing
+5. when both D and R are connected, creates D hypothesis positions with status
+   UNKNOWN for each referenced RUVSON meaning unit and links the catalogue
+   association as evidence, explicitly retaining song-level-only scope;
+6. runs supplied USE Processor implementations through the existing
    TransformationPipeline;
-6. calls each injected evaluator independently and records its own version,
+7. calls each injected evaluator independently and records its own version,
    source/output hashes and result without averaging scores;
-7. presents the collected run packet to an injected human decision function;
-8. delivers only an output explicitly selected by that decision;
-9. optionally passes the manifest to an injected witness adapter;
-10. records completion or failure in the append-only USE ledger.
+8. presents the collected run packet to an injected human decision function;
+9. delivers only an output explicitly selected by that decision;
+10. optionally passes the manifest to an injected witness adapter;
+11. records completion or failure in the append-only USE ledger.
 
 ## Ownership and limits
 
@@ -41,9 +44,12 @@ One `run_text()` call:
 
 `tests/test_coordinator.py` composes USE/CAS, a Discipline peer stub, RUVSON
 catalogue fixture, a real Processor contract, an evaluator, explicit human
-selection, receiver and witness callback. It checks the append-only run events,
-no-delivery-without-choice, rejection of foreign output IDs, and fail-closed
-encoding errors.
+selection, receiver and witness callback. `test_repository_integrations.py`
+also starts the actual Discipline server and uses the real RUVSON catalogue,
+registry and song-2 LRC file in one end-to-end run. It verifies D candidate
+claims remain UNKNOWN, evidence links exist, all source hashes reconcile, and
+the receiver/witness stages complete. The suite also checks no-delivery-without-
+choice, rejection of foreign output IDs, and fail-closed encoding errors.
 
 This is the first executable D/U/R/P/A/H/N composition seam. It is not yet a
 production deployment: external evaluator and witness implementations still
