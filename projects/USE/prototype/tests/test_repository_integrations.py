@@ -118,6 +118,20 @@ class TestRealDisciplineRepository(unittest.TestCase):
         from use.discipline import DisciplineGateway
         import hashlib
 
+        nemoy_ledger_path = nemoy_witness.LEDGER_PATH
+        nemoy_ledger_existed = nemoy_ledger_path.exists()
+        nemoy_ledger_original = nemoy_ledger_path.read_bytes() if nemoy_ledger_existed else b""
+        checker = IndependentChecker()
+
+        def witness_callback(manifest):
+            return append_to_nemoy(
+                manifest,
+                "USE-052-REAL-D-R-P-A-H-N-001",
+                "2026-12-05T00:00:00Z",
+                nemoy_module=nemoy_witness,
+                checker=checker,
+            )
+
         with tempfile.TemporaryDirectory() as home:
             Handler.app = App(home)
             server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -163,8 +177,8 @@ class TestRealDisciplineRepository(unittest.TestCase):
 
 class TestRealSemanticCoreComposition(unittest.TestCase):
     @unittest.skipUnless(
-        DISCIPLINE and os.environ.get("USE_RUVSON_CATALOGUE_PATH"),
-        "Discipline and RUVSON peer checkouts are required",
+        DISCIPLINE and NEMOY and os.environ.get("USE_RUVSON_CATALOGUE_PATH"),
+        "Discipline, Nemoy and RUVSON peer checkouts are required",
     )
     def test_real_d_ruvson_processor_evaluator_human_receiver_run(self):
         import hashlib
@@ -172,6 +186,9 @@ class TestRealSemanticCoreComposition(unittest.TestCase):
         from use.discipline import DisciplineGateway
         from use.ruvson import RuvsonCorpusAdapter
         from thinking_engine.server import App, Handler
+        import nemoy_witness
+        from branch_reconciliation import IndependentChecker
+        from integrations.nemoy_svidetel import append_to_nemoy
 
         class FixtureProcessor:
             processor_id = "semantic-core.integration-fixture"
@@ -238,10 +255,7 @@ class TestRealSemanticCoreComposition(unittest.TestCase):
                         "delivered": True,
                         "output_sha256": hashlib.sha256(payload).hexdigest(),
                     },
-                    witness=lambda manifest: {
-                        "witnessed_run_id": manifest["run_id"],
-                        "source_sha256": manifest["source_sha256"],
-                    },
+                    witness=witness_callback,
                 )
                 result = coordinator.run_text(
                     run_id="USE-052-REAL-D-R-P-001",
@@ -259,7 +273,9 @@ class TestRealSemanticCoreComposition(unittest.TestCase):
                 self.assertTrue(all(p["line_level_alignment"] == "UNKNOWN" for p in result.discipline_positions))
                 self.assertFalse(result.evaluations[0]["result"]["byte_identical"])
                 self.assertTrue(result.delivery["delivered"])
-                self.assertEqual(result.witness["witnessed_run_id"], result.run_id)
+                self.assertTrue(result.witness["ledger"]["valid"])
+                self.assertTrue(result.witness["independent_statement_check"]["hash_ok"])
+                self.assertFalse(result.witness["truth_attested"])
                 state = Handler.app.model.state()
                 self.assertEqual(len(state["sources"]), 1)
                 self.assertEqual(len(state["claims"]), len(units))
@@ -271,6 +287,10 @@ class TestRealSemanticCoreComposition(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=2)
                 Handler.app.store.close()
+                if nemoy_ledger_existed:
+                    nemoy_ledger_path.write_bytes(nemoy_ledger_original)
+                else:
+                    nemoy_ledger_path.unlink(missing_ok=True)
 
 if __name__ == "__main__":
     unittest.main()
