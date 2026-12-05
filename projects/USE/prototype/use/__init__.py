@@ -1,6 +1,7 @@
 from .blobstore import ContentAddressedStore, content_hash
 from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
 from .discipline import DisciplineGateway, DisciplineGatewayError, DisciplineLink
+from .ruvson import RuvsonCorpusAdapter, RuvsonCorpusError, MeaningUnit, SongMeaningReference, TextAsset
 from .graph import to_jsonld
 from .host import (
     HostApplication,
@@ -45,6 +46,11 @@ __all__ = [
     "DisciplineGateway",
     "DisciplineGatewayError",
     "DisciplineLink",
+    "RuvsonCorpusAdapter",
+    "RuvsonCorpusError",
+    "MeaningUnit",
+    "SongMeaningReference",
+    "TextAsset",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
     "HostApplication",
