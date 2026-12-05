@@ -11,6 +11,15 @@ Security model (aligned with existing ingress):
 
 TLS is a deployment concern: document HSTS / redirect; this module refuses
 to advertise Secure cookies over plain HTTP when require_https=True.
+
+Union note (USE-023, agent zai-USE-host-endpoint): revoke/cleanup additionally
+delegate to the durable ingress store when it exposes the USE-023 revocation
+API (`revoke_capability_by_hash` / `purge_expired_capabilities`). Before the
+union, host-registry revocation left the capability row valid inside
+`ingress_capabilities`. The production-hardened contract (TLS policy,
+signed-cookie sessions, credentialed CORS with server-side rejection,
+monitoring snapshot) lives in `use/host.py`; this module keeps its
+`/v1/session` dev bootstrap and HTTP surface unchanged.
 """
 from __future__ import annotations
 
@@ -376,18 +385,25 @@ class HostCapabilityApp:
         except json.JSONDecodeError:
             return self._json_response(start_response, 400, {"error": {"code": "BAD_JSON"}}, cors)
         token_hash = data.get("token_sha256")
-        revoked = 0
+        revoked_hashes = []
         with self._lock:
             if token_hash and token_hash in self._issued:
                 del self._issued[token_hash]
-                revoked = 1
+                revoked_hashes.append(token_hash)
             elif data.get("all"):
                 dead = [k for k, v in self._issued.items() if v["user_id"] == session.user_id]
                 for k in dead:
                     del self._issued[k]
-                revoked = len(dead)
-        self.monitor.record("capability_revoked", count=revoked, user_id=session.user_id)
-        return self._json_response(start_response, 200, {"revoked": revoked}, cors)
+                revoked_hashes.extend(dead)
+        # USE-023 union: durable revocation — the host registry alone never
+        # invalidated the capability row inside ingress_capabilities.
+        durable_revoke = getattr(self.ingress, "revoke_capability_by_hash", None)
+        ingress_revoked = sum(1 for h in revoked_hashes if durable_revoke(h))
+        self.monitor.record("capability_revoked", count=len(revoked_hashes), user_id=session.user_id)
+        response = {"revoked": len(revoked_hashes)}
+        if durable_revoke is not None:
+            response["ingress_revoked"] = ingress_revoked
+        return self._json_response(start_response, 200, response, cors)
 
     def _handle_cleanup(self, environ, start_response, headers_in, cors):
         # operator route: still requires session in this minimal host
@@ -400,9 +416,15 @@ class HostCapabilityApp:
             for k in dead:
                 del self._issued[k]
         sess_cleaned = self.sessions.cleanup_expired()
+        # USE-023 union: expired capability rows are purged from the durable
+        # ingress store too, not only from the host-side registry.
+        durable_purge = getattr(self.ingress, "purge_expired_capabilities", None)
+        ingress_purged = durable_purge() if durable_purge else 0
         self.monitor.record("cleanup", capabilities=len(dead), sessions=sess_cleaned)
-        return self._json_response(
-            start_response, 200,
-            {"expired_capabilities_removed": len(dead), "expired_sessions_removed": sess_cleaned},
-            cors,
-        )
+        response = {
+            "expired_capabilities_removed": len(dead),
+            "expired_sessions_removed": sess_cleaned,
+        }
+        if durable_purge is not None:
+            response["ingress_purged"] = ingress_purged
+        return self._json_response(start_response, 200, response, cors)

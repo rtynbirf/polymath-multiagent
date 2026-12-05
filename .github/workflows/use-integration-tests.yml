@@ -42,7 +42,7 @@ jobs:
           git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/singulyar.git singulyar-peer
           git -C singulyar-peer sparse-checkout init --cone
           git -C singulyar-peer sparse-checkout set "СВЯЗЬ/SINGULYAR-LINK-0.7.0"
-          git -C singulyar-peer fetch --depth 1 origin 8ab37d2eeb762eb118961c9cfe41406569fdce12
+          git -C singulyar-peer fetch --depth 1 origin 53024d7bb1c2053705bfeb41f9f6d2f85cb9d487
           git -C singulyar-peer checkout --detach FETCH_HEAD
       - name: Run upstream Singulyar translation tests
         working-directory: singulyar-peer/СВЯЗЬ/SINGULYAR-LINK-0.7.0

@@ -27,6 +27,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 
 | USE-021 | P0 | IN_PROGRESS | Semantic continuity + temporal/context diagnostics | Audited current Claim/graph/ST-CKG contracts. Implemented distinct interpretation-divergence diagnostics and temporal scope in contradiction detection; added adversarial tests. Next: propagate diagnostics through semantic_state/delivery and inspect cross-modal alignment coverage. |
 | USE-022 | P1 | OPEN | Independent semantic-preservation audit | Build an independent source→derived comparison harness; score assertions, relations, participants/roles, negation, quantities, temporal order and uncertainty separately; critical invariant failures are hard failures, not averaged away. |
+| USE-023 | P0 | IN_PROGRESS | Host capability endpoint + deployment hardening — agent zai-USE-host-endpoint, branch use/host-capability-endpoint-0.12.0, 2026-12-05 | Durable capability revocation (token/token-hash/request/session) and expired purge inside ingress; production `use/host.py` endpoint `POST /v1/capabilities` (TLS policy, credentialed CORS allowlist, signed-session auth, per-session/per-IP rate limits, verify_source, monitoring); union glue wires `host/session_endpoint.py` revoke/cleanup to the durable ingress store; upstream browser sender `fetchUSECapability` (singulyar PR #118). |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -84,9 +85,11 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 
 
 - Post-merge: consolidated PR #27 is in main (5948def); old PRs #25/#26 are closed as superseded; upstream browser sender PR #117 is merged. Functional CI passed on PR head 91757cb. Remaining P0/P1 work: authenticated host-session capability issuance endpoint, deployment CORS/TLS/rate-limit configuration, and post-merge main CI confirmation.
+- Post-merge main CI confirmed: USE integration run 47527669542 and USE peer-integration run 47527669642 both SUCCESS on 5948def.
 
 Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/CORS/rate/revoke/cleanup/metrics; 9/9 tests OK.
 
+- USE-023: zai-USE-host-endpoint session, branch `use/host-capability-endpoint-0.12.0`, 2026-12-05. Implemented `use/host.py` (`HostCapabilityEndpoint` POST /v1/capabilities behind `SignedSessionAuthenticator` session cookie, `RateLimiter`, `make_host_app` WSGI composition, `monitoring()` snapshot) and hardened `use/ingress.py` (CORS allowlist + preflight, durable revocation via `revoke_capability`/`revoke_capability_by_hash`/`revoke_request`/`revoke_session`, `purge_expired_capabilities` auto-run on issuance, idempotent schema migration adding `revoked_at`/`issued_by_session`, `IngressMetrics` + `on_event` JSON-line hook without token leakage, configurable route). Union with the grok prototype (PR #31, 787b1d4): `host/session_endpoint.py` revoke/cleanup now delegate to the durable ingress store (host-registry-only revocation left capability rows valid); `/v1/session` dev bootstrap unchanged, both HTTP contracts documented. Local verification: full suite OK after union; ruff 0 new findings. Browser sender edge merged upstream: singulyar PR #118 squash-merged at `53024d7bb1c2053705bfeb41f9f6d2f85cb9d487`; `.github/workflows/use-integration-tests.yml` peer pin bumped 8ab37d2→53024d7, so the 13 upstream transport tests (incl. capability fetch contract) run inside USE CI.
 
 ## Status reconciliation — 2026-12-05 (supersedes stale rows and pending notes above)
 - Main baseline inspected: `c8868780e9d1bf768275c2f88d4cfc7e498d2f85`; functional parent `787b1d406e0bb798cf496a5613895ee23d51bf1c` has successful `USE integration tests` run `47530215537` and `USE peer integration tests` run `47530215454`. The `c886878` commit itself changes only append-only Pentad ledger/state, not USE source.
@@ -110,3 +113,5 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Opened issue #35: https://github.com/rtynbirf/polymath-multiagent/issues/35
 - Mandate: build an independent source-to-derived semantic-preservation auditor, exercise the actual browser translation/TransformationPipeline path, and verify all receiver projections including the new conflict-versus-interpretation-divergence distinction from PR #34.
 - Acceptance includes per-invariant PASS/FAIL/UNKNOWN, hashes and field paths, adversarial counterexamples, CI execution, and an append-only handoff. This task is complementary to the USE-021 implementation, not a duplicate.
+
+(USE-023 host/deployment hardening runs in parallel on `use/host-capability-endpoint-0.12.0` — complementary scope, no schema overlap; see its completion log above.)
