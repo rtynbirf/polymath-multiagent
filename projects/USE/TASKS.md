@@ -8,14 +8,17 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
 | USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope with exact round-trip (peer CI); steward union adds full-fidelity bridge: IdRegistry (injective uuid↔ℕ), per-field accounting, sidecar preservation incl. 0.2.x temporal/assumptions, executable toStep_not_injective counterexample. Native Lean serializer/FFI remains a separate production task. |
-| USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
-| USE-006 | P1 | OPEN | Evidence/blob storage | Content-addressed storage for large payloads; hash verification, range/temporal references, retention. |
-| USE-007 | P1 | OPEN | Receiver adapters | At least two structurally different receivers; render from canonical state without mutation. |
-| USE-008 | P0 | DONE | Adversarial QA | Colleague session: 20 unit/adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. VERIFIED pending PR merge + CI re-run. |
+| USE-005 | P1 | DONE | Transport/runtime — colleague PR #14 | InMemoryBus, HttpWebhookTransport, CloudEvents, idempotency, DLQ and E2E fanout. |
+| USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline; PR #17 adds streaming/range/evidence integration. |
+| USE-007 | P1 | DONE | Receiver adapters — colleague PR #14 | JSON, Markdown and CloudEvents receivers; canonical state fanout without mutation. |
+| USE-008 | P0 | DONE | Adversarial QA | Colleague session: 20 unit/contract + adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. VERIFIED pending PR #19 merge + CI re-run. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
 | USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
+| USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
+| USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
+| USE-015 | P1 | IN_PROGRESS | Supervised outbox worker — GPT-6 session, branch use/outbox-worker-0.5.1 | Process worker/CLI, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -25,14 +28,19 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-008: colleague session recorded 20/20 tests green on 0.1.4; negation, modality, ambiguity, contradiction, context, omissions, revisions, partial evidence, observation non-promotion and ledger tamper covered.
 - USE-002/003/004/011: PR #9 merged as a8a626aad4dfc1b95de9adb8e21851c887cc49ee; peer-connected integration tests passed (26 tests).
 - USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
-- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817.
-  - Files: use/core.py, tests/test_persistent_ledger.py, TASKS.md.
-  - CI: runs 47517808315 and 47517808349 — success.
-  - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
+- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817; 31 tests passed, including restart/replay, concurrent append, tamper rejection and invalid-revision rollback.
+- USE-005/006/007: colleague PR #14 merged as cd3e8019b667d6d20590cf3fb006d71dc9dbec11; transport, CAS, receivers and E2E fanout.
+- USE-006 initial parallel experiment: PR #16 merged as dbd8d560a5423add75bd28caadcd0cbf01a65b7a introduced a duplicate BlobStore and temporarily replaced package exports. This was superseded by PR #17; duplicate files removed and colleague's exports restored. Retained as revision trace, not current architecture.
+- USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb; runs 47518797198 and 47518797186 passed; 50 tests, OK.
+- USE-014: PR #18 merged as 53eb4a49e46eb97cb21742363df913405ff1ddae.
+  - Runs 47519156953 and 47519156957 passed.
+  - Result: 56 tests, OK; persisted enqueue, retry across restart, retry deadline, max-attempt DLQ, id/content conflict and HTTP failure propagation.
+
+- USE-015: GPT-6 session, branch use/outbox-worker-0.5.1. Added supervised worker class/CLI and two-worker dispatch tests; awaiting CI.
 
 ## Completion log — union merge of `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05)
 
-Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` (peer-CI line PRs #9/#10/#13). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
+Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` twice: first with the PR #9/#10/#13 peer-CI line, then with the 0.3.0–0.5.1 wave (PRs #14/#17/#18, outbox worker). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
 
 Union decisions:
 - `integrations/nemoy_svidetel.py`: steward witness machinery (resolve_backend upstream→mirror→injected, append_snapshot, byte-compatible statement_hash) + peer direct path (`append_to_nemoy`, `finding_record_dgf` renamed from `finding_record`, kept verbatim). Both contracts documented in the module docstring.
@@ -40,12 +48,14 @@ Union decisions:
 - `integrations/polymath_multiagent.py`: peer API (run_polymath, sha256 observation ids, evidence_resolver, synthesis_observation_bundle, ingest_observations) + steward gate (evidence_gate/promote_observation). Gate refined during merge: empty pre-set `evidence_refs` is not a bypass (no refs claimed yet); only a pre-built claim or NON-EMPTY pre-set refs are denied. Promotions still go through ingest-then-assert.
 - `tests/test_use.py`: peer 250-line superset taken wholesale. `tests/test_stckg_roundtrip.py`: both suites in one file.
 - `tests/test_adversarial.py`: revision-order test updated to the 0.2.x one-event supersession contract (claim.superseded carries the replacement inline); assertion extended: replacement travels inside the event, replay yields "new", superseded set populated.
+- `integrations/witness_ledger.py`: find_upstream additionally honors the peer-CI env `USE_NEMOY_PATH` (after `NEMOY_SVIDETEL_PATH`, before sibling discovery).
+- Colleague 0.3.0–0.5.1 additions (transport/CAS/receivers/outbox/worker tests) merge cleanly and were not modified semantically.
 
 Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runtime-protocol present):
-- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **84 tests, OK**.
-- CI-parity (no peer env): pytest → 82 passed, 3 skipped (the 3 are `skipUnless`-gated peer-harness tests).
-- ruff: mechanical findings fixed (imports, quoted annotation); remaining 2 pre-existing from the peer line and pinned by its tests: TRY004 in stckg `_mapping` (ValueError asserted by peer test), F841 in test_use (peer session). 0 new findings introduced.
-- Merge state: VERIFIED pending PR merge + CI re-run.
+- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **111 tests, OK**.
+- CI-parity (no peer env): pytest → 109 passed, 3 skipped (the 3 are `skipUnless`-gated peer-harness tests).
+- ruff: mechanical findings fixed across the union (import sorting, quoted annotation, unused import); 3 pre-existing findings remain and are pinned by their tests' semantics: TRY004 in stckg `_mapping` (ValueError asserted by peer test), B017 in test_durable_outbox (colleague broad catch), F841 in test_use (peer session). 0 new findings introduced.
+- Merge state: VERIFIED pending PR #19 merge + CI re-run.
 
 ## Required completion record
 For each task, append below:

@@ -1,40 +1,77 @@
-# USE — Universal Semantic Exchange 0.3.1 (durable ledger + p0-integrations union)
+# USE — Universal Semantic Exchange 0.5.1 candidate + p0-integrations union
 
-Executable integration layer built on the 0.1.4 mainline. Python 3.10+.
+Executable integration, durable event, content-addressed payload and durable delivery layers. Python 3.10+.
 
-## Run the local suite
+## Run tests
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Repository-connected mode: set `USE_NEMOY_PATH`, `USE_RUNTIME_PROTOCOL_PATH`,
-`USE_POLYMATH_PATH` to peer checkouts (the CI workflow `.github/workflows/use-integration-tests.yml`
-clones the real peer repositories and runs the same suite), or rely on
-`NEMOY_SVIDETEL_PATH`/sibling-clone discovery used by the witness mirror path.
-Without peers the pinned mirror engine in `integrations/witness_ledger.py`
-covers the contract and the peer-harness tests skip.
+Peer-connected mode: set `USE_NEMOY_PATH`, `USE_RUNTIME_PROTOCOL_PATH` and `USE_POLYMATH_PATH` to peer checkouts (the CI workflow `.github/workflows/use-integration-tests.yml` clones the real peer repositories and runs the same suite); the steward witness path additionally accepts `NEMOY_SVIDETEL_PATH` or sibling-clone discovery, with the pinned mirror engine in `integrations/witness_ledger.py` as the labeled fallback.
 
-## Implemented
-- Evidence intake and content hashing; claims require valid evidence references.
-- Explicit conflicts; append-only hash-chained ledger (in-memory or durable JSONL file store with OS file locks, fsync, restart reconstruction); revision and replay; CloudEvents envelope adapter; JSON-LD projection; AsyncAPI message contract.
-- Nemoy witness integration, two declared contracts: steward dual-backend path (real `nemoy_witness.append_to_ledger` when importable, pinned mirror otherwise, injected append_fn labeled contract-only) and peer direct path `append_to_nemoy` (writer + chain verifier + `IndependentChecker.verify_statement`); `statement_hash` byte-compatible with the upstream checker; tamper/replay tests.
-- Multiagent runtime: real `PolymathOrchestrator` run; observations stay OBSERVATION_ONLY; evidence refs only via resolver; claim promotion only through `evidence_gate`/`promote_observation` (ingest-then-assert; pre-built claims or non-empty pre-set refs denied).
-- ST-CKG bridge, two declared contracts: strict ten-field versioned envelope with exact round-trip (missing/extra fields and unknown versions rejected) and steward full-fidelity bridge (injective `IdRegistry` uuid↔ℕ, per-field accounting EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY, sidecar preservation incl. 0.2.x `temporal`/`assumptions`, `from_stckg_claim` refuses silent defaults without sidecar); lossy `project_to_step` blocked by default for both input shapes with exact loss reports; executable `toStep_not_injective` counterexample.
-- Adversarial QA suite (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, partial streaming) with two documented core weaknesses kept visible.
-- Durable event store: `USE(ledger_path=...)`, safe replay, concurrent append, tamper rejection (USE-012).
+## Durable event ledger
+```python
+from use import USE
+runtime = USE(ledger_path="data/use-events.jsonl")
+evidence = runtime.ingest({"text": "source payload"}, "application/json")
+runtime.refresh()
+```
 
-## Connected APIs
-- Nemoy: append_to_ledger, verify_ledger, read_ledger, IndependentChecker.verify_statement, canonical_hash.
-- Polymath: Agent, AgentReport, PolymathOrchestrator.solve, Synthesis.
-- Runtime protocol: fold.fold_with.
-- ST-CKG: all ten Claim fields (strict envelope) plus the full-fidelity mirrored bridge.
+## Shared CAS
+```python
+from use import ContentAddressedStore, USE
+cas = ContentAddressedStore("data/cas")
+digest = cas.put_stream(source_stream, media_type="video/mp4")
+blob_ref = cas.describe(digest)
+runtime = USE(ledger_path="data/use-events.jsonl")
+evidence = runtime.ingest_blob(blob_ref, source_ref="capture://segment/42")
+chunk = cas.get_range(digest, 0, 4096)
+```
+
+## Durable delivery outbox
+Enqueue is persisted before send:
+```python
+from use import FileOutboxTransport, HttpWebhookTransport, make_ce
+webhook = HttpWebhookTransport("https://receiver.example/events")
+outbox = FileOutboxTransport(
+    "data/use-outbox.jsonl", sender=webhook.publish,
+    base_delay=1, max_delay=60, max_attempts=5,
+)
+outbox.publish(make_ce("com.use.semantic_state.updated", "urn:use", {"x": 1}))
+outbox.drain()
+```
+Delivery is at-least-once, not exactly-once. Receiver-side idempotency is required.
+
+## Supervised worker
+Run a process under systemd/Kubernetes/another supervisor:
+```bash
+python -m use.outbox_worker --url https://receiver.example/events --ledger data/use-outbox.jsonl
+```
+Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It does not create an untracked background thread.
+
+## Transport and receivers
+The shared pipeline provides CloudEvents 1.0, InMemoryBus, HttpWebhookTransport, FileOutboxTransport, JsonReceiver, MarkdownReceiver and CloudEventsReceiver. deliver_all() fans out from canonical semantic_state without mutation. The E2E suite covers source→USE→CAS→bus→multi-receiver.
+
+## Repository-connected integrations
+CI executes real Nemoy Svidetel, runtime-protocol and polymath-multiagent APIs:
+- Nemoy writer, chain verifier, persisted replay, independent statement check and predecessor tamper detection.
+- Real PolymathOrchestrator execution and observation ingestion without automatic claim promotion.
+- Real runtime-protocol fold_with replay.
+- ST-CKG ten-field JSON round-trip and explicit lossy Claim→Step report.
+
+## Steward p0-integrations union (USE-002/003/004/008)
+Merged alongside the peer line; two declared contracts coexist per module:
+- Nemoy witness path: `resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker` (upstream `canonical_hash` == `use.core.digest`, verified); the mirror is a fallback, never reported as a repository connection.
+- Orchestrator evidence gate: `evidence_gate`/`promote_observation` — promotion only via ingest-then-assert; pre-built claims or non-empty pre-set evidence refs are denied; agent authority is not a confidence source (claims carry `confidence=None`).
+- ST-CKG full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY, sidecar preservation incl. 0.2.x `temporal`/`assumptions`, `from_stckg_claim` refuses silent defaults without the sidecar; executable `toStep_not_injective` counterexample (`step_collision`).
+- Adversarial QA suite: negation, modality, ambiguity, contradiction, temporal, omissions, revisions, partial streaming; two core weaknesses kept visible (conflicts ignore modality divergence; empty `evidence_refs` accepted and marked).
 
 ## Preservation boundaries
 - Agent findings remain observations; they do not become claims without evidence.
 - USE snapshots are not DGF-NCG findings; Nemoy gates stay UNKNOWN and receipt is not truth.
-- ST-CKG contracts are JSON bridges, not native Lean serialization/FFI.
-- CI appends to a temporary Nemoy checkout; durable publication into the canonical ledger is not enabled.
-- Broker transport, content-addressed blob storage, production multimodal sources, ≥2 structurally different receivers and end-to-end acceptance remain open (USE-005..007).
+- ST-CKG contracts (strict envelope and full-fidelity bridge) are JSON bridges, not native Lean serialization/FFI.
+- Durable event ledger, CAS and outbox are local components, not a distributed consensus system.
+- Production multimodal source adapters, external receiver connectors, broker integration and receiver-side dedup remain open.
 
 ## Multi-agent continuity
-Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from the committed checkpoint; do not restart or duplicate completed work.
+Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from main and preserve the 0.1.4 adversarial work and colleague's transport/CAS/receiver pipeline.

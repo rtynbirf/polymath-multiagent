@@ -1,10 +1,12 @@
 """Execute actual peer repository APIs in CI; tests skip only outside the peer harness."""
 from __future__ import annotations
+
 import json
 import os
 import sys
 import unittest
 from pathlib import Path
+
 
 def add_peer_path(env_name):
     value = os.environ.get(env_name)
@@ -22,9 +24,9 @@ POLYMATH = add_peer_path("USE_POLYMATH_PATH")
 class TestRealNemoyRepository(unittest.TestCase):
     @unittest.skipUnless(NEMOY, "peer checkout not configured")
     def test_writer_chain_replay_independent_check_and_tamper_detection(self):
-        from integrations.nemoy_svidetel import append_to_nemoy
         import nemoy_witness
         from branch_reconciliation import IndependentChecker
+        from integrations.nemoy_svidetel import append_to_nemoy
         ledger_path = nemoy_witness.LEDGER_PATH
         original_bytes = ledger_path.read_bytes()
         checker = IndependentChecker()
@@ -75,11 +77,14 @@ class TestRealRuntimeProtocolRepository(unittest.TestCase):
 class TestRealPolymathRepository(unittest.IsolatedAsyncioTestCase):
     @unittest.skipUnless(POLYMATH, "peer checkout not configured")
     async def test_real_orchestrator_reports_become_observations(self):
-        from polymath import Agent
         from integrations.polymath_multiagent import (
-            run_polymath, synthesis_observation_bundle, ingest_observations,
+            ingest_observations,
+            run_polymath,
+            synthesis_observation_bundle,
         )
         from use import USE
+
+        from polymath import Agent
         async def research(task):
             return [f"source located for {task}"]
         async def critique(task):
