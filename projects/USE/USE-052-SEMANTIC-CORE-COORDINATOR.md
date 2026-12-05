@@ -60,8 +60,9 @@ must be added after those adapters are connected.
 
 ## CI evidence
 On source-code commit `c93dc4b1133ff5af15b578f4a7e772f373ae9692`, both USE workflows
-passed with 278 tests. The real D + RUVSON + P + evaluator + human-choice +
+passed with 283 tests. The real D + RUVSON + P + evaluator + human-choice +
 receiver + Nemoy witness run passed, as did all 68 registered LRC hash checks.
+TMX/TBX/ICU resource context also passed the coordinator integration test.
 The peer workflow also passed the upstream Singulyar translation and voice-atlas
 Whisper contract suites. The only later commit before the current PR head changes
 the append-only `dm/ledger.jsonl` and `dm/state.json` automation records; no
