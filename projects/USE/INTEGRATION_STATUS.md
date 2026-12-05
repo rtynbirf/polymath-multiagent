@@ -66,3 +66,22 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - ASR result schema: use.transcript/1; detected language/probability, segment and word timestamps.
 - TransformationPipeline records the derived transcript and source provenance; original audio evidence remains unchanged.
 - Runtime model weights are external; local model directory required for offline execution.
+
+
+## USE-020 — browser result ingress (candidate; CI pending)
+- `use/ingress.py`: scoped bearer capabilities for browser-originated results; HMAC-SHA256 remains available only for trusted server relays.
+- Host-session code must authenticate the user before calling the in-process `issue_capability` method; no unauthenticated minting HTTP route exists.
+- Capability tokens are random, stored as SHA-256 hashes, bound to request_id + source_evidence_id, expiring, and consumed only after successful downstream acceptance.
+- Exact retry returns the durable receipt; changed payload/binding, expiry and unknown tokens are rejected. Failed downstream handling does not consume the capability.
+- WSGI callable accepts the browser result envelope. Actual Singulyar processor + TransformationPipeline callback remains to be wired after PR #25 lands.
+- 21 ingress unit tests are authored; execution/CI result is still pending. Do not mark VERIFIED.
+
+
+## USE-019 + USE-020 — integrated browser translation path (union branch)
+- Browser translation core: rtynbirf/singulyar SINGULYAR-LINK 0.7.0 at pinned upstream commit 17d2d8d9367f020243633188a53ce3c2b2ab0ce3.
+- Result contract: use.translation.result/1; Python adapter validates request/source correlation, processor identity/version, target language and status.
+- Browser transport proposed in rtynbirf/singulyar PR #117; sends the result envelope over HTTPS using an authenticated-host-issued short-lived bearer capability. No shared server HMAC secret is exposed to browser code.
+- Runtime ingress: scoped one-use capability (token hash only, expiry, request/source binding, consume-on-success), SQLite WAL/FULL receipt store and exact replay.
+- Actual callback: make_singulyar_acceptor → SingulyarTranslationResultProcessor → TransformationPipeline; derived text enters CAS and provenance ledger, source bytes remain immutable.
+- Multi-receiver E2E test exercises JSON, Markdown and CloudEvents projections from the same semantic state, including replay and crash-window recovery.
+- Test execution and CI result remain pending; do not mark VERIFIED until the Actions run completes successfully.

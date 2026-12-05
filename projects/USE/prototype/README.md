@@ -137,3 +137,22 @@ receipt = TransformationPipeline(runtime, cas).transform(
 transcript_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py` CLI and returns the `use.transcript/1` schema with language probability, segment timestamps and word alignment. Model weights are not bundled. ASR detects the source language; it does not accept a target language or perform translation.
+
+
+## Authenticated browser-to-runtime ingress (USE-020 candidate)
+`BrowserResultIngress` exposes a framework-neutral WSGI endpoint at `POST /v1/translation-results`. It accepts a result envelope from a browser host and stores successful idempotency receipts in SQLite (WAL, synchronous FULL).
+- Browser clients authenticate with `Authorization: Bearer <capability>`. The authenticated host calls `issue_capability(request_id, source_evidence_id, ttl_seconds=120)` only after validating its user/session. The method is deliberately not exposed as an unauthenticated HTTP minting endpoint.
+- Capabilities are 256-bit opaque random tokens; only SHA-256 token hashes are persisted. They are scoped to one request and one source evidence ID, expire (default 120 seconds; configurable maximum), and become consumed only after downstream success.
+- Identical retries replay the durable receipt; a changed payload, mismatched request/source, expired token or unknown token is rejected. A downstream failure rolls back consumption so the same request can be retried.
+- Trusted server-to-server relays may instead authenticate raw bytes using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`); the HMAC secret must be at least 32 bytes and is never sent to browser code.
+- The injected callback must connect the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline`; ingress does not execute browser APIs.
+- TLS, host-session authentication, rate limiting, reverse-proxy/server deployment and operational monitoring remain deployment responsibilities.
+
+## Complete browser-to-runtime path
+The Singulyar bridge and USE ingress are now connected by two explicit edges:
+1. Browser host calls the existing SINGULYAR-LINK translation bridge and obtains a use.translation.result/1 envelope.
+2. Authenticated host-session code mints a short-lived capability with the USE runtime; the browser sends the envelope with the bearer capability using the upstream use-result-transport.js helper.
+3. USE ingress validates the capability and envelope, then make_singulyar_acceptor routes the result through SingulyarTranslationResultProcessor and TransformationPipeline.
+4. The runtime keeps original source evidence immutable, stores translated output as derived evidence, and exposes the same semantic state through JSON, Markdown and CloudEvents receivers.
+
+The callback includes request-level recovery: if the transformation ledger completed but the ingress receipt transaction did not commit, a retry finds the completed transformation by request ID + canonical envelope hash and returns the original receipt instead of creating duplicate evidence.
