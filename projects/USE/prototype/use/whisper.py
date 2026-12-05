@@ -68,6 +68,12 @@ class FasterWhisperProcessor:
         if cpu_threads < 1 or beam_size < 1:
             raise ValueError("cpu_threads and beam_size must be positive")
 
+    @classmethod
+    def from_voice_atlas_checkout(cls, repository_path: str | Path, **kwargs):
+        """Construct from a checked-out rtynbirf/voice-atlas-llm repository."""
+        script = Path(repository_path) / "scripts" / "use_whisper_processor.py"
+        return cls(script, **kwargs)
+
     def process(
         self,
         payload: bytes,
