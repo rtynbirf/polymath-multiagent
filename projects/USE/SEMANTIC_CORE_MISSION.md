@@ -157,6 +157,7 @@ The outcome is one reproducible, falsifiable, executable device — not a collec
 - Human-governance source: https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md
 - Existing semantic corpus: https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics
 - USE runtime and shared integration: this repository, `projects/USE/`
+- **Unified architecture (system nodes, contracts, data ownership, run flow, gaps):** `projects/USE/SEMANTIC_CORE_ARCHITECTURE.md`
 - Global coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49
 
 This mission is P0 and governs all supporting tasks. Earlier formulations that called text or USE itself the semantic core are superseded: **meaning/discipline/culture/human is the core; Discipline of Thinking is its existing operational foundation; USE is the execution/integration mechanism; text and languages are carriers.**
