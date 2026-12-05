@@ -20,6 +20,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
+| USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -36,3 +37,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-014: PR #18 merged as 53eb4a49e46eb97cb21742363df913405ff1ddae; runs 47519156953 and 47519156957 passed; 56 tests, OK.
 - USE-015: PR #20 merged as 1219927f1d2b8149d6ce09177590d61782bff9f9; runs 47519383019 and 47519383080 passed; 58 tests, OK.
 - USE-016: PR #21 merged as 2d50db5657bda87fd74dd4325868e5267bae6bb0; runs 47519727005 and 47519727068 passed; 64 tests, OK.
+
+- USE-017: GPT-6 session, branch use/processor-pipeline-0.7.0. Added ProcessingResult/Processor/TransformationPipeline with append-only transformation genealogy; awaiting CI.
