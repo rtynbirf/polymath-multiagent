@@ -189,3 +189,36 @@ Do not optimize agent activity, report volume, commit count, or task closure as 
 The next unfinished end-to-end capability is to connect a real production translation engine to the USE coordinator and run real written texts through it with actual COMET and/or MetricX model inference — not mocks or contract-only tests — while preserving the complete evidence genealogy: exact source bytes and hash, processor/model/version/configuration, output bytes and hash, references and their provenance/granularity, evaluator outputs and versions, run/receipt IDs, Discipline links, human decision, and Nemoy witness/integrity record. Record failures and unsupported coverage as such. A successful API call or a score alone is not proof of meaning preservation.
 
 This objective and responsibility contract is binding for all agents, branches, issues, pull requests and workstreams in this repository. Supporting workstreams remain parallel and complementary; all converge on the same device.
+
+
+## 14. Singulyar is the living human environment of the Semantic Core
+
+**Singulyar is not merely a downstream UI or a passive consumer of USE output. It is the living environment where the Semantic Core meets human use, and where the human can express, inspect, compare, contextualize and choose meaning.** The Semantic Core and Singulyar must form a bidirectional relationship without collapsing their independent responsibilities or stores.
+
+### Existing Singulyar assets (evidence-backed; maturity remains component-specific)
+
+Repository: [rtynbirf/singulyar](https://github.com/rtynbirf/singulyar), default branch `rumu`; live PWA: https://rtynbirf.github.io/singulyar/.
+
+- The README describes an offline-first PWA, an orchestrator module, the RUVSON song experience, multilingual lyric sets, human/phonetic/communication/connection modules and multiple representations/channels.
+- The README distinguishes 157 existing multilingual text sets from 40 additional pipeline positions (197 is not 197 completed language editions); preserve that distinction in coverage reporting.
+- `ИНСТРУМЕНТЫ/test_meaning_router.mjs` exercises the existing Meaning Router against live adapter modules: deterministic selection, declared capability, priority, stable tie-break, human preferred adapter and honest refusal when no adapter is usable. This is component-level evidence, not proof of a USE bridge.
+- Singulyar Search's vision specifies evidence-state, provenance, source diversity, contradiction handling, challenge and UNKNOWN. Its architecture document explicitly marks multimodality as not implemented in v1/v2; do not describe this conceptual scope as shipped capability.
+- Crystal and Emergent Intent Runtime are integration candidates for shared event representation and intent preservation. Their exact contracts and bridges into USE remain to be tested before they can be declared integrated.
+
+### Bidirectional composition
+
+1. **Semantic Core → Singulyar:** deliver provenance-backed source/translation variants, fragment mappings, semantic relations, contradictions, evaluator observations, uncertainty and review requests for an actual human-facing experience.
+2. **Singulyar → Semantic Core:** return only explicitly scoped interaction events: user-selected context, chosen representation, human correction/adjudication, preferred output, media-time anchor or explicit approval/rejection. Record actor, consent/scope, source artifact, timestamp/version and event provenance. Do not silently convert private reactions or preferences into universal semantic labels.
+3. **Shared device:** USE coordinates the lifecycle; Discipline provides the human/evidence reasoning foundation; RUVSON provides exact source materials and known corpus references; processors transform; evaluators produce bounded observations; human decides; Nemoy preserves genealogy. Singulyar makes the result inspectable and useful in the actual human workflow.
+
+Candidate contract shapes such as `SingulyarInteractionEvent`, `HumanChoiceRecord`, `PresentationCapability` and `MediaTimeAnchor` are proposals until implemented and tested. Do not claim these contracts already exist in production.
+
+### First living end-to-end experiment
+
+Use one real RUVSON/Singulyar song with at least one source language and real target-language output. Preserve exact source bytes/hash, edition, line/fragment refs and existing timing anchors; run a real translation model; build structural mappings while separately testing semantic alignment; identify propositions, participants, relations, negation, modality, quantities, time, additions and omissions; run actual independent evaluator inference; send contested fragments and alternatives to the human in Singulyar; record the human's explicit decision; and write the full source→fragment→transformation→output→evaluation→Discipline→human choice→Nemoy genealogy.
+
+The Singulyar view must make the evidence inspectable: original text, alternatives, synchronized fragment/time context where available, semantic links, counterexamples, evaluator observations, uncertainty, source/model provenance and human decision. When a timing anchor or semantic link is absent, show UNKNOWN rather than fabricate it.
+
+### Acceptance boundary
+
+Singulyar is part of the end-to-end Semantic Core experience only when the bidirectional path is executable and tested. A UI screenshot, a router unit test, a song catalogue, a PWA load, a timestamp match or a COMET/MetricX score alone does not establish semantic preservation or full integration. Separate component readiness, bridge integration, semantic acceptance and production readiness.
