@@ -206,6 +206,13 @@ class BrowserResultIngress:
                         db.rollback()
                         raise IngressError(409, "IDEMPOTENCY_CONFLICT", "request_id was already used with a different payload")
                     response = json.loads(bytes(row[1]).decode("utf-8"))
+                    if bearer is not None and capability[3] is None:
+                        # A second valid capability for an already-accepted request is
+                        # consumed by its first exact replay as well.
+                        db.execute(
+                            "UPDATE ingress_capabilities SET consumed_payload_sha256=? WHERE token_sha256=?",
+                            (payload_hash, token_hash),
+                        )
                     db.commit()
                     return 200, {"content-type": "application/json", "x-use-replayed": "true"}, response
 
