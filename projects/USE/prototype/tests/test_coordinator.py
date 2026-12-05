@@ -40,7 +40,7 @@ class FakeDisciplineGateway:
         self.calls = []
 
     def capture_text(self, **kwargs):
-        self.calls.append(kwargs)
+        self.calls.append(("capture_text", kwargs))
         return {
             "run_id": kwargs["run_id"],
             "use_evidence_id": kwargs["evidence_id"],
@@ -51,6 +51,16 @@ class FakeDisciplineGateway:
             ).hexdigest(),
             "decoding": kwargs["encoding"],
         }
+
+    def create_position(self, **kwargs):
+        return {
+            "claim_id": "D-CLM-" + kwargs["context"]["semantic_core"]["unit_id"],
+            "statement": kwargs["statement"],
+            "status": kwargs["status"],
+        }
+
+    def link_evidence(self, **kwargs):
+        return {"evidence_id": "D-EVD-" + kwargs["dependency_group"]}
 
 
 def corpus_fixture():
@@ -118,6 +128,9 @@ class SemanticCoreCoordinatorTests(unittest.TestCase):
             self.assertEqual(delivered[0][0], source + b" [derived]")
             self.assertEqual(witnessed[0]["run_id"], "semantic-demo-001")
             self.assertEqual(len(discipline.calls), 1)
+            self.assertEqual(len(result.discipline_positions), 1)
+            self.assertEqual(result.discipline_positions[0]["status"], "UNKNOWN")
+            self.assertEqual(result.discipline_positions[0]["line_level_alignment"], "UNKNOWN")
             kinds = [event["kind"] for event in runtime.ledger.events]
             self.assertIn("semantic.discipline.linked", kinds)
             self.assertIn("semantic.corpus.reference", kinds)
