@@ -70,3 +70,6 @@ Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runti
 - CI-parity (no peer env): pytest → 125 passed, 4 skipped (skipUnless-gated peer-harness tests).
 - ruff: mechanical findings fixed across the union (import sorting, unused imports, quoted annotations); the few remaining findings are pre-existing and pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new findings introduced.
 - Merge state: **VERIFIED**. PR #19 merged as c2fc24cdaf3b06333253ed391de47e02a97bf6d1; main CI on the merge commit green (test: success, peer-integrations: success, avtomat/pentad/witness: success); independent re-run on merged main: 128 tests OK (1 skipped).
+
+
+- USE-020: browser ingress implemented on `use/browser-ingress-0.10.0`; 21 unit tests authored. Browser capability API is host-session gated, token hashes only, request/source bound, expiry and one-success consumption; HMAC retained for trusted server relay. Awaiting CI and actual USE-019 callback wiring.
