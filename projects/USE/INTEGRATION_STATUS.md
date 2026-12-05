@@ -66,3 +66,11 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - ASR result schema: use.transcript/1; detected language/probability, segment and word timestamps.
 - TransformationPipeline records the derived transcript and source provenance; original audio evidence remains unchanged.
 - Runtime model weights are external; local model directory required for offline execution.
+
+
+## USE-020 — browser result ingress (candidate; CI pending)
+- `use/ingress.py`: HMAC-SHA256 signed POST ingress, bounded body, timestamp window, schema/correlation checks, SQLite WAL/FULL durable idempotency.
+- Identical retries return stored acceptance receipt; request ID reused with different payload is rejected (409).
+- Injected handler boundary keeps browser Translator API in the browser host and actual USE transformation in the runtime.
+- WSGI callable can be mounted in a deployment server; deployment TLS, secret management, rate limiting, and operational supervision remain deployment responsibilities.
+- 11 unit tests added; await CI before claiming verification.
