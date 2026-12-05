@@ -142,7 +142,7 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 
 
 ## P0 mission lock — applies to every agent and every workstream
-- The single primary goal is the executable **TEXT SEMANTIC CORE DEVICE**, not a collection of unrelated integrations. Canonical statement: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); GitHub mandate issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- Historical wording note: the earlier phrase **TEXT SEMANTIC CORE DEVICE** confused the text carrier with the core and is superseded. The active P0 goal is **meaning = Discipline of Thinking = culture = human**. Canonical statement: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); existing foundation: https://github.com/rtynbirf/disciplina-myshleniya; coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49.
 - The semantic core always operates on written text. Language, writing system, script, grapheme/character, encoding, document format, segmentation, terminology, translation memory, translation and semantic evaluation are text concerns. Audio, sound, voice, phonemes and speech-processing are outside the core's scope; USE-018 remains a separate verified adjacent/legacy capability only.
 - PID0 is the external global environment: primary standards, maintained implementations, current research and reproducible practice. Never limit discovery to one account's repositories.
 - Integration comes before invention: find a maintained solution, verify its real contract/license/coverage, inspect project code for an existing compatible part, then write only missing glue or a proven missing component.
