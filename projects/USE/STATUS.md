@@ -278,3 +278,12 @@ Implemented in the PR branch:
 
 ### Remaining boundary — do not overclaim
 This audit currently proves that the tested pipeline and projections preserve the fixture's bytes, metadata and explicit claims, and that the independent comparator catches the listed corruptions. It does NOT prove that the browser translator preserved the real-world meaning of arbitrary source content: the fixture labels semantic quality as not independently assessed. It also does not yet cover the full range of source modalities, extraction models, relation/participant inference, or production translation-quality evaluation. USE-022 remains IN_PROGRESS until those semantic-quality and coverage gates are addressed.
+
+
+## USE-022 golden semantic-frame fixture correction — PR #38
+- Corrected the bilingual fixture so the English source and Spanish target both express the same negated proposition: “Alice did not send three items to Bob.” → “Alicia no envió tres artículos a Bob.”
+- Recomputed the seven character-alignment segments against the exact source and target byte strings.
+- Added separate human-curated source and target semantic frames for event, relation, participants/roles, quantity+unit and polarity.
+- Added per-invariant checks and corruption cases for role swap, negation loss and quantity drift.
+- PR-head CI: USE integration run 47538299151 SUCCESS (248 tests, 2 skipped); USE peer integration run 47538299165 SUCCESS.
+- The golden annotations are a deterministic audit fixture, not a claim that the browser translator or arbitrary language pairs have been certified.
