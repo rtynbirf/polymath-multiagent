@@ -5,13 +5,13 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
-| USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Canonical publication remains open. |
-| USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as observations; evidence refs only via resolver; no automatic claim promotion. |
-| USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope; exact round-trip; explicit Claim→Step eight-field loss accounting; native Lean serializer/FFI remains a separate production task. |
+| USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
+| USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
+| USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope with exact round-trip (peer CI); steward union adds full-fidelity bridge: IdRegistry (injective uuid↔ℕ), per-field accounting, sidecar preservation incl. 0.2.x temporal/assumptions, executable toStep_not_injective counterexample. Native Lean serializer/FFI remains a separate production task. |
 | USE-005 | P1 | DONE | Transport/runtime — colleague PR #14 | InMemoryBus, HttpWebhookTransport, CloudEvents, idempotency, DLQ and E2E fanout. |
 | USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline; PR #17 adds streaming/range/evidence integration. |
 | USE-007 | P1 | DONE | Receiver adapters — colleague PR #14 | JSON, Markdown and CloudEvents receivers; canonical state fanout without mutation. |
-| USE-008 | P0 | DONE | Adversarial QA — colleague session | 20 unit/contract + adversarial tests on 0.1.4; preserve and extend with streaming cases. |
+| USE-008 | P0 | DONE | Adversarial QA | Colleague session: 20 unit/contract + adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. VERIFIED pending PR #19 merge + CI re-run. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
@@ -50,3 +50,23 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 
 - USE-018: upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE PR #23 merged as da536e2ebccc6a38818bca2e576ca8dde9157ed6; runs 47520836679 and 47520836669 passed; 75 tests, OK.
 - USE-019: OPEN — integrate Singulyar SINGULYAR-LINK browser translation core as a browser-side processor; keep browser API constraints explicit.
+
+## Completion log — union merge of `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05)
+
+Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` six times as main advanced (PR #9/#10/#13 peer line → 0.3.0–0.5.1 wave #14/#17/#18/#20 → USE-016 source adapters + verification PR #21 → USE-017 transformation pipeline PR #22 → USE-018 Faster-Whisper ASR processor PR #23). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
+
+Union decisions:
+- `integrations/nemoy_svidetel.py`: steward witness machinery (resolve_backend upstream→mirror→injected, append_snapshot, byte-compatible statement_hash) + peer direct path (`append_to_nemoy`, `finding_record_dgf` renamed from `finding_record`, kept verbatim). Both contracts documented in the module docstring.
+- `integrations/stckg.py`: steward full-fidelity bridge (IdRegistry, accounting, sidecar) + peer strict ten-field envelope (encode_claim/decode_claim/round_trip_claim verbatim). `project_to_step` is polymorphic: USE Claim path (registry-aware) and ST-CKG dict path ({"conclusion","premises"}, eight discarded fields), both blocked by default. Bridge updated to core 0.2.x Claim (12 fields): `temporal` → SIDECAR_ONLY, `assumptions` → TRANSFORMED with originals in sidecar; `from_stckg_claim` restores both.
+- `integrations/polymath_multiagent.py`: peer API (run_polymath, sha256 observation ids, evidence_resolver, synthesis_observation_bundle, ingest_observations) + steward gate (evidence_gate/promote_observation). Gate refined during merge: empty pre-set `evidence_refs` is not a bypass (no refs claimed yet); only a pre-built claim or NON-EMPTY pre-set refs are denied. Promotions still go through ingest-then-assert.
+- `tests/test_use.py`: peer superset taken wholesale. `tests/test_stckg_roundtrip.py`: both suites in one file.
+- `tests/test_adversarial.py`: revision-order test updated to the 0.2.x one-event supersession contract (claim.superseded carries the replacement inline); assertion extended: replacement travels inside the event, replay yields "new", superseded set populated.
+- `integrations/witness_ledger.py`: find_upstream additionally honors the peer-CI env `USE_NEMOY_PATH` (after `NEMOY_SVIDETEL_PATH`, before sibling discovery).
+- Colleague additions (transport/CAS/receivers/outbox/worker/source adapters/transformation pipeline/Faster-Whisper ASR wrapper) merge cleanly and were not modified semantically.
+- Automat state (dm/): the branch-side pentad tick was generated from a stale base (chain fork vs main lineage); resolution keeps the main lineage ledger (valid chain) and its recomputed state. The superseded tick remains in git history as revision trace.
+
+Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runtime-protocol present):
+- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **128 tests, OK (1 skipped)**.
+- CI-parity (no peer env): pytest → 125 passed, 4 skipped (skipUnless-gated peer-harness tests).
+- ruff: mechanical findings fixed across the union (import sorting, unused imports, quoted annotations); the few remaining findings are pre-existing and pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new findings introduced.
+- Merge state: VERIFIED pending PR #19 merge + CI re-run.

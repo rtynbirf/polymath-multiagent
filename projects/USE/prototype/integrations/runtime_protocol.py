@@ -1,6 +1,7 @@
 """Adapter to runtime-protocol.fold.fold_with."""
 from __future__ import annotations
 
+
 def use_event_reducer(state, event):
     """Pure reducer over USE ledger events; retains counts and latest chain head."""
     s = dict(state)

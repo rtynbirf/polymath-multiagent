@@ -6,8 +6,10 @@ from pathlib import Path
 
 from use import USE, ContentAddressedStore
 from use.sources import (
-    TextSourceAdapter, StructuredSourceAdapter, BinarySourceAdapter,
+    BinarySourceAdapter,
     ChunkedSourceAdapter,
+    StructuredSourceAdapter,
+    TextSourceAdapter,
 )
 
 

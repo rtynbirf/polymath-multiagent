@@ -7,6 +7,8 @@ Executable integration, durable event, content-addressed payload and durable del
 python -m unittest discover -s tests -v
 ```
 
+Peer-connected mode: set `USE_NEMOY_PATH`, `USE_RUNTIME_PROTOCOL_PATH` and `USE_POLYMATH_PATH` to peer checkouts (the CI workflow `.github/workflows/use-integration-tests.yml` clones the real peer repositories and runs the same suite); the steward witness path additionally accepts `NEMOY_SVIDETEL_PATH` or sibling-clone discovery, with the pinned mirror engine in `integrations/witness_ledger.py` as the labeled fallback.
+
 ## Durable event ledger
 ```python
 from use import USE
@@ -56,6 +58,13 @@ CI executes real Nemoy Svidetel, runtime-protocol and polymath-multiagent APIs:
 - Real PolymathOrchestrator execution and observation ingestion without automatic claim promotion.
 - Real runtime-protocol fold_with replay.
 - ST-CKG ten-field JSON round-trip and explicit lossy Claim→Step report.
+
+## Steward p0-integrations union (USE-002/003/004/008)
+Merged alongside the peer and colleague lines; two declared contracts coexist per module:
+- Nemoy witness path: `resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker` (upstream `canonical_hash` == `use.core.digest`, verified); the mirror is a fallback, never reported as a repository connection.
+- Orchestrator evidence gate: `evidence_gate`/`promote_observation` — promotion only via ingest-then-assert; pre-built claims or non-empty pre-set evidence refs are denied; agent authority is not a confidence source (claims carry `confidence=None`).
+- ST-CKG full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY, sidecar preservation incl. 0.2.x `temporal`/`assumptions`, `from_stckg_claim` refuses silent defaults without the sidecar; executable `toStep_not_injective` counterexample (`step_collision`).
+- Adversarial QA suite: negation, modality, ambiguity, contradiction, temporal, omissions, revisions, partial streaming; two core weaknesses kept visible (conflicts ignore modality divergence; empty `evidence_refs` accepted and marked).
 
 ## Preservation boundaries
 - Agent findings remain observations; they do not become claims without evidence.

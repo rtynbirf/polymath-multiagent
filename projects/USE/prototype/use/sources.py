@@ -5,7 +5,7 @@ import json
 from typing import Any, BinaryIO, Protocol
 
 from .blobstore import ContentAddressedStore
-from .core import Evidence, USE
+from .core import USE, Evidence
 
 
 class SourceAdapter(Protocol):

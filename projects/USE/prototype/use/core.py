@@ -7,7 +7,7 @@ import os
 import time
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass, asdict, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,7 @@ class Claim:
     assumptions: list[str] = field(default_factory=list)
 
     @classmethod
-    def make(cls, subject: str, predicate: str, object: Any, **kw) -> "Claim":
+    def make(cls, subject: str, predicate: str, object: Any, **kw) -> Claim:
         return cls(str(uuid.uuid4()), subject, predicate, object, **kw)
 
 
@@ -56,7 +56,7 @@ class Evidence:
         media_type: str = "application/json",
         source_ref: str | None = None,
         content_hash: str | None = None,
-    ) -> "Evidence":
+    ) -> Evidence:
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         return cls(str(uuid.uuid4()), media_type, payload, source_ref, now, content_hash or digest(payload))
 
@@ -410,7 +410,7 @@ class USE:
         return copy.deepcopy(self.ledger.events)
 
     @classmethod
-    def replay(cls, events: list[dict]) -> "USE":
+    def replay(cls, events: list[dict]) -> USE:
         ok, reason = Ledger.verify_events(events)
         if not ok:
             raise ValueError(f"invalid ledger: {reason}")

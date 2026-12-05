@@ -2,16 +2,21 @@
 import json
 import tempfile
 import unittest
-from pathlib import Path
 
 from use import USE, Claim
-from use.transport import (
-    InMemoryBus, make_cloudevent, validate_cloudevent, publish_use_state,
-    HttpWebhookTransport,
-)
 from use.blobstore import ContentAddressedStore
 from use.receivers import (
-    JsonReceiver, MarkdownReceiver, CloudEventsReceiver, deliver_all,
+    CloudEventsReceiver,
+    JsonReceiver,
+    MarkdownReceiver,
+    deliver_all,
+)
+from use.transport import (
+    HttpWebhookTransport,
+    InMemoryBus,
+    make_cloudevent,
+    publish_use_state,
+    validate_cloudevent,
 )
 
 

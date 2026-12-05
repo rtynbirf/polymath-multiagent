@@ -1,12 +1,12 @@
 import unittest
 from functools import reduce
 
-from use import USE, Claim, to_cloudevent, from_cloudevent
-from use.graph import to_jsonld
 from integrations.nemoy_svidetel import append_to_existing_ledger
+from integrations.polymath_multiagent import ingest_observations, observations_from_synthesis
 from integrations.runtime_protocol import fold_use_history
-from integrations.stckg import project_to_step, from_step_to_claim_stub
-from integrations.polymath_multiagent import observations_from_synthesis, ingest_observations
+from integrations.stckg import from_step_to_claim_stub, project_to_step
+from use import USE, Claim, from_cloudevent, to_cloudevent
+from use.graph import to_jsonld
 
 
 class FakeReport:

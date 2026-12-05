@@ -4,9 +4,9 @@ from __future__ import annotations
 import copy
 import os
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Callable
 
 from .core import Ledger
 from .transport import Handler, validate_cloudevent

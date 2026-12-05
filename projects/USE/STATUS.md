@@ -3,7 +3,7 @@
 **Project:** Universal Semantic Exchange (USE)  
 **Version:** 0.8.0 voice-atlas ASR integration  
 **Date:** 2026-12-05  
-**State:** merged; 64-test CI passed before merge.
+**State:** merged; 64-test CI passed before merge. Union of the steward p0-integrations batch (USE-002/003/004/008) with the peer/colleague line resolved locally on `use/p0-integrations-2026-12-05` (PR #19); final verification numbers in the steward section below.
 
 ## Merged baseline
 - 0.1.3 core package and continuity contract.
@@ -54,9 +54,22 @@ binary_evidence = BinarySourceAdapter().ingest(
 
 ## Verified peer integrations
 - Nemoy: actual writer, ledger reader/verifier, independent statement check, persisted replay and predecessor tamper detection.
-- Polymath: actual orchestrator; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver.
+- Polymath: actual orchestrator; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; claim promotion gated behind ingest-then-assert (evidence_gate/promote_observation).
 - Runtime protocol: actual fold_with replay.
-- ST-CKG: strict ten-field JSON envelope; explicit eight-field loss report for non-injective Claim→Step projection.
+- ST-CKG: strict ten-field JSON envelope; explicit eight-field loss report for non-injective Claim→Step projection; full-fidelity mirrored bridge with IdRegistry and sidecar preservation.
+
+## P0-integrations steward batch (union merge, agent zai-USE-steward)
+Source branch: `use/p0-integrations-2026-12-05` (commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`), inspected against real upstream heads `nemoy-svidetel@b95f6c4`, `runtime-protocol@f345ffc`, `polymath-stckg-core@b09e50f`. Merged with `main` four times as main advanced (PR #9/#10/#13 peer line, 0.3.0–0.5.1 wave #14/#17/#18/#20, worker verification + USE-016 source adapters, USE-016 verification PR #21). Merge policy per AGENTS.md: both working mechanisms kept, superset wins on overlap, attribution preserved.
+
+- `integrations/witness_ledger.py`: canonical-compatible mirror of the Nemoy sha256-chain (pinned mechanics incl. empty-ledger verdict); fallback only — the real upstream module always takes precedence (`NEMOY_SVIDETEL_PATH`, peer-CI `USE_NEMOY_PATH`, or sibling-clone discovery).
+- `integrations/nemoy_svidetel.py`: two declared contracts in one module — steward witness path (`resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker`; upstream `canonical_hash` == `use.core.digest`, verified) and peer direct path (`append_to_nemoy`, DGF-shaped `finding_record_dgf`, kept verbatim from the PR #9/#10 line).
+- `integrations/polymath_multiagent.py`: peer API (`run_polymath`, sha256 observation ids, `evidence_resolver`, `synthesis_observation_bundle`, `ingest_observations`) + steward evidence gate (`evidence_gate`, `promote_observation`): promotion only via ingest-then-assert; pre-built claims or NON-EMPTY pre-set evidence refs denied; empty refs are not a bypass. Core `assert_claim` remains the hard stop.
+- `integrations/stckg.py`: peer strict ten-field envelope (verbatim) + steward full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting, sidecar preservation, `from_stckg_claim` refuses silent defaults; `project_to_step` polymorphic over both input shapes, blocked by default, exact loss reports; executable `step_collision` counterexample. Bridge updated to core 0.2.x Claim (12 fields): `temporal` SIDECAR_ONLY, `assumptions` TRANSFORMED with originals in sidecar and exact reconstruction.
+- `tests/`: adversarial suite extended with 21 tests; revision-order test updated to the 0.2.x one-event supersession contract; two core weaknesses kept visible: (1) `conflicts()` ignores modality divergence over the same triple; (2) core accepts claims with empty `evidence_refs` (delivered with empty `prov:wasDerivedFrom`).
+- Colleague additions (transport/CAS/receivers/outbox/worker/source adapters) merge cleanly and were not modified semantically.
+- Automat state (dm/): the branch-side pentad tick was generated from a stale base (chain fork vs main lineage); resolution keeps the main lineage ledger (valid chain) and its recomputed state. The superseded tick remains in git history as revision trace.
+- Final verification (2026-12-05, steward sandbox, sibling peer clones): `python -m unittest discover -s tests` with `USE_NEMOY_PATH`/`USE_RUNTIME_PROTOCOL_PATH`/`USE_POLYMATH_PATH` → **117 tests, OK**; CI-parity without peer env → 115 passed, 3 skipped (skipUnless-gated peer-harness tests). ruff: mechanical findings fixed across the union; 7 pre-existing findings remain, pinned by their tests' semantics (TRY004/BLE001/B017/F841); 0 new.
+- Merge state: VERIFIED pending PR #19 merge + CI re-run.
 
 ## Production gaps (not marked complete)
 - Source-specific semantic extraction: ASR, OCR, document parsing, demux/codec adapters and structured protocol decoders.
@@ -71,7 +84,7 @@ binary_evidence = BinarySourceAdapter().ingest(
 - Distributed event-log replication and torn-write recovery.
 
 ## Resume instruction
-Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial QA, the colleague's transport/CAS/receiver pipeline and the source-byte/provenance invariants.
+Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial QA, the steward p0-integrations union, the colleague's transport/CAS/receiver pipeline and the source-byte/provenance invariants.
 
 
 ## USE-017 — pluggable transformation pipeline (branch use/processor-pipeline-0.7.0)
