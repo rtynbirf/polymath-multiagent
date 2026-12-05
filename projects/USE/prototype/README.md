@@ -140,12 +140,10 @@ The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py
 
 
 ## Authenticated browser-to-runtime ingress (USE-020 candidate)
-`BrowserResultIngress` exposes a framework-neutral WSGI endpoint at `POST /v1/translation-results`. It accepts a result envelope from a browser host, authenticates the raw request using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`), enforces a timestamp window and body-size limit, and stores successful idempotency receipts in SQLite (WAL, synchronous FULL).
-- Exact retries with the same `request_id` and body return the stored receipt without re-running the handler.
-- Reusing a `request_id` with different bytes returns HTTP 409.
-- A downstream callback failure is not acknowledged or persisted as success; the sender may retry.
-- The callback is injected and should validate/ingest through the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline` after USE-019 lands. The ingress itself does not run browser APIs.
-- The HMAC secret must be at least 32 bytes and provisioned out-of-band; terminate TLS at the deployment edge.
-
-
-**Security boundary:** the HMAC key is a server-side secret and MUST NOT be embedded in browser JavaScript, an extension bundle, or a public PWA. For a direct browser client, the authenticated host must mint a short-lived, request-scoped capability after authenticating the user/session; capability issuance/consumption is the next hardening step. HMAC mode is suitable for a trusted server-side relay. TLS is mandatory in deployment.
+`BrowserResultIngress` exposes a framework-neutral WSGI endpoint at `POST /v1/translation-results`. It accepts a result envelope from a browser host and stores successful idempotency receipts in SQLite (WAL, synchronous FULL).
+- Browser clients authenticate with `Authorization: Bearer <capability>`. The authenticated host calls `issue_capability(request_id, source_evidence_id, ttl_seconds=120)` only after validating its user/session. The method is deliberately not exposed as an unauthenticated HTTP minting endpoint.
+- Capabilities are 256-bit opaque random tokens; only SHA-256 token hashes are persisted. They are scoped to one request and one source evidence ID, expire (default 120 seconds; configurable maximum), and become consumed only after downstream success.
+- Identical retries replay the durable receipt; a changed payload, mismatched request/source, expired token or unknown token is rejected. A downstream failure rolls back consumption so the same request can be retried.
+- Trusted server-to-server relays may instead authenticate raw bytes using HMAC-SHA256 (`X-USE-Timestamp`, `X-USE-Signature: sha256=<hex>`); the HMAC secret must be at least 32 bytes and is never sent to browser code.
+- The injected callback must connect the actual `SingulyarTranslationResultProcessor` + `TransformationPipeline`; ingress does not execute browser APIs.
+- TLS, host-session authentication, rate limiting, reverse-proxy/server deployment and operational monitoring remain deployment responsibilities.
