@@ -5,11 +5,13 @@ on:
     branches:
       - feat/use-live-argos-comet-e2e
     paths:
-      - "projects/USE/**"
+      - "projects/USE/prototype/use/**"
+      - "projects/USE/prototype/tests/**"
       - ".github/workflows/use-live-translation-inference.yml"
   pull_request:
     paths:
-      - "projects/USE/**"
+      - "projects/USE/prototype/use/**"
+      - "projects/USE/prototype/tests/**"
       - ".github/workflows/use-live-translation-inference.yml"
 
 permissions:
