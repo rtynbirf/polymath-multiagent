@@ -1,7 +1,7 @@
 # USE — current checkpoint
 
 **Project:** Universal Semantic Exchange (USE)  
-**Version:** 0.5.1 supervised durable outbox worker  
+**Version:** 0.6.0 evidence-preserving source adapters candidate  
 **Date:** 2026-12-05  
 **State:** merged; 58-test CI passed before merge.
 
@@ -69,3 +69,17 @@ python -m use.outbox_worker --url https://receiver.example/events --ledger data/
 
 ## Resume instruction
 Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial QA and colleague's transport/CAS/receiver pipeline. Do not claim exactly-once delivery without receiver-side deduplication and crash tests.
+
+
+## USE-016 — evidence-preserving source adapters (branch use/source-adapters-0.6.0)
+- TextSourceAdapter stores exact UTF-8 bytes for str input; raw bytes are preserved without forced decoding. Optional language_hint is metadata, not a routing assumption.
+- StructuredSourceAdapter stores canonical JSON.
+- BinarySourceAdapter streams arbitrary audio/video/image/binary media into the shared CAS.
+- ChunkedSourceAdapter persists independently addressable chunks and a final manifest; chunks may arrive out of order.
+- Finalization requires contiguous zero-based sequence and exactly one final marker on the last chunk.
+- Optional byte offsets and millisecond timing metadata are preserved.
+- Identical chunks are idempotent only when content and metadata match; conflicting duplicates are rejected.
+- Finalization re-verifies every chunk in CAS; reassemble() reconstructs original bytes and checks total size.
+- Chunk state and manifests are reconstructed from the durable USE event ledger after restart.
+- CI pending on the source-adapter PR.
+- Boundary: these adapters preserve source bytes/provenance/timing; they do not themselves perform ASR, OCR, translation, codec decoding or semantic interpretation.
