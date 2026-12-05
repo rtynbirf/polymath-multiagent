@@ -199,7 +199,12 @@ class Ledger:
 
 
 class USE:
-    def __init__(self, ledger_path: str | os.PathLike | None = None) -> None:
+    def __init__(
+        self, ledger_path: str | os.PathLike | None = None, *, strict_evidence: bool = False
+    ) -> None:
+        # strict_evidence=True rejects NEW claims without evidence_refs (USE-024);
+        # default False keeps historical behaviour; replay never re-validates.
+        self.strict_evidence = strict_evidence
         self.ledger = Ledger(ledger_path)
         self.evidence: dict[str, Evidence] = {}
         self.claims: dict[str, Claim] = {}
@@ -286,6 +291,8 @@ class USE:
         missing = [ref for ref in (claim.evidence_refs or []) if ref not in self.evidence]
         if missing:
             raise ValueError(f"unknown evidence refs: {missing}")
+        if self.strict_evidence and not claim.evidence_refs:
+            raise ValueError("strict_evidence: claim has no evidence_refs")
         if claim.confidence is not None and not 0 <= claim.confidence <= 1:
             raise ValueError("confidence must be in [0,1]")
 
@@ -419,6 +426,7 @@ class USE:
             "claims": active_claims,
             "superseded_claim_ids": sorted(self.superseded),
             "conflicts": self.conflicts(refresh=False),
+            "interpretation_divergences": self.interpretation_divergences(refresh=False),
             "observations": copy.deepcopy(self.observations),
             "evidence_count": len(self.evidence),
             "ledger_head": self.ledger.events[-1]["hash"] if self.ledger.events else None,
@@ -443,6 +451,7 @@ class USE:
             out = {
                 "format": "text/plain", "content": "\n".join(lines),
                 "conflicts": state["conflicts"],
+                "interpretation_divergences": state["interpretation_divergences"],
                 "observation_count": len(state["observations"]),
             }
         else:

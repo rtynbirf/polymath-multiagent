@@ -27,6 +27,7 @@ class JsonReceiver:
             "claim_count": len(semantic_state.get("claims", [])),
             "observation_count": len(semantic_state.get("observations", [])),
             "conflict_count": len(semantic_state.get("conflicts", [])),
+            "divergence_count": len(semantic_state.get("interpretation_divergences", [])),
         }
 
 
@@ -54,6 +55,16 @@ class MarkdownReceiver:
                     f"{conf.get('values')} [{conf.get('status')}]"
                 )
             lines.append("")
+        divergences = semantic_state.get("interpretation_divergences", [])
+        if divergences:
+            lines.append("## Interpretation divergences (same content, different framing; not contradictions)")
+            for div in divergences:
+                lines.append(
+                    f"- **{div.get('subject')} / {div.get('predicate')}** = `{div.get('object')}`: "
+                    f"modalities {div.get('modalities')}, confidences {div.get('confidences')}, "
+                    f"languages {div.get('languages')} [{div.get('status')}]"
+                )
+            lines.append("")
         obs = semantic_state.get("observations", [])
         if obs:
             lines.append(f"## Observations ({len(obs)}) — not promoted to claims")
@@ -67,6 +78,7 @@ class MarkdownReceiver:
             "body": "\n".join(lines),
             "claim_count": len(claims),
             "conflict_count": len(conflicts),
+            "divergence_count": len(divergences),
         }
 
 
