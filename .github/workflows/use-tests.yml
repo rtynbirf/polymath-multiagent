@@ -10,6 +10,9 @@ on:
       - "projects/USE/**"
       - ".github/workflows/use-tests.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
