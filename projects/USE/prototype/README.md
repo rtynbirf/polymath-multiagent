@@ -128,3 +128,22 @@ receipt = TransformationPipeline(runtime, cas).transform(
 transcript_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 The adapter calls the upstream `voice-atlas-llm/scripts/use_whisper_processor.py` CLI and returns the `use.transcript/1` schema with language probability, segment timestamps and word alignment. Model weights are not bundled. ASR detects the source language; it does not accept a target language or perform translation.
+
+
+## Singulyar browser translation result adapter (0.9.0 candidate)
+The browser-side bridge is in the upstream `rtynbirf/singulyar` repository and imports its existing SINGULYAR-LINK translator core. It returns `use.translation.result/1`; the Python adapter validates and ingests that result:
+```python
+from use import SingulyarTranslationResultProcessor, TransformationPipeline
+processor = SingulyarTranslationResultProcessor(
+    browser_result_envelope,
+    expected_request_id="request-id-from-browser",
+)
+receipt = TransformationPipeline(runtime, cas).transform(
+    source_text_evidence.evidence_id,
+    processor,
+    target_language="es",
+    target_media_type="text/plain",
+)
+translated_evidence = runtime.evidence[receipt.output_evidence_id]
+```
+Only `translated` and `same` statuses produce derived text. `no-api`, `no-source`, `downloadable`, `downloading`, `unavailable`, `need-action` and `error` remain explicit failures/statuses. The browser-to-runtime relay is not yet included; the host application must transport the result envelope while preserving request and evidence IDs.
