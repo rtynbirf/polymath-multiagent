@@ -235,3 +235,10 @@ Older paragraphs below record earlier snapshots (`candidate`, `OPEN`, `CI pendin
 
 ### Resume point
 Start with USE-021: inspect current Claim/graph/ST-CKG/translation/provenance contracts; map temporal, speaker/participant, entity-reference, context, alternative-interpretation and uncertainty fields already present; add only missing loss-aware links. Then USE-022 builds independent semantic-preservation tests. Do not introduce a monolithic canonical ontology or flatten source evidence into text. (USE-023 host/deployment hardening runs in parallel — complementary scope.)
+
+## USE-023 merge evidence — 2026-12-05
+- Union PR #32 merged to main at `ebadf40c60f88168eff3843418a576cc29c65b78` (with USE-021 diagnostics PR #34 integrated first, no overlap).
+- Post-merge main CI: `USE integration tests` run `47533090460` SUCCESS; `USE peer integration tests` run `47533090475` SUCCESS — 232 tests OK, peer line executes Singulyar `53024d7` transport suite (34/34 incl. capability-fetch contract).
+- Upstream: singulyar PR #118 squash-merged at `53024d7bb1c2053705bfeb41f9f6d2f85cb9d487`; USE peer workflow pin bumped 8ab37d2→53024d7.
+- Durable state after USE-023: capability revocation is real (SQLite `revoked_at`, hash/token/request/session modes), expired rows auto-purge, CORS allowlist + TLS policy + per-session/per-IP rate limits + monitoring counters/JSON-line events are configured and tested in-repo.
+- Still a deployment decision (unchanged): production identity provider behind the session authenticators, TLS termination infrastructure, distributed rate-limit store.
