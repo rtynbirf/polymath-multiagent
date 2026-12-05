@@ -1,4 +1,5 @@
-"""USE <-> ST-CKG bidirectional bridge (USE-004).
+"""USE <-> ST-CKG bridge: full-fidelity steward path (USE-004) + strict
+ten-field envelope peer path (PR #9), merged. Mirror target:
 
 Mirror target: `rtynbirf/polymath-stckg-core` `RequestProject/STCKG/Claim.lean`
 at head ``b09e50f`` (RELEASE-0.2 GATE 7R, all bridges verified). The Lean
@@ -28,12 +29,14 @@ Honesty rules of this bridge:
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
+from typing import Any
 
-# USE claim fields (use.core.Claim)
+# USE claim fields (use.core.Claim; core 0.2.x added temporal + assumptions)
 USE_FIELDS = [
     "claim_id", "subject", "predicate", "object", "polarity", "modality",
     "confidence", "evidence_refs", "context_refs", "language",
+    "temporal", "assumptions",
 ]
 # ST-CKG Claim fields (RequestProject/STCKG/Claim.lean @ b09e50f)
 STCKG_FIELDS = [
@@ -41,7 +44,7 @@ STCKG_FIELDS = [
     "provenance", "formalization", "state", "epistemic",
 ]
 # Fields the Lean Claim has no slot for: preserved in sidecar, never dropped.
-USE_FIELDS_WITHOUT_TARGET = ["object", "polarity", "confidence", "language"]
+USE_FIELDS_WITHOUT_TARGET = ["object", "polarity", "confidence", "language", "temporal"]
 
 # Declared modality -> epistemic mapping. Non-asserted modalities are NOT
 # coerced to 'supported': they degrade to 'unknown' with the original value
@@ -116,8 +119,12 @@ def to_stckg_claim(claim, registry: IdRegistry | None = None):
              "scope=';'-joined refs; formalStatus/conflictLevel declared defaults 'unknown'/'absent'")
     _account(acc, "provenance", "USE->STCKG", "DEFAULT_FILL",
              "source/author/timestamp are bridge defaults; claim_id carried in derivation")
-    for f in ("assumptions", "formalization", "state"):
+    for f in ("formalization", "state"):
         _account(acc, f, "USE->STCKG", "DEFAULT_FILL", "no USE counterpart; declared default")
+    # USE assumptions are free string refs, Lean assumptions are List N;
+    # projection carries [] and the originals travel in the sidecar (declared).
+    _account(acc, "assumptions", "USE->STCKG", "TRANSFORMED",
+             "string refs are not N indices; originals preserved in sidecar")
     for f in USE_FIELDS_WITHOUT_TARGET:
         _account(acc, f, "USE->STCKG", "SIDECAR_ONLY", "Lean Claim has no slot; preserved in sidecar")
 
@@ -126,7 +133,7 @@ def to_stckg_claim(claim, registry: IdRegistry | None = None):
         "subject": subject,
         "predicate": claim.predicate,
         "context": context,
-        "assumptions": [],  # USE claims reference evidence, not other claims
+        "assumptions": [],  # USE assumption refs are strings, not N indices; see accounting
         "evidence": {
             "scope": ";".join(claim.evidence_refs or []),
             "formalStatus": "unknown",
@@ -151,13 +158,15 @@ def to_stckg_claim(claim, registry: IdRegistry | None = None):
         "evidence_refs": claim.evidence_refs,
         "context_refs": claim.context_refs,
         "language": claim.language,
+        "temporal": claim.temporal,
+        "assumptions": list(claim.assumptions or []),
     }
     return stckg, sidecar, acc
 
 
 # USE fields that only travel in the sidecar (the Lean structure cannot hold
 # them and there is no declared transform): required for exact reconstruction.
-SIDECAR_ONLY_FIELDS = ["object", "polarity", "modality", "confidence", "evidence_refs", "context_refs", "language"]
+SIDECAR_ONLY_FIELDS = ["object", "polarity", "modality", "confidence", "evidence_refs", "context_refs", "language", "temporal", "assumptions"]
 
 
 def from_stckg_claim(record, registry: IdRegistry | None = None, sidecar: dict | None = None):
@@ -206,6 +215,8 @@ def from_stckg_claim(record, registry: IdRegistry | None = None, sidecar: dict |
         evidence_refs=sidecar["evidence_refs"],
         context_refs=sidecar["context_refs"],
         language=sidecar["language"],
+        temporal=sidecar.get("temporal"),
+        assumptions=list(sidecar.get("assumptions") or []),
     )
     sidecar_out = {
         "assumptions": record.get("assumptions", []),
@@ -239,31 +250,46 @@ def roundtrip(claim, registry: IdRegistry | None = None):
 
 
 def project_to_step(claim, *, allow_lossy=False, registry: IdRegistry | None = None):
-    """Claim -> Step mirror of upstream `Claim.toStep = ⟨c.id, c.assumptions⟩`.
+    """Claim -> Step, blocked by default (upstream toStep_not_injective).
 
-    Upstream proves this projection is non-injective (toStep_not_injective,
-    GATE 7R), so USE blocks it by default and, when explicitly allowed,
-    reports the exact discarded fields instead of a vague 'all fields'.
+    Two declared input contracts, both explicit:
+    * USE Claim (dataclass with claim_id) -- steward bridge path (USE-004):
+      optional IdRegistry for the uuid->N move, exact discarded-field report.
+    * ST-CKG Claim dict (strict ten-field envelope) -- peer CI path (PR #9):
+      returns {"conclusion", "premises"} and reports the eight discarded fields.
+    Neither projection is injective; both require allow_lossy=True.
     """
+    if hasattr(claim, "claim_id"):
+        if not allow_lossy:
+            raise ValueError(
+                "LOSSY_PROJECTION_BLOCKED: Claim\u2192Step is non-injective; explicitly pass allow_lossy=True"
+            )
+        if registry is not None:
+            step_id = registry.to_int(claim.claim_id)
+            id_note = "N via IdRegistry"
+        else:
+            step_id = claim.claim_id
+            id_note = "raw uuid string: type-divergent from Lean N id (declared, not silent)"
+        discarded = sorted(set(USE_FIELDS) - {"claim_id"})
+        step = {"id": step_id, "assumptions": list(getattr(claim, "assumptions", []) or [])}
+        report = {
+            "classification": "LOSSY_PROJECTION",
+            "upstream_theorem": "toStep_not_injective (RequestProject/STCKG/Claim.lean, GATE 7R)",
+            "kept_fields": ["claim_id->id", "assumptions"],
+            "discarded_fields": discarded,
+            "id_note": id_note,
+            "discarded_count": len(discarded),
+        }
+        return step, report
+    fields = _mapping(claim)
+    lost = [key for key in CLAIM_FIELDS if key not in ("id", "assumptions")]
+    report = {"classification": "LOSSY_PROJECTION", "source_type": "Polymath.STCKG.Claim",
+              "target_type": "Polymath.ProofGraph.Step", "preserved_fields": ["id", "assumptions"],
+              "discarded_fields": lost, "non_injective": True,
+              "proof_reference": "STCKG/Claim.lean: toStep_not_injective"}
     if not allow_lossy:
-        raise ValueError("LOSSY_PROJECTION_BLOCKED: Claim→Step is non-injective; explicitly pass allow_lossy=True")
-    if registry is not None:
-        step_id = registry.to_int(claim.claim_id)
-        id_note = "ℕ via IdRegistry"
-    else:
-        step_id = claim.claim_id
-        id_note = "raw uuid string: type-divergent from Lean ℕ id (declared, not silent)"
-    discarded = sorted(set(USE_FIELDS) - {"claim_id"})
-    step = {"id": step_id, "assumptions": []}
-    report = {
-        "classification": "LOSSY_PROJECTION",
-        "upstream_theorem": "toStep_not_injective (RequestProject/STCKG/Claim.lean, GATE 7R)",
-        "kept_fields": ["claim_id->id", "assumptions"],
-        "discarded_fields": discarded,
-        "id_note": id_note,
-        "discarded_count": len(discarded),
-    }
-    return step, report
+        raise ValueError(f"LOSSY_PROJECTION_BLOCKED: {report}")
+    return {"conclusion": fields["id"], "premises": fields["assumptions"]}, report
 
 
 def step_collision(claim_a, claim_b, registry: IdRegistry | None = None):
@@ -276,3 +302,56 @@ def step_collision(claim_a, claim_b, registry: IdRegistry | None = None):
         "mirrors": "toStep_not_injective (RequestProject/STCKG/Claim.lean, GATE 7R)",
         "distinct_claims": asdict(claim_a) != asdict(claim_b),
     }
+
+
+# --- strict ten-field envelope (PR #9 peer-CI path, preserved verbatim) ---
+
+CLAIM_FIELDS = ("id", "subject", "predicate", "context", "assumptions", "evidence",
+                "provenance", "formalization", "state", "epistemic")
+ENVELOPE_FORMAT = "application/vnd.stckg.claim+json"
+ENVELOPE_VERSION = 1
+
+def _mapping(claim: Any) -> dict:
+    value = asdict(claim) if is_dataclass(claim) else dict(claim)
+    missing = [key for key in CLAIM_FIELDS if key not in value]
+    extra = [key for key in value if key not in CLAIM_FIELDS]
+    if missing or extra:
+        raise ValueError(f"STCKG Claim shape mismatch: missing={missing}, extra={extra}")
+    return value
+
+def encode_claim(claim: Any) -> dict:
+    """Encode all ten Lean Claim fields without projection or normalization."""
+    return {"format": ENVELOPE_FORMAT, "version": ENVELOPE_VERSION,
+            "source_type": "Polymath.STCKG.Claim", "field_order": list(CLAIM_FIELDS),
+            "fields": _mapping(claim)}
+
+def decode_claim(envelope: dict) -> dict:
+    """Decode the tagged envelope; reject unknown versions and missing fields."""
+    if envelope.get("format") != ENVELOPE_FORMAT or envelope.get("version") != ENVELOPE_VERSION:
+        raise ValueError("unsupported ST-CKG envelope format/version")
+    if tuple(envelope.get("field_order", ())) != CLAIM_FIELDS:
+        raise ValueError("ST-CKG field-order contract mismatch")
+    fields = envelope.get("fields")
+    if not isinstance(fields, dict):
+        raise ValueError("ST-CKG fields must be an object")
+    missing = [key for key in CLAIM_FIELDS if key not in fields]
+    extra = [key for key in fields if key not in CLAIM_FIELDS]
+    if missing or extra:
+        raise ValueError(f"ST-CKG field mismatch: missing={missing}, extra={extra}")
+    return {key: fields[key] for key in CLAIM_FIELDS}
+
+def round_trip_claim(claim: Any) -> dict:
+    original = _mapping(claim)
+    decoded = decode_claim(encode_claim(original))
+    return {"claim": decoded, "round_trip_equal": decoded == original,
+            "preserved_fields": list(CLAIM_FIELDS), "lost_fields": []}
+
+
+def from_step_to_claim_stub(step, *, allow_lossy=False):
+    """Reverse-direction lossy stub retained from 0.1.4; not a full reconstruction."""
+    if not allow_lossy:
+        raise ValueError("LOSSY_PROJECTION_BLOCKED: Step→Claim is non-injective; pass allow_lossy=True")
+    return {"claim_id": step.get("id"), "assumptions": step.get("assumptions", []),
+            "classification": "LOSSY_RECONSTRUCTION",
+            "missing_fields": ["subject", "predicate", "context", "evidence", "provenance",
+                               "formalization", "state", "epistemic"]}

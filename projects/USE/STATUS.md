@@ -1,70 +1,121 @@
 # USE — current checkpoint
 
 **Project:** Universal Semantic Exchange (USE)  
-**Version:** 0.1.4  
+**Version:** 0.3.1 — p0-integrations union on top of 0.3.0 durable-ledger  
 **Date:** 2026-12-05  
-**State:** three P0 integrations executed from real upstream heads (Nemoy witness, polymath orchestrator + evidence gate, ST-CKG bidirectional bridge) and the adversarial QA suite are committed on branch `use/p0-integrations-2026-12-05`; transport, blob storage, receivers and end-to-end acceptance remain unfinished.
+**State:** union merge of the steward batch (`use/p0-integrations-2026-12-05`: USE-002/003/004/008) with the peer-CI line (PRs #9/#10/#13) resolved locally; 84 tests OK peer-connected, 82 passed / 3 skipped CI-parity; PR + CI re-run pending.
 
-## Objective
-Arbitrary source → evidence-preserving intake → observations → semantic claims/relations/context → conflict-aware reconciliation → receiver-specific delivery. Languages and modalities are variable inputs/outputs, not the architecture's foundation.
+## Preserved mainline work
+- 0.1.3 core package and continuity contract merged through PR #5.
+- 0.1.4 added observation path, modality/temporal/assumptions support and adversarial QA (USE-008).
+- PR #9 connected real repository APIs.
+- PR #10 added Nemoy persisted replay and tamper checks.
+- PR #13 added durable file-backed USE event storage.
 
-## Durable source location
-Executable source under `projects/USE/prototype/` (0.1.4 on the branch above; 0.1.3 on `main`):
-- `use/core.py`: evidence intake, content hashing, evidence-linked claims, conflict register, append-only hash-chained ledger, revision/supersession, replay, JSON/text delivery, CloudEvents adapter. (unchanged core; two documented weaknesses — see adversarial notes)
-- `use/graph.py`: JSON-LD projection with evidence/provenance links.
-- `integrations/witness_ledger.py` (NEW): canonical-compatible mirror of the Nemoy append-only sha256-chain (pinned to `nemoy-svidetel@b95f6c4` mechanics, incl. empty-ledger verdict); fallback only — real upstream module always takes precedence.
-- `integrations/nemoy_svidetel.py` (rewritten): finding record with real gate states, `statement_hash` computed byte-identically to upstream `IndependentChecker` (verified: upstream `canonical_hash` == `use.core.digest`), receipt (`does_not_claim: truth`), backend resolution upstream → mirror → injected `append_fn`, each honestly labeled; `append_snapshot(runtime, ...)`.
-- `integrations/polymath_multiagent.py` (extended): `evidence_gate()` pure verdict; `promote_observation()` = ingest content as Evidence (source_ref `agent:<agent>:<skill>`) → Claim with `confidence=None`; promotion bypass (pre-built claims/refs) denied; core remains the hard stop for unknown evidence refs.
-- `integrations/runtime_protocol.py`: reducer adapter over real `fold_with` (`runtime-protocol@f345ffc` head inspected). Repository-level replay streaming still not connected.
-- `integrations/stckg.py` (rewritten): bidirectional USE↔ST-CKG bridge mirroring `RequestProject/STCKG/Claim.lean` (`stckg-core@b09e50f`): `IdRegistry` (injective uuid↔ℕ; no hash-to-int), per-field accounting (EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY), sidecar-preserving exact round-trip, `from_stckg_claim` refuses silent defaults without sidecar, `project_to_step` blocked by default with exact discarded-field report, executable `step_collision` mirroring GATE 7R's `toStep_not_injective`.
-- `tests/`: 62 tests — 9 original contract tests + 12 Nemoy integration (incl. upstream-connected tamper/independent-checker/byte-compat) + 6 orchestrator/gate + 14 ST-CKG bridge + 21 adversarial.
-- `asyncapi.yaml` / `schemas/use-event.schema.json`: unchanged event contracts.
+## Merged integration and storage releases
+- PR #9 merge: a8a626aad4dfc1b95de9adb8e21851c887cc49ee
+- PR #10 merge: 25232c85e18b3ebcec32590b71224924819bc4cf
+- PR #13: https://github.com/rtynbirf/polymath-multiagent/pull/13
+- PR #13 merge: a39658d43c4d49f206e77fd0caf78c977e6f5817
+- PR #13 pre-merge CI:
+  - USE peer integration tests: run 47517808315 — success.
+  - USE integration tests: run 47517808349 — success.
+- Test log: 31 tests run, OK.
 
-## Reproducible verification
-From repository root:
-```bash
-cd projects/USE/prototype
-python -m unittest discover -s tests -v
+## P0-integrations steward batch (union merge, agent zai-USE-steward)
+Source branch: `use/p0-integrations-2026-12-05` (commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`), inspected against real upstream heads `nemoy-svidetel@b95f6c4`, `runtime-protocol@f345ffc`, `polymath-stckg-core@b09e50f`. Merged with `main` per AGENTS.md policy: both working mechanisms kept, superset wins on overlap, attribution preserved.
+
+- `integrations/witness_ledger.py` (NEW): canonical-compatible mirror of the Nemoy sha256-chain (pinned mechanics incl. empty-ledger verdict); fallback only — the real upstream module always takes precedence (`NEMOY_SVIDETEL_PATH` or sibling-clone discovery).
+- `integrations/nemoy_svidetel.py`: two declared contracts in one module — steward witness path (`resolve_backend` upstream→mirror→injected, `append_snapshot`, `statement_hash` byte-compatible with upstream `IndependentChecker`, verified: upstream `canonical_hash` == `use.core.digest`) and peer direct path (`append_to_nemoy`, DGF-shaped `finding_record_dgf`, kept verbatim from PR #9/#10 line).
+- `integrations/polymath_multiagent.py`: peer API (`run_polymath`, sha256 observation ids, `evidence_resolver`, `synthesis_observation_bundle`, `ingest_observations`) + steward evidence gate (`evidence_gate`, `promote_observation`): promotion only via ingest-then-assert; pre-built claims or NON-EMPTY pre-set evidence refs denied; empty refs are not a bypass. Core `assert_claim` remains the hard stop.
+- `integrations/stckg.py`: peer strict ten-field envelope (verbatim) + steward full-fidelity bridge: injective `IdRegistry` (uuid↔ℕ, no hash-to-int fabrication), per-field accounting, sidecar preservation, `from_stckg_claim` refuses silent defaults; `project_to_step` polymorphic over both input shapes, blocked by default, exact loss reports; executable `step_collision` counterexample. Bridge updated to core 0.2.x Claim (12 fields): `temporal` SIDECAR_ONLY, `assumptions` TRANSFORMED with originals in sidecar and exact reconstruction.
+- `tests/`: adversarial suite extended with 21 tests; revision-order test updated to the 0.2.x one-event supersession contract; two core weaknesses kept visible: (1) `conflicts()` ignores modality divergence over the same triple; (2) core accepts claims with empty `evidence_refs` (delivered with empty `prov:wasDerivedFrom`).
+- Verification (2026-12-05, steward sandbox, sibling peer clones): `python -m unittest discover -s tests` with `USE_NEMOY_PATH`/`USE_RUNTIME_PROTOCOL_PATH`/`USE_POLYMATH_PATH` → **84 tests, OK**; CI-parity without peer env → 82 passed, 3 skipped (skipUnless-gated peer-harness tests). ruff: mechanical findings fixed; 2 pre-existing peer-line findings remain (TRY004 pinned by peer test semantics, F841 in peer test).
+- Merge state: VERIFIED pending PR merge + CI re-run.
+
+## Durable event ledger (USE-012)
+Implemented in projects/USE/prototype/use/core.py:
+- Optional JSONL file-backed Ledger; in-memory mode remains the default.
+- Cross-process append serialization with OS file locks.
+- Append reads and validates the latest chain head while holding the lock; sequence and previous_hash are not taken from stale in-memory state.
+- Flush + fsync before append returns.
+- Strict JSONL parsing; corrupted records or hash chains fail closed.
+- Reopening USE(ledger_path=...) reconstructs evidence, claims, observations, context and supersession state.
+- Persistent runtimes refresh state from other writers.
+- Revision is one append-only claim.superseded event carrying the replacement, avoiding a half-written two-event revision.
+- Inputs are snapshotted at ledger boundaries to prevent later caller mutation from changing stored state.
+- Invalid replacement evidence is checked before any supersession event is appended.
+- Tests cover restart/replay, concurrent threaded appends, tamper rejection, multi-runtime refresh and invalid-revision rollback.
+
+Usage:
+```python
+from use import USE
+runtime = USE(ledger_path="data/use-events.jsonl")
+evidence = runtime.ingest({"text": "source payload"}, "application/json")
+runtime.refresh()  # explicitly reload after other processes have appended
 ```
-- **Local, upstream-connected** (sibling clone `nemoy-svidetel@b95f6c4` importable): 62 tests, 0 failures (2026-12-05T12:00Z, steward sandbox).
-- **CI-parity** (no upstream clone visible): 62 tests OK, 4 skipped — the 4 are the repository-connected Nemoy tests, gated by `skipUnless` on real-module importability; mirror/contract path always runs.
-- ruff: 0 findings on all files touched by this batch.
-- GitHub Actions for 0.1.4 on this branch: not run (no push access from steward sandbox; branch delivered as patch series).
 
-## Existing repository surfaces inspected (real heads, this session)
-- `rtynbirf/nemoy-svidetel@b95f6c4`: `nemoy_witness.append_to_ledger/verify_ledger`, `branch_reconciliation.IndependentChecker.verify_statement`, `canonical_hash`. Cross-verified against USE digest. Upstream working tree left clean.
-- `rtynbirf/runtime-protocol@f345ffc`: `fold.fold_with(reducer, events, init)` confirmed; adapter contract matches.
-- `rtynbirf/polymath-stckg-core@b09e50f`: `Claim.toStep = ⟨id, assumptions⟩`, theorem `toStep_not_injective` (GATE 7R GREEN, docs/BRIDGE_STATUS.md). Bridge reproduces the counterexample executably in Python.
-- `rtynbirf/polymath-multiagent@0191f62` (this repo): real `PolymathOrchestrator`/`Agent`/`Synthesis` used in USE-003 tests via `sys.path` to repo root.
+Boundary: this is a durable local JSONL event store with process-safe append, not a distributed consensus log. Shared-network filesystem semantics, crash recovery from a torn final write, replication, backup/retention and blob payload storage require separate acceptance.
 
-## Verified / not verified
-- [x] 0.1.3 executable source committed to `main` (previous checkpoint, CI run 47513238161 success).
-- [x] 62-test suite green locally with upstream clone present (2026-12-05T12:00Z).
-- [x] 62-test suite green in CI-parity mode without upstream clone (4 upstream-only skips).
-- [x] Real Nemoy append + chain verify + tamper detection + USE replay equivalence, run against the real `nemoy_witness` code (local, repository-connected).
-- [x] USE statement independently verified by upstream `IndependentChecker.verify_statement` (structure, hash, receipt).
-- [x] Real `PolymathOrchestrator` run; observation→claim promotion gated on freshly ingested evidence; bypass and forged-ref paths rejected.
-- [x] ST-CKG bidirectional mapping with field-by-field accounting; exact sidecar round-trip; lossy Step projection blocked by default with exact loss report; GATE 7R counterexample reproduced.
-- [x] Adversarial suite covering negation/modality/ambiguity/contradiction/temporal/omissions/revisions/partial streaming; two core weaknesses documented, not normalized.
-- [ ] Branch `use/p0-integrations-2026-12-05` merged to `main` + GitHub CI run for 0.1.4 (patch series prepared; no push access in sandbox).
-- [ ] Independent re-check by another agent (prerequisite for VERIFIED state).
-- [ ] Real `runtime-protocol` repository replay streaming (adapter only).
-- [ ] External broker and content-addressed blob storage (USE-005/006).
-- [ ] Production multimodal source adapters and ≥2 structurally different receivers (USE-007).
-- [ ] End-to-end source→receiver acceptance run.
-- [ ] Nemoy-side end-to-end inside nemoy-svidetel CI; `verify_statement` recalc with real Branch fixtures.
+## Peer connections
 
-## Known weaknesses found by USE-008 (candidates for core 0.1.5)
-1. `USE.conflicts()` does not compare `modality`: 'asserted' vs 'speculative' over the same triple is not flagged as divergence (test `test_modality_divergence_not_flagged_by_conflicts`).
-2. `USE.assert_claim` accepts claims with empty/`None` `evidence_refs`; they are delivered with empty `prov:wasDerivedFrom` (visible, not fabricated) — policy decision needed on whether evidence-less assertion is a distinct claim kind.
+### Nemoy Svidetel
+Actual APIs used:
+- nemoy_witness.append_to_ledger(record)
+- nemoy_witness.read_ledger()
+- nemoy_witness.verify_ledger()
+- branch_reconciliation.IndependentChecker.verify_statement(statement)
+- branch_reconciliation.canonical_hash (cross-verified byte-identical with use.core.digest)
+
+Adapter: integrations/nemoy_svidetel.py
+- append_to_nemoy() calls Nemoy's writer, verifies its 12-hex prev_hash ledger, then verifies the detached statement with the independent checker.
+- append_snapshot() (steward path) resolves the backend honestly — upstream module, pinned mirror, or injected append_fn — and labels which one received the record; the mirror never reports itself as a repository connection.
+- A USE snapshot remains a snapshot: gates stay UNKNOWN unless USE ledger integrity was actually verified; receipt/registration does not claim truth.
+- Peer-harness test reloads the record from persisted JSONL, independently rechecks its statement, corrupts a predecessor record in the temporary peer checkout, and confirms the following prev_hash link fails verification. Original ledger bytes are restored in finally.
+- Remaining production gap: durable publication into Nemoy's canonical main ledger, with deployment/idempotency controls.
+
+### Polymath Multiagent
+- Actual PolymathOrchestrator execution and Synthesis/AgentReport conversion are connected.
+- Every finding remains a separate OBSERVATION_ONLY record with agent/skill provenance.
+- Evidence refs are attached only through a real evidence_resolver; AgentReport text alone is not evidence.
+- Claim promotion exists but is gated: evidence_gate()/promote_observation() ingest the finding content as Evidence first, then assert a Claim with confidence=None; bypass attempts are denied by the gate and by the core evidence-ref check.
+
+### Runtime Protocol
+- Actual fold.fold_with(reducer, events, init) is used by fold_use_history().
+- CI verifies replay counts, final sequence/hash and input non-mutation.
+
+### ST-CKG
+- Ten Claim fields travel in a strict versioned JSON envelope (missing/extra fields and unknown versions rejected) — peer CI path.
+- Full-fidelity mirrored bridge with IdRegistry, per-field accounting and sidecar preservation — steward path; both directions refuse silent defaults.
+- Claim→Step is blocked by default for both input shapes and reports exact discarded fields when explicitly allowed; the upstream toStep_not_injective counterexample is executable in Python.
+- Boundary: JSON bridge contracts, not native Lean serialization/FFI.
+
+## CI integration harness
+- .github/workflows/use-tests.yml
+- .github/workflows/use-integration-tests.yml
+- Clones actual public peer repositories and executes Nemoy append/chain/independent-checker/replay/tamper tests, runtime fold, real Polymath orchestration and observation ingestion, the adversarial suite, ST-CKG round-trip tests (envelope + full-fidelity bridge) and durable-ledger tests.
+- PR #9 post-merge runs 47517138793 and 47517138782 passed.
+- PR #10 pre-merge runs 47517355800 and 47517355834 passed.
+- PR #13 pre-merge runs 47517808315 and 47517808349 passed (31 tests).
+- Union-merge PR: pending (see TASKS.md completion log for the run IDs after merge).
+
+## Production gaps (not marked complete)
+- Durable cross-repository publication into Nemoy's canonical ledger.
+- Content-addressed storage for large payloads and range/temporal retrieval.
+- Broker-backed transport, delivery retries, ordering and backpressure.
+- Production source adapters across text/audio/video/image/structured streams.
+- At least two real receiver adapters and end-to-end source→receiver acceptance.
+- Native Lean serialization/FFI for ST-CKG.
+- Streaming/partial-chunk adversarial suite and independent performance measurements.
+- Distributed replication, backups, retention and torn-write recovery for the local JSONL store.
+- End-to-end run with external model executors behind the orchestrator contract.
 
 ## Next executable actions
-1. Apply the patch series onto `main`, open PR, run `use-tests` CI.
-2. Independent agent re-run (fresh clones + `NEMOY_SVIDETEL_PATH`) to flip USE-002/003/004/008 to VERIFIED.
-3. USE-005 transport adapters behind the AsyncAPI contract; USE-006 content-addressed blob store.
-4. USE-007: two structurally different receivers rendering from canonical semantic state without mutation.
-5. Core 0.1.5: decide policy on modality-aware conflicts and evidence-less assertions.
-6. USE-010 performance/streaming measurements.
+1. Merge the union PR, confirm CI, and have an independent agent re-run the suite against fresh clones.
+2. Add content-addressed payload storage and range/temporal retrieval.
+3. Add transport adapters with idempotency, ordering, retries and backpressure.
+4. Define production Nemoy publication while preserving Nemoy's writer/verifier.
+5. Add real source and receiver adapters and run source→receiver acceptance across structurally different modalities.
 
 ## Resume instruction
-Read `AGENTS.md`, this file, and `TASKS.md`. Claim one unowned task, inspect current source and repository heads (do not trust this summary where source can be checked), implement and test the next concrete integration. Do not restart the architecture or duplicate existing organs.
+Read AGENTS.md, STATUS.md, TASKS.md and INTEGRATION_STATUS.md. Continue from main at the latest merge. Preserve 0.1.4 adversarial work. Do not restart architecture or replace real peer APIs with mocks.

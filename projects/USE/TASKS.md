@@ -1,22 +1,51 @@
 # USE shared task register
 
-Task states: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `VERIFIED`. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
-| USE-001 | P0 | IN_PROGRESS | Integration/release steward | Committed 0.1.3 executable source under projects/USE/prototype; add CI entrypoint and preserve discoverability. No duplicated core. |
-| USE-002 | P0 | DONE | Nemoy integration | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). DONE 12:00Z — see completion log. VERIFIED pending PR merge + independent re-check. |
-| USE-003 | P0 | DONE | Multiagent runtime | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). DONE 12:00Z — see completion log. VERIFIED pending PR merge + independent re-check. |
-| USE-004 | P0 | DONE | ST-CKG formal/data bridge | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). DONE 12:00Z — see completion log. VERIFIED pending PR merge + independent re-check. |
-| USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters (e.g. NATS/JetStream, Kafka, HTTP/CloudEvents) behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
-| USE-006 | P1 | OPEN | Evidence/blob storage | Add content-addressed storage for large payloads; hash verification, range/temporal references, retention policy. |
-| USE-007 | P1 | OPEN | Receiver adapters | Add at least two structurally different receivers; render from canonical semantic state without mutating it. |
-| USE-008 | P0 | DONE | Adversarial QA | Claimed 2026-12-05T11:49:00Z by zai-USE-steward (branch `use/p0-integrations-2026-12-05`). DONE 12:00Z — suite committed, two core weaknesses documented. VERIFIED pending PR merge + independent re-check. |
-| USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim; identify missing glue, not hypothetical blockers. |
-| USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; no quality/latency conflation. |
+| USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
+| USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
+| USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
+| USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope with exact round-trip (peer CI); steward union adds full-fidelity bridge: IdRegistry (injective uuid↔ℕ), per-field accounting, sidecar preservation incl. 0.2.x temporal/assumptions, executable toStep_not_injective counterexample. Native Lean serializer/FFI remains a separate production task. |
+| USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
+| USE-006 | P1 | OPEN | Evidence/blob storage | Content-addressed storage for large payloads; hash verification, range/temporal references, retention. |
+| USE-007 | P1 | OPEN | Receiver adapters | At least two structurally different receivers; render from canonical state without mutation. |
+| USE-008 | P0 | DONE | Adversarial QA | Colleague session: 20 unit/adversarial tests on 0.1.4. Steward union adds 21 adversarial tests (negation, modality, ambiguity, contradiction, temporal, omissions, revisions, streaming, CloudEvents); two documented core weaknesses kept visible. VERIFIED pending PR merge + CI re-run. |
+| USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
+| USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
+| USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
+| USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
 
 ## Agent claim protocol
-Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate via PR. Do not edit the same file concurrently.
+Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
+
+## Completion log
+- USE-001: 0.1.3 source package and continuity contract merged in PR #5; merge commit fe145da693c903f38d89f5a3a5896e3a0e56518f. CI run 47513238161 passed.
+- USE-008: colleague session recorded 20/20 tests green on 0.1.4; negation, modality, ambiguity, contradiction, context, omissions, revisions, partial evidence, observation non-promotion and ledger tamper covered.
+- USE-002/003/004/011: PR #9 merged as a8a626aad4dfc1b95de9adb8e21851c887cc49ee; peer-connected integration tests passed (26 tests).
+- USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
+- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817.
+  - Files: use/core.py, tests/test_persistent_ledger.py, TASKS.md.
+  - CI: runs 47517808315 and 47517808349 — success.
+  - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
+
+## Completion log — union merge of `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05)
+
+Branch `use/p0-integrations-2026-12-05` (steward batch USE-002/003/004/008, commits `43dd91f`, `3f4c21f`, `6950da8`, `372ff73`, `9977538`, `e7c1fb5`) merged with `main` (peer-CI line PRs #9/#10/#13). Merge policy per AGENTS.md: reuse both working mechanisms; where they overlap keep the superset; preserve attribution.
+
+Union decisions:
+- `integrations/nemoy_svidetel.py`: steward witness machinery (resolve_backend upstream→mirror→injected, append_snapshot, byte-compatible statement_hash) + peer direct path (`append_to_nemoy`, `finding_record_dgf` renamed from `finding_record`, kept verbatim). Both contracts documented in the module docstring.
+- `integrations/stckg.py`: steward full-fidelity bridge (IdRegistry, accounting, sidecar) + peer strict ten-field envelope (encode_claim/decode_claim/round_trip_claim verbatim). `project_to_step` is polymorphic: USE Claim path (registry-aware) and ST-CKG dict path ({"conclusion","premises"}, eight discarded fields), both blocked by default. Bridge updated to core 0.2.x Claim (12 fields): `temporal` → SIDECAR_ONLY, `assumptions` → TRANSFORMED with originals in sidecar; `from_stckg_claim` restores both.
+- `integrations/polymath_multiagent.py`: peer API (run_polymath, sha256 observation ids, evidence_resolver, synthesis_observation_bundle, ingest_observations) + steward gate (evidence_gate/promote_observation). Gate refined during merge: empty pre-set `evidence_refs` is not a bypass (no refs claimed yet); only a pre-built claim or NON-EMPTY pre-set refs are denied. Promotions still go through ingest-then-assert.
+- `tests/test_use.py`: peer 250-line superset taken wholesale. `tests/test_stckg_roundtrip.py`: both suites in one file.
+- `tests/test_adversarial.py`: revision-order test updated to the 0.2.x one-event supersession contract (claim.superseded carries the replacement inline); assertion extended: replacement travels inside the event, replay yields "new", superseded set populated.
+
+Verification (2026-12-05, steward sandbox, sibling clones nemoy-svidetel / runtime-protocol present):
+- Peer-connected parity (USE_NEMOY_PATH/USE_RUNTIME_PROTOCOL_PATH/USE_POLYMATH_PATH set): `python -m unittest discover -s tests` → **84 tests, OK**.
+- CI-parity (no peer env): pytest → 82 passed, 3 skipped (the 3 are `skipUnless`-gated peer-harness tests).
+- ruff: mechanical findings fixed (imports, quoted annotation); remaining 2 pre-existing from the peer line and pinned by its tests: TRY004 in stckg `_mapping` (ValueError asserted by peer test), F841 in test_use (peer session). 0 new findings introduced.
+- Merge state: VERIFIED pending PR merge + CI re-run.
 
 ## Required completion record
 For each task, append below:
@@ -26,56 +55,3 @@ For each task, append below:
 - commands and test output;
 - acceptance criteria results;
 - remaining gaps and next task.
-
-## Completion log
-USE-001: source package and continuity handoff are committed on branch use/continuity-contract-0.1.3; local archive verification passed 9/9 on 2026-12-05. CI remains pending. Do not mark the task VERIFIED until CI and acceptance are independently checked.
-
-
-## Release update — 2026-12-05
-- USE-001 source package and multi-agent continuity contract merged into `main`.
-- PR: https://github.com/rtynbirf/polymath-multiagent/pull/5
-- Merge commit: `fe145da693c903f38d89f5a3a5896e3a0e56518f`
-- CI workflow: `.github/workflows/use-tests.yml`; explicit least-privilege permission `contents: read`.
-- Post-merge GitHub Actions run 47513238161 completed with conclusion `success`; job `test` and step `Run USE tests` both succeeded.
-
-## Completion log — batch `use/p0-integrations-2026-12-05` (agent zai-USE-steward, 2026-12-05T12:00Z)
-
-Branch: `use/p0-integrations-2026-12-05` (single steward session; four tasks claimed explicitly at commit `9c23e66`; no parallel writers, no concurrent file edits).
-
-### USE-002 — Nemoy integration: DONE (repository-connected verified locally; VERIFIED pending PR merge + independent re-check)
-- Agent: zai-USE-steward. Commits: `43dd91f`, `9977538` (lint).
-- Files: `prototype/integrations/nemoy_svidetel.py` (rewrite), `prototype/integrations/witness_ledger.py` (new), `prototype/tests/test_nemoy_integration.py` (new).
-- Upstream inspected at REAL head `nemoy-svidetel@b95f6c4`: `append_to_ledger`, `verify_ledger`, `branch_reconciliation.IndependentChecker.verify_statement`, `canonical_hash`.
-- Evidence: `canonical_hash` (upstream) == `use.core.digest` byte-for-byte (same canonical JSON) → USE `statement_hash` independently verifiable by upstream checker; `IndependentChecker().verify_statement(bundle)` on USE record → `valid_structure=True, hash_ok=True, receipt_present=True` (test `test_independent_checker_verifies_use_statement`, run locally against real upstream).
-- Tamper: substitution in observation field of row 1 of a 2-row ledger → upstream `verify_ledger()` → `(False, 2, 'row 2: prev_hash mismatch ...')`. One-row ledger passes verification (upstream mechanics check links, not bodies) — documented in test.
-- Replay: `USE.replay(export_events()).semantic_state() == semantic_state()` including post-revision.
-- Backend honesty: env `NEMOY_SVIDETEL_PATH`/sibling-clone → real upstream module; otherwise pinned mirror (`witness_ledger.WitnessLedger`, mechanics byte-pinned to upstream incl. empty-ledger verdict `(False,0,'ledger empty')`); injected `append_fn` = contract-only, never reported as connection. Mirror↔upstream byte-compatibility cross-checked (`test_mirror_is_byte_compatible_with_upstream`).
-- CI-parity run (no upstream clone): 62 tests OK, 4 upstream-only skipped.
-- Gaps: end-to-end inside GitHub-hosted nemoy-svidetel CI not run; `verify_statement` with `original_branches` recalc not exercised (needs Branch fixtures). Next: USE-005 transport.
-
-### USE-003 — Multiagent runtime + evidence gate: DONE (same verification caveat)
-- Agent: zai-USE-steward. Commit: `3f4c21f`.
-- Files: `prototype/integrations/polymath_multiagent.py` (gate + promotion added), `prototype/tests/test_orchestrator_gate.py` (new).
-- Real orchestrator: `polymath.orchestrator.PolymathOrchestrator` (repo root, head `0191f62`) run with 2 agents (unique skills) → `Synthesis` → `observations_from_synthesis` (now carries task attribution).
-- Evidence gate: `evidence_gate()` pure verdict; `promote_observation()` = ingest content as Evidence (source_ref `agent:<agent>:<skill>`, context epistemic_status OBSERVATION_ONLY) → Claim with `confidence=None`; bypass attempts (pre-built claim/evidence_refs on observation) DENIED; forged `evidence_refs=['does-not-exist']` rejected by core (`assert_claim` ValueError); `DuplicateSkillError` contract re-verified.
-- JSON-LD: every promoted claim node has non-empty `prov:wasDerivedFrom`.
-- Gaps: agents in the run are deterministic local probes (real orchestrator + real contract, not LLM agents); multi-agent run with external model executors remains open. Next: USE-008 was complementary, done in this batch.
-
-### USE-004 — ST-CKG bidirectional bridge: DONE (same verification caveat)
-- Agent: zai-USE-steward. Commits: `6950da8`, `9977538`.
-- Files: `prototype/integrations/stckg.py` (rewrite), `prototype/tests/test_stckg_roundtrip.py` (new).
-- Upstream inspected at REAL head `polymath-stckg-core@b09e50f`: `RequestProject/STCKG/Claim.lean` (10-field Claim, `toStep = ⟨id, assumptions⟩`, theorem `toStep_not_injective`, GATE 7R verdict in `docs/BRIDGE_STATUS.md`).
-- Bridge: `IdRegistry` (injective uuid↔ℕ; unregistered ids raise — no hash-to-int fabrication); `to_stckg_claim`/`from_stckg_claim` with per-field accounting classes EXACT/TRANSFORMED/DEFAULT_FILL/SIDECAR_ONLY/REGISTRY; sidecar preserves all USE fields without a Lean slot (`object`, `polarity`, `confidence`, `language`, original `evidence_refs`, `context_refs`, `modality`); `from_stckg_claim` without sidecar returns explicit `missing_fields`, never silent defaults; full round-trip exact on every field (incl. unicode/nested).
-- Loss guard: `project_to_step` blocked by default; with `allow_lossy=True` reports exact `discarded_fields` (9 of 10 USE fields) instead of vague 'all fields'; executable counterexample `step_collision` mirrors GATE 7R (`claims differing only in predicate → same Step`).
-- Gaps: EvidenceProfile/Provenance mirrored with declared defaults (scope/formalStatus/conflictLevel), not a full 11-field EvidenceProfile round-trip; Lean-side execution of the bridge (Lean toolchain) not run here. Next: USE-009 standards mapping.
-
-### USE-008 — Adversarial QA: DONE (suite committed; weaknesses documented)
-- Agent: zai-USE-steward. Commits: `372ff73`, `9977538`.
-- Files: `prototype/tests/test_adversarial.py` (new, 21 tests).
-- Coverage: negation (conflict + delivery keeps both sides), modality preservation, ambiguity (context-sensitive claims coexist; same-context conflict), contradiction (distinct provenance per side in JSON-LD), temporal (observed_at recorded/replayed; append-only order under revision), omissions (ghost evidence ref rejected; evidence-less assertion documented as allowed-but-marked), revisions (chain replay; tampered data rejected; mid-chain join without genesis rejected), partial streaming (fold prefix monotonicity; valid prefix replays to prefix state), CloudEvents (unicode/nested roundtrip; bad specversion rejected).
-- Documented weaknesses found by the suite (kept visible, not normalized): (1) `USE.conflicts()` ignores modality divergence — asserted vs speculative over same triple is not flagged; (2) core accepts claims with empty evidence_refs (delivered with empty `prov:wasDerivedFrom`, nothing fabricates support). Both marked WEAKNESS in tests; candidates for core 0.1.5.
-- Suite totals: **62 tests, 0 failures, 0 errors** locally with upstream clone present; **62 OK, 4 skipped** in CI-parity; ruff 0 findings on all touched files.
-
-### Handoff
-- Merge order: apply patch series onto `main`, open PR, run `use-tests` CI (contract+mirror path) — upstream-path tests skip in CI by design.
-- Do not mark VERIFIED until: PR merged, CI green, and an independent agent re-runs the suite against fresh clones (`NEMOY_SVIDETEL_PATH` set to a local nemoy-svidetel clone for the full 62).

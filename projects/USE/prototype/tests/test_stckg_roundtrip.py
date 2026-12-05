@@ -7,10 +7,14 @@ import unittest
 from dataclasses import asdict
 
 from integrations.stckg import (
+    CLAIM_FIELDS,
     USE_FIELDS,
     IdRegistry,
+    decode_claim,
+    encode_claim,
     from_stckg_claim,
     project_to_step,
+    round_trip_claim,
     roundtrip,
     step_collision,
     to_stckg_claim,
@@ -30,6 +34,8 @@ def rich_claim() -> Claim:
         evidence_refs=["ev-1", "ev-2"],
         context_refs=["ctx-a", "ctx-b"],
         language="ru",
+        temporal="2026-12-05T12:00:00Z",
+        assumptions=["a1", "a2"],
     )
 
 
@@ -63,10 +69,12 @@ class ToStckgAccounting(unittest.TestCase):
     def test_no_target_fields_land_in_sidecar(self):
         reg = IdRegistry(); reg.register(rich_claim().claim_id)
         stckg, sidecar, _ = to_stckg_claim(rich_claim(), reg)
-        for f in ("object", "polarity", "confidence", "language", "modality", "context_refs", "evidence_refs"):
+        for f in ("object", "polarity", "confidence", "language", "modality", "context_refs", "evidence_refs", "temporal", "assumptions"):
             self.assertIn(f, sidecar)
         self.assertEqual(sidecar["object"]["value"], 41.5)
         self.assertEqual(sidecar["polarity"], False)
+        self.assertEqual(sidecar["assumptions"], ["a1", "a2"])
+        self.assertEqual(sidecar["temporal"], "2026-12-05T12:00:00Z")
         self.assertEqual(stckg["epistemic"], "unknown")  # 'speculative' not coerced to 'supported'
         self.assertEqual(stckg["context"], "ctx-a || ctx-b")
 
@@ -86,10 +94,10 @@ class FromStckgReconstruction(unittest.TestCase):
         self.assertIsNone(claim)
         self.assertTrue(partial["partial"])
         # subject/predicate are recoverable from the record itself;
-        # everything else refuses silent defaults:
+        # everything else refuses silent defaults (incl. 0.2.x temporal/assumptions):
         self.assertEqual(
             sorted(partial["missing_fields"]),
-            sorted(["object", "polarity", "modality", "confidence", "evidence_refs", "context_refs", "language"]),
+            sorted(["object", "polarity", "modality", "confidence", "evidence_refs", "context_refs", "language", "temporal", "assumptions"]),
         )
 
     def test_unknown_numeric_id_rejected(self):
@@ -127,7 +135,7 @@ class StepProjection(unittest.TestCase):
         self.assertEqual(report["classification"], "LOSSY_PROJECTION")
         self.assertEqual(report["discarded_fields"], sorted(set(USE_FIELDS) - {"claim_id"}))
         self.assertEqual(report["discarded_count"], len(USE_FIELDS) - 1)
-        self.assertEqual(step["assumptions"], [])
+        self.assertEqual(step["assumptions"], ["a1", "a2"])  # assumptions kept in Step (Lean List ℕ; string refs declared)
         self.assertEqual(step["id"], "11111111-2222-3333-4444-555555555555")
         self.assertIn("type-divergent", report["id_note"])
 
@@ -158,6 +166,57 @@ class StepProjection(unittest.TestCase):
         self.assertEqual(full["classification"], "FIELD_PRESERVING_SERIALIZATION")
         self.assertEqual(sorted(full["claim"]), sorted(USE_FIELDS))
 
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+# --- peer-CI envelope suite (PR #9 line, preserved verbatim) ---
+
+class TestSTCKGClaimRoundTrip(unittest.TestCase):
+    def setUp(self):
+        self.claim = {
+            "id": 19,
+            "subject": {"tag": "leanDeclaration", "value": "P.theorem"},
+            "predicate": "asserts",
+            "context": "audit/context-7",
+            "assumptions": [2, 5],
+            "evidence": {
+                "logicalSupport": "strong", "empiricalSupport": "moderate",
+                "sourceReliability": "strong", "independence": "weak",
+                "formalStatus": "verified", "conflictLevel": "none",
+                "scope": "bounded", "fitForDerivation": True,
+                "fitForTeaching": False, "fitForPrediction": False,
+                "fitForEngineering": True,
+            },
+            "provenance": {"source": "repo/path", "revision": "commit-sha"},
+            "formalization": "P.theorem", "state": "active", "epistemic": "supported",
+        }
+
+    def test_exact_ten_field_round_trip(self):
+        result = round_trip_claim(self.claim)
+        self.assertTrue(result["round_trip_equal"])
+        self.assertEqual(result["claim"], self.claim)
+        self.assertEqual(tuple(result["preserved_fields"]), CLAIM_FIELDS)
+        self.assertEqual(result["lost_fields"], [])
+        self.assertEqual(decode_claim(encode_claim(self.claim)), self.claim)
+
+    def test_rejects_missing_or_extra_fields(self):
+        missing = dict(self.claim)
+        missing.pop("provenance")
+        with self.assertRaises(ValueError):
+            encode_claim(missing)
+        extra = dict(self.claim, invented_field="not in source type")
+        with self.assertRaises(ValueError):
+            encode_claim(extra)
+
+    def test_step_projection_requires_loss_consent(self):
+        with self.assertRaises(ValueError):
+            project_to_step(self.claim)
+        step, report = project_to_step(self.claim, allow_lossy=True)
+        self.assertEqual(step, {"conclusion": 19, "premises": [2, 5]})
+        self.assertEqual(len(report["discarded_fields"]), 8)
+        self.assertTrue(report["non_injective"])
 
 if __name__ == "__main__":
     unittest.main()

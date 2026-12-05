@@ -108,8 +108,9 @@ class WitnessLedger:
 def find_upstream(explicit: str | None = None) -> Path | None:
     """Locate a local clone of rtynbirf/nemoy-svidetel containing nemoy_witness.py.
 
-    Order: explicit argument -> env NEMOY_SVIDETEL_PATH -> candidate sibling
-    clones next to this repository (walks up from projects/USE/prototype).
+    Order: explicit argument -> env NEMOY_SVIDETEL_PATH -> env USE_NEMOY_PATH
+    (peer CI harness variable) -> candidate sibling clones next to this
+    repository (walks up from projects/USE/prototype).
     """
     candidates: list[Path] = []
     if explicit:
@@ -117,6 +118,9 @@ def find_upstream(explicit: str | None = None) -> Path | None:
     env = os.environ.get("NEMOY_SVIDETEL_PATH")
     if env:
         candidates.append(Path(env))
+    peer_ci_env = os.environ.get("USE_NEMOY_PATH")
+    if peer_ci_env:
+        candidates.append(Path(peer_ci_env))
     here = Path(__file__).resolve()
     for parent in list(here.parents)[:6]:
         candidates.append(parent / "nemoy-svidetel")

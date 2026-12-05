@@ -120,8 +120,15 @@ class TemporalAlignment(unittest.TestCase):
         c1 = next(iter(u.claims.values()))
         u.revise_claim(c1.claim_id, Claim.make("x", "p", "new", evidence_refs=[e.evidence_id]), "correction")
         kinds = [ev["kind"] for ev in u.export_events()]
-        self.assertEqual(kinds, ["evidence.ingested", "claim.asserted", "claim.superseded", "claim.asserted"])
-        self.assertEqual(u.export_events()[2]["data"]["claim_id"], c1.claim_id)
+        # Core 0.2.x: revision is ONE append-only claim.superseded event carrying
+        # the replacement inline (no half-written two-event revision window).
+        self.assertEqual(kinds, ["evidence.ingested", "claim.asserted", "claim.superseded"])
+        sup = u.export_events()[2]["data"]
+        self.assertEqual(sup["claim_id"], c1.claim_id)
+        self.assertEqual(sup["replacement"]["object"], "new")
+        v = USE.replay(u.export_events())
+        self.assertEqual(v.semantic_state()["claims"][0]["object"], "new")
+        self.assertIn(c1.claim_id, v.superseded)
 
 
 class Omissions(unittest.TestCase):
