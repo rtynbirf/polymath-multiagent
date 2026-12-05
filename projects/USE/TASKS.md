@@ -4,7 +4,7 @@ Task states: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `VERIFIED`. Update this f
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
-| USE-001 | P0 | IN_PROGRESS | Integration/release steward | Make handoff discoverable; establish durable versioned project home and CI entrypoint. No duplicated core. |
+| USE-001 | P0 | IN_PROGRESS | Integration/release steward | Committed 0.1.3 executable source under projects/USE/prototype; add CI entrypoint and preserve discoverability. No duplicated core. |
 | USE-002 | P0 | OPEN | Nemoy integration | Connect USE record to actual `nemoy_witness.append_to_ledger`; run independent verifier against produced ledger; test tampering and replay. |
 | USE-003 | P0 | OPEN | Multiagent runtime | Run real polymath orchestrator; convert AgentReport findings into observations with source/evidence references; prohibit claim promotion without evidence. |
 | USE-004 | P0 | OPEN | ST-CKG formal/data bridge | Implement bidirectional mapping; round-trip every field; classify any non-injective mapping and prove lossy path blocked by default. |
@@ -28,4 +28,4 @@ For each task, append below:
 - remaining gaps and next task.
 
 ## Completion log
-No tasks are marked verified in this checkpoint. Prior local 9/9 test result is provisional until rerun from durable project source.
+USE-001: source package and continuity handoff are committed on branch use/continuity-contract-0.1.3; local archive verification passed 9/9 on 2026-12-05. CI remains pending. Do not mark the task VERIFIED until CI and acceptance are independently checked.
