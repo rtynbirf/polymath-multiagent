@@ -1,5 +1,6 @@
 from .blobstore import ContentAddressedStore, content_hash
 from .core import USE, Claim, Evidence, Ledger, from_cloudevent, to_cloudevent
+from .discipline import DisciplineGateway, DisciplineGatewayError, DisciplineLink
 from .graph import to_jsonld
 from .host import (
     HostApplication,
@@ -41,6 +42,9 @@ __all__ = [
     "CloudEventsReceiver",
     "ContentAddressedStore",
     "Evidence",
+    "DisciplineGateway",
+    "DisciplineGatewayError",
+    "DisciplineLink",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
     "HostApplication",
