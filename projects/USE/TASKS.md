@@ -8,15 +8,15 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as observations; evidence refs only via resolver; no automatic claim promotion. |
 | USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope; exact round-trip; explicit Claim→Step eight-field loss accounting; native Lean serializer/FFI remains a separate production task. |
-| USE-005 | P1 | DONE | Transport/runtime | Compare and connect transport adapters behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
-| USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline. |
-| USE-007 | P1 | DONE | Receiver adapters | At least two structurally different receivers; render from canonical state without mutation. |
+| USE-005 | P1 | DONE | Transport/runtime — colleague PR #14 | InMemoryBus, HttpWebhookTransport, CloudEvents, idempotency, DLQ and E2E fanout. |
+| USE-006 | P1 | DONE | Evidence/blob storage — colleague PR #14 | Shared ContentAddressedStore with SHA-256, verify-on-read, atomic write, fanout, dedup and E2E pipeline; PR #17 adds streaming/range/evidence integration. |
+| USE-007 | P1 | DONE | Receiver adapters — colleague PR #14 | JSON, Markdown and CloudEvents receivers; canonical state fanout without mutation. |
 | USE-008 | P0 | DONE | Adversarial QA — colleague session | 20 unit/contract + adversarial tests on 0.1.4; preserve and extend with streaming cases. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
 | USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
-| USE-013 | P1 | IN_PROGRESS | Streaming CAS + USE evidence integration — GPT-6 session, branch use/cas-streaming-0.4.1 | Extend colleague's ContentAddressedStore with streaming put/range verification and compact evidence references; no duplicate CAS. |
+| USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -26,13 +26,10 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-008: colleague session recorded 20/20 tests green on 0.1.4; negation, modality, ambiguity, contradiction, context, omissions, revisions, partial evidence, observation non-promotion and ledger tamper covered.
 - USE-002/003/004/011: PR #9 merged as a8a626aad4dfc1b95de9adb8e21851c887cc49ee; peer-connected integration tests passed (26 tests).
 - USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
-- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817.
-  - Files: use/core.py, tests/test_persistent_ledger.py, TASKS.md.
-  - CI: runs 47517808315 and 47517808349 — success.
-  - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
-
-USE-005/006/007: agent=grok 2026-12-05; branch use/transport-cas-receivers-0.3.0; transport+CAS+receivers; tests green.
-
-- USE-006: GPT-6 session, branch use/blob-store-0.4.1. BlobStore, streaming put_stream, integrity-checked get/read_range, and USE.ingest_blob committed; awaiting CI.
-
-- USE-013: GPT-6 session, branch use/cas-streaming-0.4.1. Extending existing CAS with put_stream/get_range/describe and USE.ingest_blob; duplicate BlobStore removed. Awaiting CI.
+- USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817; 31 tests passed, including restart/replay, concurrent append, tamper rejection and invalid-revision rollback.
+- USE-005/006/007: colleague PR #14 merged as cd3e8019b667d6d20590cf3fb006d71dc9dbec11; transport, CAS, receivers and E2E fanout.
+- USE-006 initial parallel experiment: PR #16 merged as dbd8d560a5423add75bd28caadcd0cbf01a65b7a introduced a duplicate BlobStore and temporarily replaced package exports. This was superseded by PR #17; duplicate files removed and colleague's exports restored. Retained here as a revision trace, not as current architecture.
+- USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb.
+  - Existing ContentAddressedStore extended; no second CAS remains.
+  - Runs 47518797198 and 47518797186 passed.
+  - Result: 50 tests, OK, including streaming writes, verified ranges, tamper detection, path traversal rejection and USE evidence integration.
