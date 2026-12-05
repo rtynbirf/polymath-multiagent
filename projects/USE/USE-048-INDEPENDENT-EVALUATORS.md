@@ -85,3 +85,13 @@ COMET and MetricX are translation-quality estimators. Their outputs are
 evaluator observations with different scales and directions, not proof that
 meaning is preserved. The coordinator stores each record separately and leaves
 the human/discipline decision distinct.
+
+
+## Verification
+The adapter contract suite covers reference-based COMET, reference-free COMET-Kiwi,
+XCOMET metadata conversion, MetricX-23/24 input schemas, lower-is-better score
+direction, required references and declared legacy encodings. It runs without
+installing COMET or downloading MetricX checkpoints. On source-code commit
+`c93dc4b1133ff5af15b578f4a7e772f373ae9692`, the complete USE suite passed
+278 tests in both standard and peer-integration workflows. This verifies the
+adapter contracts, not actual inference with heavyweight model checkpoints.
