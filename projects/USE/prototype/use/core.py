@@ -55,9 +55,10 @@ class Evidence:
         payload: Any,
         media_type: str = "application/json",
         source_ref: str | None = None,
+        content_hash: str | None = None,
     ) -> "Evidence":
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        return cls(str(uuid.uuid4()), media_type, payload, source_ref, now, digest(payload))
+        return cls(str(uuid.uuid4()), media_type, payload, source_ref, now, content_hash or digest(payload))
 
 
 class Ledger:
@@ -247,10 +248,11 @@ class USE:
         media_type: str = "application/json",
         source_ref: str | None = None,
         context: Any = None,
+        content_hash: str | None = None,
     ) -> Evidence:
         if self.ledger.path is not None:
             self.refresh()
-        evidence = Evidence.make(payload, media_type, source_ref)
+        evidence = Evidence.make(payload, media_type, source_ref, content_hash)
         evidence_event = self.ledger.append("evidence.ingested", asdict(evidence))
         self.evidence[evidence.evidence_id] = Evidence(**evidence_event["data"])
         if context is not None:
@@ -260,6 +262,25 @@ class USE:
             )
             self.context[evidence.evidence_id] = context_event["data"]["context"]
         return evidence
+
+    def ingest_blob(self, blob_ref: Any, source_ref: str | None = None,
+                    context: Any = None) -> Evidence:
+        """Register a content-addressed blob without copying its bytes into the ledger."""
+        ref = blob_ref.to_dict() if hasattr(blob_ref, "to_dict") else dict(blob_ref)
+        sha = ref.get("sha256")
+        uri = ref.get("uri")
+        size = ref.get("size")
+        media_type = ref.get("media_type")
+        if not isinstance(sha, str) or len(sha) != 64 or any(ch not in "0123456789abcdef" for ch in sha):
+            raise ValueError("invalid blob sha256")
+        if uri != f"urn:sha256:{sha}":
+            raise ValueError("blob URI does not match sha256")
+        if not isinstance(size, int) or size < 0:
+            raise ValueError("invalid blob size")
+        if not isinstance(media_type, str) or not media_type:
+            raise ValueError("invalid blob media_type")
+        payload_ref = {"uri": uri, "sha256": sha, "size": size, "media_type": media_type}
+        return self.ingest(payload_ref, media_type, source_ref, context, content_hash=sha)
 
     def _validate_claim(self, claim: Claim) -> None:
         missing = [ref for ref in (claim.evidence_refs or []) if ref not in self.evidence]
