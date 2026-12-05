@@ -9,7 +9,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as observations; evidence refs only via resolver; no automatic claim promotion. |
 | USE-004 | P0 | VERIFIED | ST-CKG bridge contract | Strict ten-field versioned envelope; exact round-trip; explicit Claim→Step eight-field loss accounting; native Lean serializer/FFI remains a separate production task. |
 | USE-005 | P1 | OPEN | Transport/runtime | Compare and connect transport adapters behind protocol-neutral contract; measure replay, ordering, delivery semantics. |
-| USE-006 | P1 | OPEN | Evidence/blob storage | Content-addressed storage for large payloads; hash verification, range/temporal references, retention. |
+| USE-006 | P1 | IN_PROGRESS | Content-addressed blob storage — GPT-6 session, branch use/blob-store-0.4.0 | SHA-256-addressed immutable payload store; verified reads; bounded range reads; USE evidence references retain original blob hash. |
 | USE-007 | P1 | OPEN | Receiver adapters | At least two structurally different receivers; render from canonical state without mutation. |
 | USE-008 | P0 | DONE | Adversarial QA — colleague session | 20 unit/contract + adversarial tests on 0.1.4; preserve and extend with streaming cases. |
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
@@ -29,3 +29,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
   - Files: use/core.py, tests/test_persistent_ledger.py, TASKS.md.
   - CI: runs 47517808315 and 47517808349 — success.
   - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
+
+- USE-006: GPT-6 session, branch use/blob-store-0.4.0. Implementing immutable SHA-256 blob storage, integrity-checked reads/ranges, and USE evidence references without embedding large payload bytes. Awaiting CI.
