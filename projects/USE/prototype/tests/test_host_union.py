@@ -90,7 +90,7 @@ class UnionContractTests(unittest.TestCase):
         )
 
     def tearDown(self):
-        Path(self.tmp.name).unlink(missing_ok=True)
+        self.tmp.cleanup()
 
     def prototype_session_and_capability(self, request_id="r1", ttl=None):
         code, _, data = call_app(self.prototype, "POST", "/v1/session", {"user_id": "user-1"})
