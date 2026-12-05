@@ -21,7 +21,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
-| USE-018 | P0 | IN_PROGRESS | Voice-atlas Faster-Whisper ASR — GPT-6 session, branch use/whisper-processor-0.8.0 | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance. |
+| USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
 | USE-017 | P0 | IN_PROGRESS | Pluggable transformation pipeline — GPT-6 session, branch use/processor-pipeline-0.7.0 | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records. |
 
 ## Agent claim protocol
@@ -47,3 +47,6 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 
 - USE-018: GPT-6 session, branch use/whisper-processor-0.8.0. Upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE wrapper and pinned peer CI added; awaiting CI.
 - USE-019: OPEN — Singulyar browser translation core integration; browser-only Translator/LanguageDetector API must remain explicit about availability and user activation.
+
+- USE-018: upstream voice-atlas PR #27 merged at ce6959de8b9c0e92d0d0489f303699959bf57ae3; USE PR #23 merged as da536e2ebccc6a38818bca2e576ca8dde9157ed6; runs 47520836679 and 47520836669 passed; 75 tests, OK.
+- USE-019: OPEN — integrate Singulyar SINGULYAR-LINK browser translation core as a browser-side processor; keep browser API constraints explicit.
