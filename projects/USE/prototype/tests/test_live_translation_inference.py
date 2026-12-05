@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -20,6 +21,9 @@ LIVE = os.environ.get("USE_LIVE_MT_INFERENCE") == "1"
 DISCIPLINE = os.environ.get("USE_DISCIPLINE_PATH")
 NEMOY = os.environ.get("USE_NEMOY_PATH")
 CATALOGUE = os.environ.get("USE_RUVSON_CATALOGUE_PATH")
+for peer_path in (DISCIPLINE, NEMOY):
+    if peer_path and str(Path(peer_path).resolve()) not in sys.path:
+        sys.path.insert(0, str(Path(peer_path).resolve()))
 MODEL_ID = "Unbabel/wmt20-comet-qe-da"
 ARGOS_FROM = "ru"
 ARGOS_TO = "en"
