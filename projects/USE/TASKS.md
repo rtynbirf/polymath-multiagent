@@ -1,9 +1,10 @@
 # USE shared task register
 
-Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** every task serves the one written-TEXT semantic-core device defined in [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); read it before claiming work.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
+| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable TEXT SEMANTIC CORE DEVICE | Connect existing world-class written-text mechanisms, standards, processors and evaluators into one working source→meaning-preservation→receiver path. This goal governs every agent/task. Canonical contract: `SEMANTIC_CORE_MISSION.md`; coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
@@ -21,7 +22,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
-| USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
+| USE-018 | P0 | VERIFIED | Adjacent/legacy ASR integration (outside semantic-core scope) | Existing Faster-Whisper adapter remains verified as a separate adjacent capability; audio, voice and phonemes are not the foundation or scope of the P0 written-TEXT semantic-core device. Do not expand this stream as a substitute for text-core work. |
 | USE-019 | P0 | VERIFIED | Singulyar browser translation core + result adapter | Existing upstream browser bridge emits use.translation.result/1; pinned peer tests + Python adapter + Node→Python/TransformationPipeline path passed in merged PR #27 CI. |
 | USE-020 | P0 | VERIFIED | Browser-to-runtime ingress + host capability prototype | Scoped one-use capability, SQLite WAL/FULL receipts, replay/crash recovery, Singulyar callback and JSON/Markdown/CloudEvents E2E passed in PR #27 CI; host/session WSGI prototype + 9 focused tests are present and included in main integration suite. Production identity-provider binding remains deferred. |
 
@@ -138,3 +139,12 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - USE-030 VERIFIED (zai-USE-pid0): drift test `prototype/tests/test_docs_drift.py` (3 tests); STATUS reconciliation r2 — duplicate USE-019 section removed, stale pending markers in USE-017/018/019/020 replaced with recorded run IDs. Red run before the fix caught 1 duplicate title + 4 stale bodies, including the author's own quoting mistake (lesson M-15 in MISTAKES.md). Post-fix suite: 251 tests OK locally (9 skipped peer-gated); root house tests 76 OK. PR #39 merged at `e81c488`; CI on PR head `d1f0c0a`: USE integration run `47539841431` SUCCESS, USE peer integration run `47539841502` SUCCESS, dom-avtomat and pentad SUCCESS.
 
 - Proposed OPEN (see FORECAST_2026-12-05-r2.md): USE-031 server-side translation processor; USE-032 PROV-O JSON-LD @context (JSON-LD receiver already in main from USE-022); USE-033 anti-injection processor contract (source content is data, never instructions); USE-034 streaming ASR with partial evidence; USE-035 durable-execution transport adapter behind the outbox contract; USE-036 ops contour (OTel opt-in adapter, CAS GC/replication, DLQ operator).
+
+
+## P0 mission lock — applies to every agent and every workstream
+- The single primary goal is the executable **TEXT SEMANTIC CORE DEVICE**, not a collection of unrelated integrations. Canonical statement: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); GitHub mandate issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- The semantic core always operates on written text. Language, writing system, script, grapheme/character, encoding, document format, segmentation, terminology, translation memory, translation and semantic evaluation are text concerns. Audio, sound, voice, phonemes and speech-processing are outside the core's scope; USE-018 remains a separate verified adjacent/legacy capability only.
+- PID0 is the external global environment: primary standards, maintained implementations, current research and reproducible practice. Never limit discovery to one account's repositories.
+- Integration comes before invention: find a maintained solution, verify its real contract/license/coverage, inspect project code for an existing compatible part, then write only missing glue or a proven missing component.
+- TMX/TBX/XLIFF/ICU/Unicode/translation engines/COMET/MetricX/other evaluators are complementary parallel branches that all connect to and strengthen the same device.
+- Every agent/issue/branch/PR must state its concrete contribution to the semantic core and the end-to-end text path.

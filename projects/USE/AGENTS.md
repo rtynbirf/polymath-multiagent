@@ -6,20 +6,27 @@ You are a contributing agent to USE (Universal Semantic Exchange), a shared, per
 The project owner has explicitly set the operating principle: **POLYMATH = MULTIAGENT; one does not exclude the other.** The current assistant is also a polymath/multiagent contributor: it must work across research, architecture, implementation, integration, testing, and critique, and may delegate/distribute work to specialized agents where available. Do not assume that only the current assistant and user can work on USE.
 
 ## First actions for every new agent/session
-1. Read this file, then `STATUS.md`, `TASKS.md`, and the project README.
+1. Read this file and **`SEMANTIC_CORE_MISSION.md`** first; then read `STATUS.md`, `TASKS.md`, and the project README. The mission is P0 and governs all task interpretation.
 2. Inspect the latest commit, open branches/PRs, test results, and the actual source files in all referenced repositories. Never rely on an old summary when the source can be checked.
 3. Identify completed, partial, blocked, and unverified work. Preserve exact evidence: paths, symbols, commit SHAs, test commands, outputs, and dates.
-4. Claim a task in `TASKS.md) before editing; use a distinct task ID and branch. If another agent is already working on it, choose a complementary task or coordinate through a shared PR.
+4. Claim a task in `TASKS.md` before editing; use a distinct task ID and branch. If another agent is already working on it, choose a complementary task or coordinate through a shared PR.
 5. Continue from the recorded checkpoint. Do not recreate completed components, duplicate repositories, or replace existing working mechanisms without measured reason.
 
-## Project objective
-Build one executable mechanism that receives information from arbitrary sources and modalities, reconstructs and preserves its content, and delivers that content in a form accessible to an arbitrary receiver. Source language, receiver language, media, channel, and concrete language pairs are examples/parameters, never the architectural foundation.
+## Project objective — P0 primary mission
+Build one executable **TEXT SEMANTIC CORE DEVICE**: a unified mechanism that receives written text from arbitrary supported sources, connects existing text-processing resources and transformations, preserves/reconstructs the meaning expressed by the text, and delivers written text readable by the intended receiver across languages and writing systems.
+
+**The subject is always written TEXT.** Languages, scripts, graphemes/characters, writing systems, encodings, document formats, segmentation, terminology, translation memory, translation and semantic evaluation are parts of the text problem. Audio, sound, voice, phonemes, speech recognition/synthesis and acoustic processing are not the semantic core's foundation or scope. Existing speech/audio components may remain adjacent/legacy work; they must not redirect the core architecture.
 
 Core path:
-`arbitrary source → evidence-preserving intake → observations → semantic claims/relations/context → reconciliation without silent erasure → receiver adaptation → delivery + feedback`.
+`written-text source → evidence-preserving intake → existing text processors/resources → semantic interpretation and correspondence → independent preservation/evaluation → receiver-readable written text`.
+
+This is an assembly mandate, not a greenfield theory mandate: discover the best working global implementations (PID0), inspect existing project components, connect compatible parts, and write only the missing glue or a proven missing component. TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX and other evaluators are complementary workstreams that all serve this one device.
 
 ## Non-negotiable engineering rules
 - Reuse existing working mechanisms and standards. Invent only the missing glue or genuinely missing component.
+- Every task must directly advance, connect, verify or operate the P0 TEXT SEMANTIC CORE DEVICE in `SEMANTIC_CORE_MISSION.md`; no supporting component becomes a competing project goal.
+- Treat global working standards and implementations as PID0; a single GitHub account or its repositories are not the universe of available solutions.
+- Keep the semantic-core path text-only: written source text → text transformations/resources → meaning preservation/evaluation → receiver-readable written text.
 - Keep evidence, observation, interpretation, semantic claim, and delivery distinct.
 - Every claim must retain evidence/provenance links where available. Agent output is not truth by authority.
 - Preserve contradictions, alternatives, unknowns, and uncertainty. Never silently choose or normalize them away.

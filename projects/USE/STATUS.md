@@ -291,3 +291,13 @@ This audit currently proves that the tested pipeline and projections preserve th
 - USE-022 commits 26bbfa2 and ac531f0 are present on main (independent preservation audit + bilingual fixture); the register row stays IN_PROGRESS pending the semantic-quality/coverage gates recorded in its boundary.
 - Drift enforcement: prototype/tests/test_docs_drift.py (USE-030) fails CI on duplicate section titles, OPEN-bodied sections of DONE/VERIFIED tasks, and "CI pending" phrases in their sections.
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
+
+
+## AUTHORITATIVE P0 MISSION — TEXT SEMANTIC CORE DEVICE
+- Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
+- Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- The semantic core always processes written text: content across languages, scripts, writing systems, character systems, encodings and text formats. Audio, sound, voice, phonemes and speech processing are not its subject or architectural foundation. Existing ASR/audio work stays adjacent/legacy and must not redirect core development.
+- The objective is assembly: identify the best working global solutions (PID0), inspect project implementations, connect compatible parts and write only the missing glue or a proven missing component. Do not invent duplicate formats, ontologies, engines or monoliths.
+- TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, terminology, translation memory, segmentation, alignment and semantic evaluation are complementary parallel branches serving one device. One does not exclude another.
+- Every agent contribution must name its connection to the text semantic core and show how it advances the end-to-end written-text path.
+- This checkpoint supersedes prior broad "arbitrary modalities" formulations for the semantic-core objective; historical entries remain intact for traceability.
