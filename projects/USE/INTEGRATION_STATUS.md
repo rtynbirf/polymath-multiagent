@@ -69,8 +69,9 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 
 
 ## USE-020 — browser result ingress (candidate; CI pending)
-- `use/ingress.py`: HMAC-SHA256 signed POST ingress, bounded body, timestamp window, schema/correlation checks, SQLite WAL/FULL durable idempotency.
-- Identical retries return stored acceptance receipt; request ID reused with different payload is rejected (409).
-- Injected handler boundary keeps browser Translator API in the browser host and actual USE transformation in the runtime.
-- WSGI callable can be mounted in a deployment server; deployment TLS, secret management, rate limiting, and operational supervision remain deployment responsibilities.
-- 11 unit tests added; await CI before claiming verification.
+- `use/ingress.py`: scoped bearer capabilities for browser-originated results; HMAC-SHA256 remains available only for trusted server relays.
+- Host-session code must authenticate the user before calling the in-process `issue_capability` method; no unauthenticated minting HTTP route exists.
+- Capability tokens are random, stored as SHA-256 hashes, bound to request_id + source_evidence_id, expiring, and consumed only after successful downstream acceptance.
+- Exact retry returns the durable receipt; changed payload/binding, expiry and unknown tokens are rejected. Failed downstream handling does not consume the capability.
+- WSGI callable accepts the browser result envelope. Actual Singulyar processor + TransformationPipeline callback remains to be wired after PR #25 lands.
+- 21 ingress unit tests are authored; execution/CI result is still pending. Do not mark VERIFIED.
