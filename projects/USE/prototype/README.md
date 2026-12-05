@@ -1,4 +1,4 @@
-# USE — Universal Semantic Exchange 0.5.0 candidate
+# USE — Universal Semantic Exchange 0.5.1 candidate
 
 Executable integration, durable event, content-addressed payload and durable delivery layers. Python 3.10+.
 
@@ -8,8 +8,6 @@ python -m unittest discover -s tests -v
 ```
 
 ## Durable event ledger
-The default runtime remains in-memory. For a durable local JSONL ledger:
-
 ```python
 from use import USE
 runtime = USE(ledger_path="data/use-events.jsonl")
@@ -17,11 +15,7 @@ evidence = runtime.ingest({"text": "source payload"}, "application/json")
 runtime.refresh()
 ```
 
-The file-backed ledger serializes appends with an OS lock, reloads the latest head under that lock, flushes and fsyncs each event, validates the full hash chain, and reconstructs runtime state on restart. Revisions are represented as one append-only supersession event carrying the replacement.
-
 ## Shared CAS
-Large binary content uses ContentAddressedStore:
-
 ```python
 from use import ContentAddressedStore, USE
 cas = ContentAddressedStore("data/cas")
@@ -33,8 +27,7 @@ chunk = cas.get_range(digest, 0, 4096)
 ```
 
 ## Durable delivery outbox
-Do not use the in-memory bus as a durable queue. Persist events before sending:
-
+Enqueue is persisted before send:
 ```python
 from use import FileOutboxTransport, HttpWebhookTransport, make_ce
 webhook = HttpWebhookTransport("https://receiver.example/events")
@@ -45,8 +38,14 @@ outbox = FileOutboxTransport(
 outbox.publish(make_ce("com.use.semantic_state.updated", "urn:use", {"x": 1}))
 outbox.drain()
 ```
+Delivery is at-least-once, not exactly-once. Receiver-side idempotency is required.
 
-The outbox records enqueue, attempts, retry schedule, delivery and DLQ transitions in an append-only ledger. Delivery is at-least-once, not exactly-once. A crash after a successful send but before the delivered marker may cause a retry; receiver-side idempotency is required. HttpWebhookTransport propagates failures; dry_run=True is only for tests/offline preview.
+## Supervised worker
+Run a process under systemd/Kubernetes/another supervisor:
+```bash
+python -m use.outbox_worker --url https://receiver.example/events --ledger data/use-outbox.jsonl
+```
+Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It does not create an untracked background thread.
 
 ## Transport and receivers
 The shared pipeline provides CloudEvents 1.0, InMemoryBus, HttpWebhookTransport, FileOutboxTransport, JsonReceiver, MarkdownReceiver and CloudEventsReceiver. deliver_all() fans out from canonical semantic_state without mutation. The E2E suite covers source→USE→CAS→bus→multi-receiver.
@@ -63,7 +62,7 @@ CI executes real Nemoy Svidetel, runtime-protocol and polymath-multiagent APIs:
 - USE snapshots are not DGF-NCG findings; Nemoy gates stay UNKNOWN and receipt is not truth.
 - ST-CKG envelope is a field-preserving JSON bridge, not yet native Lean serialization/FFI.
 - Durable event ledger, CAS and outbox are local components, not a distributed consensus system.
-- Production multimodal source adapters, external receiver connectors, broker-grade transport and end-to-end acceptance against real external services remain open.
+- Production multimodal source adapters, external receiver connectors, broker integration and receiver-side dedup remain open.
 
 ## Multi-agent continuity
 Read `../AGENTS.md`, `../STATUS.md`, `../TASKS.md`, and `../INTEGRATION_STATUS.md`. Continue from main and preserve the 0.1.4 adversarial work and colleague's transport/CAS/receiver pipeline.
