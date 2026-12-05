@@ -176,3 +176,5 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - Added browser→runtime→three-receiver E2E test (JSON, Markdown, CloudEvents) and retry/recovery assertions.
 - Upstream Singulyar browser sender is proposed in PR #117; it uses HTTPS, bearer capability, Idempotency-Key, credentials omitted and no shared HMAC key in browser code.
 - GitHub Actions run 47527178129 (USE peer integration) was queued at the last observation; results are not yet VERIFIED.
+
+- Upstream Singulyar PR #117 merged as 8ab37d2eeb762eb118961c9cfe41406569fdce12. Browser sender helper is now in the upstream peer; USE peer CI pins this merge and runs its five transport tests alongside the bridge tests.
