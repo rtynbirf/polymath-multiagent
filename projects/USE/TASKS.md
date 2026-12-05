@@ -17,7 +17,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
 | USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
 | USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
-| USE-014 | P0 | IN_PROGRESS | Durable delivery outbox — GPT-6 session, branch use/durable-outbox-0.5.0 | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics. |
+| USE-014 | P0 | VERIFIED | Durable delivery outbox | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics; 56-test CI passed. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -29,10 +29,8 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
 - USE-002 hardening: PR #10 merged as 25232c85e18b3ebcec32590b71224924819bc4cf; persisted replay, independent recheck and predecessor tamper detection passed (26 tests).
 - USE-012: PR #13 merged as a39658d43c4d49f206e77fd0caf78c977e6f5817; 31 tests passed, including restart/replay, concurrent append, tamper rejection and invalid-revision rollback.
 - USE-005/006/007: colleague PR #14 merged as cd3e8019b667d6d20590cf3fb006d71dc9dbec11; transport, CAS, receivers and E2E fanout.
-- USE-006 initial parallel experiment: PR #16 merged as dbd8d560a5423add75bd28caadcd0cbf01a65b7a introduced a duplicate BlobStore and temporarily replaced package exports. This was superseded by PR #17; duplicate files removed and colleague's exports restored. Retained here as a revision trace, not as current architecture.
-- USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb.
-  - Existing ContentAddressedStore extended; no second CAS remains.
-  - Runs 47518797198 and 47518797186 passed.
-  - Result: 50 tests, OK, including streaming writes, verified ranges, tamper detection, path traversal rejection and USE evidence integration.
-
-- USE-014: GPT-6 session, branch use/durable-outbox-0.5.0. Added FileOutboxTransport and made webhook failures explicit; awaiting CI.
+- USE-006 initial parallel experiment: PR #16 merged as dbd8d560a5423add75bd28caadcd0cbf01a65b7a introduced a duplicate BlobStore and temporarily replaced package exports. This was superseded by PR #17; duplicate files removed and colleague's exports restored. Retained as revision trace, not current architecture.
+- USE-013: PR #17 merged as eda584b7fa0ff23139ce9a8b55d1577e5f1865fb; runs 47518797198 and 47518797186 passed; 50 tests, OK.
+- USE-014: PR #18 merged as 53eb4a49e46eb97cb21742363df913405ff1ddae.
+  - Runs 47519156953 and 47519156957 passed.
+  - Result: 56 tests, OK; persisted enqueue, retry across restart, retry deadline, max-attempt DLQ, id/content conflict and HTTP failure propagation.
