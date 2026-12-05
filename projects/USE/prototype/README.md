@@ -1,4 +1,4 @@
-# USE — Universal Semantic Exchange 0.5.1 candidate
+# USE — Universal Semantic Exchange 0.5.1
 
 Executable integration, durable event, content-addressed payload and durable delivery layers. Python 3.10+.
 
@@ -14,6 +14,7 @@ runtime = USE(ledger_path="data/use-events.jsonl")
 evidence = runtime.ingest({"text": "source payload"}, "application/json")
 runtime.refresh()
 ```
+The file-backed ledger serializes appends with an OS lock, reloads the latest head under that lock, flushes and fsyncs each event, validates the full hash chain, and reconstructs runtime state on restart.
 
 ## Shared CAS
 ```python
@@ -27,7 +28,6 @@ chunk = cas.get_range(digest, 0, 4096)
 ```
 
 ## Durable delivery outbox
-Enqueue is persisted before send:
 ```python
 from use import FileOutboxTransport, HttpWebhookTransport, make_ce
 webhook = HttpWebhookTransport("https://receiver.example/events")
@@ -41,11 +41,11 @@ outbox.drain()
 Delivery is at-least-once, not exactly-once. Receiver-side idempotency is required.
 
 ## Supervised worker
-Run a process under systemd/Kubernetes/another supervisor:
+Run as a supervised process:
 ```bash
 python -m use.outbox_worker --url https://receiver.example/events --ledger data/use-outbox.jsonl
 ```
-Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It does not create an untracked background thread.
+Use --once for a single batch or --dry-run only for explicit offline tests. The worker emits JSON-line lifecycle and batch metrics and handles SIGINT/SIGTERM. It starts no hidden background thread.
 
 ## Transport and receivers
 The shared pipeline provides CloudEvents 1.0, InMemoryBus, HttpWebhookTransport, FileOutboxTransport, JsonReceiver, MarkdownReceiver and CloudEventsReceiver. deliver_all() fans out from canonical semantic_state without mutation. The E2E suite covers source→USE→CAS→bus→multi-receiver.
