@@ -216,5 +216,26 @@ class BrowserIngressTests(unittest.TestCase):
         self.assertNotEqual(rows[0][0], token)
 
 
+    def test_second_capability_is_consumed_by_replaying_existing_receipt(self):
+        first = self.ingress.issue_capability("req-1", "ev-source")
+        first_headers, body = self.bearer(first)
+        self.assertEqual(self.ingress.handle("POST", "/v1/translation-results", first_headers, body)[0], 202)
+
+        second = self.ingress.issue_capability("req-1", "ev-source")
+        second_headers, _ = self.bearer(second)
+        status, replay_headers, _ = self.ingress.handle("POST", "/v1/translation-results", second_headers, body)
+        self.assertEqual(status, 200)
+        self.assertEqual(replay_headers["x-use-replayed"], "true")
+
+        changed = dict(self.envelope, translated_text="changed")
+        changed_body = json.dumps(changed, separators=(",", ":")).encode()
+        changed_headers, _ = self.bearer(second, changed_body)
+        status, _, response = self.ingress.handle(
+            "POST", "/v1/translation-results", changed_headers, changed_body
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(response["error"]["code"], "CAPABILITY_CONSUMED")
+
+
 if __name__ == "__main__":
     unittest.main()
