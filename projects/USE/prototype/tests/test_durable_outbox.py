@@ -1,8 +1,11 @@
 import tempfile
 import unittest
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from use.outbox import FileOutboxTransport
+from use.outbox_worker import OutboxWorker
 from use.transport import HttpWebhookTransport, make_cloudevent
 
 
@@ -75,6 +78,42 @@ class TestDurableOutbox(unittest.TestCase):
             changed = dict(event, data={"v": 2})
             with self.assertRaisesRegex(ValueError, "idempotency conflict"):
                 outbox.publish(changed)
+
+    def test_two_workers_do_not_double_claim_same_pending_event(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "workers.jsonl"
+            sent = []
+            sent_lock = threading.Lock()
+            def sender(event):
+                with sent_lock:
+                    sent.append(event["id"])
+            first = FileOutboxTransport(path, sender)
+            second = FileOutboxTransport(path, sender)
+            event = make_cloudevent("com.use.worker", "urn:test", {})
+            first.publish(event)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda outbox: outbox.drain(now=100), [first, second]))
+            self.assertEqual(len(sent), 1)
+            self.assertEqual(sum(len(result) for result in results), 1)
+            self.assertEqual(first.pending, [])
+
+    def test_worker_reports_batch_metrics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sent = []
+            outbox = FileOutboxTransport(
+                Path(directory) / "worker-metrics.jsonl",
+                lambda event: sent.append(event["id"]),
+            )
+            for index in range(2):
+                outbox.publish(make_cloudevent("com.use.worker", "urn:test", {"i": index}))
+            worker = OutboxWorker(outbox, poll_interval=0.01, batch_size=1)
+            first = worker.run_once(now=100)
+            second = worker.run_once(now=101)
+            self.assertEqual(first["delivered"], 1)
+            self.assertEqual(first["pending"], 1)
+            self.assertEqual(second["delivered"], 1)
+            self.assertEqual(second["pending"], 0)
+            self.assertEqual(len(sent), 2)
 
     def test_http_transport_does_not_hide_network_failure(self):
         event = make_cloudevent("com.use.http", "urn:test", {"v": 1})
