@@ -106,7 +106,7 @@ class SemanticCoreCoordinatorTests(unittest.TestCase):
                 source_ref="ruvson://song/1",
                 song_number=1,
                 corpus_text_path="data/lyrics/fixture.lrc",
-                processors=[UppercaseProcessor()],
+                processors=[DerivedTextProcessor()],
                 target_language="en",
             )
             self.assertEqual(result.status, "DELIVERED")
