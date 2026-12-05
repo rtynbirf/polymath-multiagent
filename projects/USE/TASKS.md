@@ -177,3 +177,8 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Exercise multiple receivers; publish reproducible benchmarks and counterexamples.
 
 Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Thinking (existing foundation) → USE (execution/integration mechanism) → text/languages (carriers) → adapters/evaluators (supporting components). Read SEMANTIC_CORE_MISSION.md.
+
+## USE-000 priority-plan merge evidence — 2026-12-05
+- Execution hierarchy and P0/P1/P2 plan merged through PR #52: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Post-merge main CI: USE integration run `47554865059` SUCCESS; USE peer integration run `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+- Next P0 work remains open as USE-050 (Discipline of Thinking → USE), USE-051 (RUVSON semantic corpus inventory/bridge), USE-052 (compose end-to-end mechanism). These are not marked complete by a documentation/priority merge.
