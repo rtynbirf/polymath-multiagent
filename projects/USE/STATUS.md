@@ -162,7 +162,7 @@ OPEN. Candidate upstream: singulyar/SINGULYAR-LINK-0.7.0/public/translate.js. It
 - `issue_capability` is an in-process host API (not a public route): call only after authenticating the user/session. It stores only SHA-256 token hashes, binds each opaque token to request_id + source_evidence_id, enforces expiry, and consumes only after downstream success.
 - Exact retry of a consumed capability + identical payload replays the durable receipt; changed payload, mismatched binding, expired/unknown capability are rejected. Callback failure rolls back capability consumption for retry.
 - HMAC signing uses timestamp + actual newline + raw body; the shared key remains server-side and is never embedded in browser code.
-- Added 21 tests covering the original 14 ingress cases plus capability acceptance, binding, expiry, replay, changed-payload rejection, callback retry and hash-only persistence.
+- Added 22 tests covering the original 14 ingress cases plus capability acceptance, binding, expiry, replay, changed-payload rejection, callback retry, hash-only persistence and consumption of a second capability on receipt replay.
 - PR/CI status remains pending; do not mark VERIFIED until GitHub Actions passes.
 
 
