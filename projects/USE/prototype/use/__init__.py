@@ -12,6 +12,7 @@ from .outbox_worker import OutboxWorker
 from .sources import SourceAdapter, TextSourceAdapter, StructuredSourceAdapter, BinarySourceAdapter, ChunkedSourceAdapter
 from .processors import Processor, ProcessingResult, ProcessingReceipt, TransformationPipeline
 from .whisper import FasterWhisperProcessor
+from .ingress import BrowserResultIngress, IngressError
 from .blobstore import ContentAddressedStore, content_hash
 from .receivers import JsonReceiver, MarkdownReceiver, CloudEventsReceiver, deliver_all
 
@@ -23,5 +24,6 @@ __all__ = [
     "ContentAddressedStore", "content_hash",
     "SourceAdapter", "TextSourceAdapter", "StructuredSourceAdapter", "BinarySourceAdapter", "ChunkedSourceAdapter",
     "Processor", "ProcessingResult", "ProcessingReceipt", "TransformationPipeline", "FasterWhisperProcessor",
+    "BrowserResultIngress", "IngressError",
     "JsonReceiver", "MarkdownReceiver", "CloudEventsReceiver", "deliver_all",
 ]
