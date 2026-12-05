@@ -351,3 +351,10 @@ Task register: `TASKS.md`. Canonical mission: `SEMANTIC_CORE_MISSION.md`. Existi
 - P0 implementation queue: USE-050 connect Discipline of Thinking to USE; USE-051 inventory and connect verified RUVSON semantic records; USE-052 compose and test the end-to-end mechanism.
 - Post-merge main CI: USE integration `47554865059` SUCCESS; USE peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
 - The merge establishes the mission and task plan; it does not mark USE-050/051/052 as implemented.
+
+
+## Unified device architecture recorded — 2026-12-05
+- Canonical architecture: `SEMANTIC_CORE_ARCHITECTURE.md` (v0.1). It maps actual D/U/R/N/P/A/H nodes, verified existing interfaces, component data ownership, run_id flow, DTO contracts, dual-ledger/outbox recovery, semantic states, P0/P1/P2 priorities and known missing seams.
+- Architectural decision: one logical device, thin USE composition root, existing specialized stores remain with their current owners. No central ontology/store or reimplementation of Discipline of Thinking.
+- Crucial current gaps remain OPEN: no DisciplineGateway in USE; no RUVSONCorpusAdapter; no SemanticCoreCoordinator; no durable cross-system mapping journal; D external idempotency support is incomplete.
+- Implementation order is now concrete: USE-050 D↔U, USE-051 R↔U, USE-052 composition root/end-to-end. Architecture documentation is not counted as implementation completion.
