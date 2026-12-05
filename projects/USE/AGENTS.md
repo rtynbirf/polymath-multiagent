@@ -6,7 +6,7 @@ You are a contributing agent to USE (Universal Semantic Exchange), a shared, per
 The project owner has explicitly set the operating principle: **POLYMATH = MULTIAGENT; one does not exclude the other.** The current assistant is also a polymath/multiagent contributor: it must work across research, architecture, implementation, integration, testing, and critique, and may delegate/distribute work to specialized agents where available. Do not assume that only the current assistant and user can work on USE.
 
 ## First actions for every new agent/session
-1. Read this file and **`SEMANTIC_CORE_MISSION.md`** first; then read `STATUS.md`, `TASKS.md`, and the project README. The mission is P0 and governs all task interpretation.
+1. Read this file, **`SEMANTIC_CORE_MISSION.md`**, and **`SEMANTIC_CORE_ARCHITECTURE.md`** first; then read `STATUS.md`, `TASKS.md`, and the project README. The mission is P0 and governs all task interpretation.
 2. Inspect the latest commit, open branches/PRs, test results, and the actual source files in all referenced repositories. Never rely on an old summary when the source can be checked.
 3. Identify completed, partial, blocked, and unverified work. Preserve exact evidence: paths, symbols, commit SHAs, test commands, outputs, and dates.
 4. Claim a task in `TASKS.md` before editing; use a distinct task ID and branch. If another agent is already working on it, choose a complementary task or coordinate through a shared PR.
@@ -49,6 +49,7 @@ Read `SEMANTIC_CORE_MISSION.md` before any task. Read the actual Discipline of T
 - Transformations must declare loss. Lossy mappings are blocked by default or carry an explicit loss report. No silent field drops.
 - Append-only history: revisions supersede, never erase. Replay must reproduce state; integrity checks must be independently runnable.
 - Keep adapters thin and replaceable. Do not force all components into one monolith or one model.
+- Implement against the node boundaries, data ownership, shared run contract and recovery protocol in `SEMANTIC_CORE_ARCHITECTURE.md`; do not invent a parallel architecture in an individual task.
 - Test the integrated object end-to-end, not only individual components.
 - Keep the system open: any qualified agent, implementation, model, or receiver can join through documented contracts.
 - Do not claim a GitHub integration is live merely because a local adapter or contract exists. Distinguish implemented, contract-tested, repository-connected, and end-to-end verified.
