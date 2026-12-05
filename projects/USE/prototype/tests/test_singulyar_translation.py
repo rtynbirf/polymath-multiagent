@@ -1,4 +1,7 @@
 import tempfile
+import json
+import os
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -112,6 +115,28 @@ class TestSingulyarTranslationResultProcessor(unittest.TestCase):
                 envelope(self.source.evidence_id), expected_request_id="different"
             ).process(b"hello world", target_language="es",
                       context={"source_evidence_id": self.source.evidence_id})
+
+    def test_actual_upstream_singulyar_bridge_result_enters_use_pipeline(self):
+        peer = os.environ.get("USE_SINGULYAR_PATH")
+        if not peer:
+            self.skipTest("Singulyar peer checkout is not configured in this run")
+        script = Path(__file__).with_name("peer_singulyar_bridge.mjs")
+        completed = subprocess.run(
+            ["node", str(script), peer, self.source.evidence_id],
+            capture_output=True, text=True, timeout=30, check=True,
+        )
+        result = json.loads(completed.stdout)
+        processor = SingulyarTranslationResultProcessor(
+            result, expected_request_id="peer-req-1"
+        )
+        receipt = self.pipeline.transform(
+            self.source.evidence_id, processor,
+            target_language="es", target_media_type="text/plain",
+        )
+        output = self.runtime.evidence[receipt.output_evidence_id]
+        self.assertEqual(self.cas.get("sha256:" + output.content_hash), b"hola mundo")
+        self.assertEqual(self.runtime.context[output.evidence_id]["processor_id"],
+                         "singulyar.browser-translator")
 
     def test_invalid_success_payload_is_rejected(self):
         result = envelope(self.source.evidence_id, translated_text=None)
