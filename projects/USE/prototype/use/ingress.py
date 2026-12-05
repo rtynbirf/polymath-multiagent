@@ -276,3 +276,29 @@ class BrowserResultIngress:
             *[(k.title(), v) for k, v in headers.items() if k != "content-type"],
         ])
         return [encoded]
+
+
+def make_singulyar_acceptor(runtime, cas):
+    """Build the real ingress callback: validate the browser result and run USE.
+
+    The browser bridge performs translation; this callback only ingests its
+    result through SingulyarTranslationResultProcessor + TransformationPipeline.
+    """
+    from .processors import TransformationPipeline
+    from .singulyar import SingulyarTranslationResultProcessor
+
+    pipeline = TransformationPipeline(runtime, cas)
+
+    def accept(envelope: dict) -> dict:
+        processor = SingulyarTranslationResultProcessor(
+            envelope, expected_request_id=envelope.get("request_id")
+        )
+        receipt = pipeline.transform(
+            envelope["source_evidence_id"],
+            processor,
+            target_language=envelope["target_language"],
+            target_media_type="text/plain",
+        )
+        return receipt.to_dict()
+
+    return accept
