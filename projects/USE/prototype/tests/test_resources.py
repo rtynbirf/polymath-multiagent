@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import hashlib
+import tempfile
 import unicodedata
 import unittest
 
+from use import ContentAddressedStore, ProcessingResult, SemanticCoreCoordinator, USE
 from use.resources import (
     IcuTextAdapter,
     ResourceFormatError,
@@ -140,6 +142,51 @@ class ResourceAdapterTests(unittest.TestCase):
         self.assertEqual(result.sentence_segments, ("Café.", " Next."))
         self.assertEqual(result.original_text, original)
         self.assertEqual(result.normalization_form, "NFC")
+
+
+
+class CoordinatorResourceIntegrationTests(unittest.TestCase):
+    def test_tmx_tbx_and_icu_context_reaches_processor_and_run_manifest(self):
+        class ContextProcessor:
+            processor_id = "resource-context-fixture"
+            version = "1"
+
+            def __init__(self):
+                self.context = None
+
+            def process(self, payload, **kwargs):
+                self.context = kwargs.get("context", {})
+                return ProcessingResult(
+                    payload=payload,
+                    media_type="text/plain",
+                    language="ru",
+                )
+
+        with tempfile.TemporaryDirectory() as home:
+            processor = ContextProcessor()
+            coordinator = SemanticCoreCoordinator(
+                USE(),
+                ContentAddressedStore(home),
+                tmx_memory=TmxMemoryAdapter(TMX, source_ref="urn:test:tmx"),
+                tbx_terminology=TbxTerminologyAdapter(TBX, source_ref="urn:test:tbx"),
+                icu_text=IcuTextAdapter(icu_module=FakeIcu),
+            )
+            result = coordinator.run_text(
+                run_id="resource-context-001",
+                source_bytes="Hello house.".encode("utf-8"),
+                encoding="utf-8",
+                source_ref="urn:test:source",
+                source_language="en",
+                target_language="ru",
+                processors=[processor],
+            )
+            self.assertEqual(len(result.resource_context["translation_memory_matches"]), 1)
+            self.assertEqual(len(result.resource_context["terminology_matches"]), 1)
+            self.assertEqual(result.resource_context["icu_text_analysis"]["normalized_text"], "Hello house.")
+            self.assertIn("translation_memory_matches", processor.context)
+            self.assertIn("terminology_matches", processor.context)
+            self.assertIn("icu_text_analysis", processor.context)
+            self.assertEqual(coordinator.runtime.ledger.events[-1]["kind"], "semantic.run.completed")
 
 
 if __name__ == "__main__":
