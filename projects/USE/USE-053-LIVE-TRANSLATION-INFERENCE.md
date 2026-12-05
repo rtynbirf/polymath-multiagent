@@ -31,7 +31,7 @@ The test uses the real RUVSON file `download/02_Цени_моменты_ЧИСТ
 
 ## Reproduce
 
-From `projects/USE/prototype`, after installing `argostranslate==1.11.1` and `unbabel-comet`, and checking out the RUVSON, Discipline and Nemoy peer repositories:
+From `projects/USE/prototype`, after installing `argostranslate==1.11.0` and `unbabel-comet`, and checking out the RUVSON, Discipline and Nemoy peer repositories:
 
 ```bash
 export USE_LIVE_MT_INFERENCE=1
