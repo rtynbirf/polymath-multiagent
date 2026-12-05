@@ -90,7 +90,7 @@ class TestRealRuvsonCatalogue(unittest.TestCase):
         adapter = RuvsonCorpusAdapter(
             raw,
             catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
-            expected_sha256="c3247d783ccfc88025031f42d8850943334fa298",
+            expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
         )
         self.assertGreater(adapter.unit_count, 0)
         self.assertGreater(len(adapter.referenced_song_numbers), 0)
