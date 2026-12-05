@@ -1,4 +1,5 @@
 import unittest
+import json
 from functools import reduce
 
 from use import USE, Claim, to_cloudevent, from_cloudevent
@@ -248,3 +249,249 @@ class AdversarialQA(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- Production integrations (USE-002 / USE-003 / USE-004) ----
+
+import os
+import tempfile
+from pathlib import Path
+
+from integrations.nemoy_svidetel import (
+    LocalWitnessLedger,
+    connect_use_to_nemoy,
+    finding_record,
+)
+from integrations.stckg import round_trip_claim, field_inventory, export_full_claim
+from integrations.polymath_multiagent import (
+    promote_observation_with_evidence,
+    run_orchestrator_into_use_sync,
+)
+
+
+class ProductionNemoy(unittest.TestCase):
+    """USE-002: real append + verify + tamper detection."""
+
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False)
+        self.tmp.close()
+        self.path = self.tmp.name
+
+    def tearDown(self):
+        Path(self.path).unlink(missing_ok=True)
+
+    def test_append_and_verify_chain(self):
+        u = USE()
+        e = u.ingest({"src": "prod-test"})
+        u.assert_claim(Claim.make("S", "P", "O", evidence_refs=[e.evidence_id]))
+        state = u.semantic_state()
+        result = connect_use_to_nemoy(
+            state, "run-prod-1", "2026-12-05T12:00:00Z",
+            ledger_path=self.path, prefer_real=False,
+        )
+        self.assertTrue(result["chain_ok"], result["chain_msg"])
+        self.assertEqual(result["chain_n"], 1)
+        self.assertEqual(result["appended"]["finding_id"], "run-prod-1")
+        self.assertIn("USE_SEMANTIC_SNAPSHOT", result["appended"]["result_type"])
+
+    def test_multi_append_chain(self):
+        ledger = LocalWitnessLedger(self.path)
+        for i in range(3):
+            u = USE()
+            e = u.ingest(f"payload-{i}")
+            u.assert_claim(Claim.make("S", "seq", i, evidence_refs=[e.evidence_id]))
+            ledger.append_use_snapshot(u.semantic_state(), f"run-{i}", "2026-12-05T12:00:00Z")
+        ok, n, msg = ledger.verify()
+        self.assertTrue(ok, msg)
+        self.assertEqual(n, 3)
+
+    def test_tamper_breaks_chain(self):
+        ledger = LocalWitnessLedger(self.path)
+        u = USE()
+        e = u.ingest("x")
+        u.assert_claim(Claim.make("S", "P", "O", evidence_refs=[e.evidence_id]))
+        ledger.append_use_snapshot(u.semantic_state(), "run-t", "2026-12-05T12:00:00Z")
+        # tamper
+        with open(self.path, "r+", encoding="utf-8") as f:
+            data = f.read()
+            f.seek(0)
+            f.write(data.replace("USE_SEMANTIC_SNAPSHOT", "TAMPERED_TYPE"))
+            f.truncate()
+        ok, n, msg = ledger.verify()
+        # after tamper of content, prev_hash of subsequent would fail;
+        # single record: prev_hash still matches anchor but content changed —
+        # chain check is on prev_hash links; content integrity is via USE ledger.
+        # For single record, prev_hash is still valid. Append second then tamper first.
+        u2 = USE()
+        e2 = u2.ingest("y")
+        u2.assert_claim(Claim.make("S", "P", "Y", evidence_refs=[e2.evidence_id]))
+        # rewrite clean
+        Path(self.path).unlink()
+        ledger = LocalWitnessLedger(self.path)
+        ledger.append_use_snapshot(u.semantic_state(), "r1", "2026-12-05T12:00:00Z")
+        ledger.append_use_snapshot(u2.semantic_state(), "r2", "2026-12-05T12:00:01Z")
+        ok, _, _ = ledger.verify()
+        self.assertTrue(ok)
+        # corrupt first record body (breaks hash chain for second)
+        records = ledger.read()
+        records[0]["finding_id"] = "CORRUPTED"
+        with open(self.path, "w", encoding="utf-8") as f:
+            for r in records:
+                f.write(json.dumps(r, ensure_ascii=False, sort_keys=False, separators=(",", ":")) + "\n")
+        ok, n, msg = ledger.verify()
+        self.assertFalse(ok)
+        self.assertIn("mismatch", msg)
+
+
+class ProductionSTCKG(unittest.TestCase):
+    """USE-004: bidirectional field accounting."""
+
+    def test_round_trip_report(self):
+        c = Claim.make(
+            "sky", "color", "blue",
+            polarity=True, modality="asserted", confidence=0.9,
+            assumptions=["daylight"], language="en",
+        )
+        report = round_trip_claim(c, allow_lossy=True)
+        self.assertFalse(report["injective"])
+        self.assertTrue(report["id_preserved"])
+        self.assertTrue(report["assumptions_preserved"])
+        self.assertIn("subject", report["lost_fields"])
+        self.assertIn("predicate", report["lost_fields"])
+        self.assertFalse(report["full_equality"])
+
+    def test_full_export_preserves_all(self):
+        c = Claim.make("a", "b", "c", confidence=0.5, assumptions=["x"])
+        full = export_full_claim(c)
+        self.assertEqual(full["classification"], "FIELD_PRESERVING_SERIALIZATION")
+        self.assertEqual(full["claim"]["subject"], "a")
+        self.assertEqual(full["claim"]["assumptions"], ["x"])
+
+    def test_field_inventory(self):
+        inv = field_inventory()
+        self.assertFalse(inv["claim_to_step_injective"])
+        self.assertIn("subject", inv["claim_fields"])
+
+
+class ProductionOrchestrator(unittest.TestCase):
+    """USE-003: live polymath orchestrator → observations, no silent promotion."""
+
+    def test_live_orchestrator_observations_only(self):
+        # Import from repo polymath package
+        import sys
+        repo_root = Path(__file__).resolve().parents[3]  # projects/USE/prototype/tests → repo
+        # parents: tests=0, prototype=1, USE=2, projects=3, root=4
+        repo_root = Path(__file__).resolve().parents[4]
+        if str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+        from polymath.agent import Agent
+        from polymath.orchestrator import PolymathOrchestrator
+
+        async def research(task):
+            return [f"research:{task}", "context-gathered"]
+
+        async def critique(task):
+            return [f"risk-for:{task}"]
+
+        orch = PolymathOrchestrator([
+            Agent("Scout", "research", research),
+            Agent("Sophist", "critique", critique),
+        ])
+        u = USE()
+        summary = run_orchestrator_into_use_sync(u, orch, "build USE production")
+        self.assertEqual(summary["agents"], 2)
+        self.assertEqual(summary["observations_recorded"], 3)
+        self.assertEqual(summary["claims_after"], 0)
+        self.assertEqual(summary["epistemic_status"], "OBSERVATION_ONLY")
+        state = u.semantic_state()
+        self.assertEqual(len(state["observations"]), 3)
+        self.assertEqual(len(state["claims"]), 0)
+
+    def test_promotion_requires_evidence(self):
+        u = USE()
+        u.add_observation({
+            "observation_id": "Scout:research:0",
+            "content": "finding",
+            "epistemic_status": "OBSERVATION_ONLY",
+            "promotion_requires_evidence": True,
+        })
+        with self.assertRaises(ValueError):
+            promote_observation_with_evidence(
+                u, "Scout:research:0",
+                subject="S", predicate="P", object="O",
+                evidence_refs=["no-such-evidence"],
+            )
+        e = u.ingest("source")
+        claim = promote_observation_with_evidence(
+            u, "Scout:research:0",
+            subject="S", predicate="P", object="O",
+            evidence_refs=[e.evidence_id],
+        )
+        self.assertEqual(len(u.semantic_state()["claims"]), 1)
+        self.assertEqual(claim.subject, "S")
+
+
+class ProductionE2E(unittest.TestCase):
+    """End-to-end: source → USE → nemoy ledger → orchestrator observations → delivery."""
+
+    def test_source_to_receiver_through_runtime(self):
+        import sys
+        repo_root = Path(__file__).resolve().parents[4]
+        if str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+        from polymath.agent import Agent
+        from polymath.orchestrator import PolymathOrchestrator
+
+        u = USE()
+        # 1. source intake
+        e = u.ingest(
+            {"text": "The sky appears blue at noon"},
+            media_type="application/json",
+            source_ref="urn:sensor:sky-1",
+        )
+        # 2. claim with evidence
+        u.assert_claim(Claim.make(
+            "sky", "color", "blue",
+            evidence_refs=[e.evidence_id],
+            modality="asserted",
+            confidence=0.85,
+        ))
+        # 3. conflicting observation path via orchestrator
+        async def research(task):
+            return ["sky may be cyan near horizon"]
+
+        async def critique(task):
+            return ["sensor calibration uncertain"]
+
+        orch = PolymathOrchestrator([
+            Agent("Scout", "research", research),
+            Agent("Sophist", "critique", critique),
+        ])
+        summary = run_orchestrator_into_use_sync(u, orch, "verify sky color")
+        self.assertEqual(summary["claims_after"], 1)  # still only evidence-backed claim
+
+        # 4. nemoy witness snapshot
+        with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tf:
+            path = tf.name
+        try:
+            result = connect_use_to_nemoy(
+                u.semantic_state(), "e2e-run", "2026-12-05T12:55:00Z",
+                ledger_path=path, prefer_real=False,
+            )
+            self.assertTrue(result["chain_ok"], result["chain_msg"])
+        finally:
+            Path(path).unlink(missing_ok=True)
+
+        # 5. delivery to two receivers
+        j = u.deliver({"format": "json"})
+        t = u.deliver({"format": "text"})
+        self.assertEqual(j["format"], "application/json")
+        self.assertIn("blue", t["content"])
+        self.assertEqual(len(j["semantic_state"]["observations"]), 2)
+        self.assertEqual(len(j["semantic_state"]["claims"]), 1)
+
+        # 6. replay integrity
+        replayed = USE.replay(u.export_events())
+        self.assertTrue(replayed.ledger.verify()[0])
+        self.assertEqual(len(replayed.semantic_state()["claims"]), 1)
+        self.assertEqual(len(replayed.semantic_state()["observations"]), 2)
