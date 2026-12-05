@@ -1,14 +1,16 @@
-name: USE prototype tests
+name: USE integration tests
 
 on:
   push:
     paths:
       - "projects/USE/**"
       - ".github/workflows/use-tests.yml"
+      - ".github/workflows/use-integration-tests.yml"
   pull_request:
     paths:
       - "projects/USE/**"
       - ".github/workflows/use-tests.yml"
+      - ".github/workflows/use-integration-tests.yml"
 
 permissions:
   contents: read
@@ -21,6 +23,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run USE tests
+      - name: Checkout Nemoy Svidetel peer
+        run: git clone --depth 1 https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
+      - name: Checkout runtime-protocol peer
+        run: git clone --depth 1 https://github.com/rtynbirf/runtime-protocol.git runtime-protocol
+      - name: Checkout polymath-multiagent peer source
+        run: git clone --depth 1 https://github.com/rtynbirf/polymath-multiagent.git polymath-peer
+      - name: Run USE unit and repository integration tests
         working-directory: projects/USE/prototype
+        env:
+          USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel
+          USE_RUNTIME_PROTOCOL_PATH: ${{ github.workspace }}/runtime-protocol
+          USE_POLYMATH_PATH: ${{ github.workspace }}/polymath-peer
         run: python -m unittest discover -s tests -v
