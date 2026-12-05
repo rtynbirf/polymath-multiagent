@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -84,6 +85,8 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         argos_package = candidates[0]
         package_path = Path(argos_package.download())
         package_sha256 = sha256_file(package_path)
+        with zipfile.ZipFile(package_path) as archive:
+            argos_package_metadata = json.loads(archive.read("metadata.json").decode("utf-8"))
         argostranslate.package.install_from_path(package_path)
 
         backend = ArgosTranslateBackend(
@@ -244,6 +247,9 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "processor_id": "use.server-translation",
                         "processor_version": "use.server-translation/1",
                         "backend_id": backend.backend_id,
+                        "model_package": argos_package_metadata,
+                        "model_package_download_urls": list(argos_package.links),
+                        "model_package_sha256": package_sha256,
                         "source_language": "ru",
                         "target_language": "en",
                         "output_evidence_id": output_evidence_id,
@@ -255,6 +261,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "id": "comet",
                         "model_id": MODEL_ID,
                         "model_sha256": model_sha256,
+                        "comet_library_version": __import__("importlib.metadata", fromlist=["version"]).version("unbabel-comet"),
                         "reference_free": True,
                         "raw_score": score,
                         "score_scale": "unbounded and noisy; ranking signal only",
