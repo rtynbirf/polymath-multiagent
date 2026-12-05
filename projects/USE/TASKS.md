@@ -17,6 +17,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
 | USE-012 | P0 | VERIFIED | Durable event store | File-backed JSONL ledger; OS file locks; append reloads head under lock; fsync; restart reconstruction; strict tamper detection; concurrent append and atomic revision tests. |
 | USE-013 | P1 | VERIFIED | Streaming CAS + USE evidence integration | Extended shared ContentAddressedStore with bounded-chunk put_stream, fsync, verified get_range, describe and USE.ingest_blob; duplicate CAS removed; 50-test CI passed. |
+| USE-014 | P0 | IN_PROGRESS | Durable delivery outbox — GPT-6 session, branch use/durable-outbox-0.5.0 | Persist-before-send, idempotent enqueue, cross-process dispatch lock, append-only attempts/retries/delivery/DLQ, explicit at-least-once semantics. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -33,3 +34,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
   - Existing ContentAddressedStore extended; no second CAS remains.
   - Runs 47518797198 and 47518797186 passed.
   - Result: 50 tests, OK, including streaming writes, verified ranges, tamper detection, path traversal rejection and USE evidence integration.
+
+- USE-014: GPT-6 session, branch use/durable-outbox-0.5.0. Added FileOutboxTransport and made webhook failures explicit; awaiting CI.

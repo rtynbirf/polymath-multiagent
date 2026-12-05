@@ -6,18 +6,12 @@ from pathlib import Path
 
 from use import USE, Claim
 from use.transport import (
-    InMemoryBus,
-    make_cloudevent,
-    validate_cloudevent,
-    publish_use_state,
+    InMemoryBus, make_cloudevent, validate_cloudevent, publish_use_state,
     HttpWebhookTransport,
 )
-from use.blobstore import ContentAddressedStore, content_hash
+from use.blobstore import ContentAddressedStore
 from use.receivers import (
-    JsonReceiver,
-    MarkdownReceiver,
-    CloudEventsReceiver,
-    deliver_all,
+    JsonReceiver, MarkdownReceiver, CloudEventsReceiver, deliver_all,
 )
 
 
@@ -35,17 +29,15 @@ class TestTransport(unittest.TestCase):
         bus.subscribe("com.test.x", lambda e: got.append(e["data"]))
         e = make_cloudevent("com.test.x", "urn:t", {"n": 1}, idempotency_key="k1")
         id1 = bus.publish(e)
-        id2 = bus.publish(e)  # same id → idempotent
+        id2 = bus.publish(e)
         self.assertEqual(id1, id2)
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0]["n"], 1)
 
     def test_dlq_on_handler_failure(self):
         bus = InMemoryBus()
-
         def boom(e):
             raise RuntimeError("handler failed")
-
         bus.subscribe("com.test.boom", boom)
         e = make_cloudevent("com.test.boom", "urn:t", {})
         bus.publish(e)
@@ -64,7 +56,7 @@ class TestTransport(unittest.TestCase):
         self.assertEqual(len(received[0]["data"]["claims"]), 1)
 
     def test_http_webhook_records_without_network(self):
-        t = HttpWebhookTransport("http://127.0.0.1:9/no-listener")
+        t = HttpWebhookTransport("http://127.0.0.1:9/no-listener", dry_run=True)
         e = make_cloudevent("com.test.x", "urn:t", {"ok": True})
         eid = t.publish(e)
         self.assertEqual(eid, e["id"])
@@ -82,14 +74,13 @@ class TestCAS(unittest.TestCase):
         self.assertTrue(d1.startswith("sha256:"))
         self.assertEqual(self.store.get(d1), data)
         self.assertTrue(self.store.verify(d1))
-        d2 = self.store.put(data)  # dedup
+        d2 = self.store.put(data)
         self.assertEqual(d1, d2)
         self.assertEqual(self.store.stats()["blobs"], 1)
 
     def test_integrity_failure_detected(self):
         data = b"intact"
         digest = self.store.put(data)
-        # corrupt on disk
         from use.blobstore import _fanout_path
         path = _fanout_path(self.store.root, digest)
         path.write_bytes(b"CORRUPTED")
@@ -140,7 +131,7 @@ class TestReceivers(unittest.TestCase):
         before = json.dumps(state, sort_keys=True)
         results = deliver_all(state)
         after = json.dumps(state, sort_keys=True)
-        self.assertEqual(before, after)  # no mutation
+        self.assertEqual(before, after)
         self.assertEqual(len(results), 3)
         formats = {r["format"] for r in results}
         self.assertIn("application/json", formats)
@@ -149,29 +140,23 @@ class TestReceivers(unittest.TestCase):
 
 
 class TestE2EPipeline(unittest.TestCase):
-    """source → USE → CAS → bus → multi-receiver."""
-
     def test_full_pipeline(self):
         u = USE()
         e = u.ingest({"text": "production pipeline"}, source_ref="urn:src:1")
         u.assert_claim(Claim.make("pipeline", "status", "green", evidence_refs=[e.evidence_id]))
-
         with tempfile.TemporaryDirectory() as td:
             store = ContentAddressedStore(td)
             digest = store.put_json(u.semantic_state())
             self.assertTrue(store.verify(digest))
             restored = store.get_json(digest)
             self.assertEqual(len(restored["claims"]), 1)
-
             bus = InMemoryBus()
             seen = []
             bus.subscribe("com.use.semantic_state.updated", lambda ev: seen.append(ev["id"]))
             publish_use_state(bus, u)
             self.assertEqual(len(seen), 1)
-
             outs = deliver_all(u.semantic_state())
             self.assertEqual(len(outs), 3)
-            # state unchanged after all projections
             self.assertEqual(len(u.semantic_state()["claims"]), 1)
 
 

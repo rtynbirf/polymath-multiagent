@@ -107,48 +107,54 @@ class InMemoryBus:
 
 @dataclass
 class HttpWebhookTransport:
-    """Thin adapter: POST CloudEvents JSON to a URL (stdlib urllib).
+    """POST CloudEvents JSON; network failures propagate to the durable outbox.
 
-    Production systems swap this for NATS JetStream / Kafka without changing
-    USE core — only the Transport implementation changes.
+    Set dry_run=True only for tests or explicit offline previews. Production
+    callers must treat a returned ID as successful delivery, not enqueueing.
     """
 
     url: str
     timeout: float = 5.0
+    dry_run: bool = False
     _sent: list[dict] = field(default_factory=list)
 
     def publish(self, event: dict) -> str:
         errors = validate_cloudevent(event)
         if errors:
             raise ValueError(f"invalid CloudEvent: {errors}")
-        body = json.dumps(event, ensure_ascii=False).encode()
-        # record for tests; real send is optional (no network in unit tests)
-        self._sent.append(event)
-        try:
-            import urllib.request
+        if self.timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if self.dry_run:
+            self._sent.append(json.loads(json.dumps(event)))
+            return event["id"]
 
-            req = urllib.request.Request(
-                self.url,
-                data=body,
-                headers={
-                    "Content-Type": "application/cloudevents+json",
-                    "ce-id": event["id"],
-                    "ce-type": event["type"],
-                    "ce-source": event["source"],
-                    "ce-specversion": event["specversion"],
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                resp.read()
-        except Exception:
-            # network optional in offline/tests; still return id
-            pass
+        body = json.dumps(event, ensure_ascii=False).encode("utf-8")
+        import urllib.request
+
+        idempotency_key = event.get("idempotencykey") or event["id"]
+        req = urllib.request.Request(
+            self.url,
+            data=body,
+            headers={
+                "Content-Type": "application/cloudevents+json",
+                "ce-id": event["id"],
+                "ce-type": event["type"],
+                "ce-source": event["source"],
+                "ce-specversion": event["specversion"],
+                "Idempotency-Key": idempotency_key,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            status = getattr(resp, "status", 200)
+            resp.read()
+        if not 200 <= status < 300:
+            raise RuntimeError(f"webhook returned non-success HTTP status {status}")
+        self._sent.append(json.loads(json.dumps(event)))
         return event["id"]
 
     def subscribe(self, event_type: str, handler: Handler) -> None:
-        raise NotImplementedError("HttpWebhookTransport is publish-only; use InMemoryBus or NATS for subscribe")
-
+        raise NotImplementedError("HttpWebhookTransport is publish-only; use InMemoryBus or a broker for subscribe")
 
 def publish_use_state(bus: Transport, use_runtime, source: str = "urn:use:runtime") -> str:
     """Publish current semantic_state as a CloudEvent fact (not a command)."""
