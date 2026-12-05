@@ -100,3 +100,26 @@ Source-specific ASR/OCR/document/codec/protocol processors, cross-modal alignmen
 - Host-side capability prototype is present at `prototype/host/session_endpoint.py`; `prototype/tests/test_host_capability.py` provides 9 focused tests and is part of the integration test discovery.
 - Security boundary: `/v1/session` is a development/test bootstrap, not real authentication. Replace it with the host application's authenticated identity/session adapter before production exposure. Production deployment hardening (TLS termination, deployed CORS allowlist, distributed rate limits, monitoring, revocation/retention policy) is explicitly deferred.
 - Earlier statements saying ingress callback wiring or CI remain pending are historical and superseded by this checkpoint; they are not current state.
+
+
+## Semantic continuity and independent preservation audit — 2026-12-05
+
+### PR #36 — USE-021/024
+- PR #34 merged temporal/context scoping and interpretation-divergence detection.
+- PR #36 merged the projection of interpretation divergences through semantic_state, text delivery, JSON, Markdown and CloudEvents; it also added opt-in strict evidence validation.
+- CI: USE integration 47534886144 SUCCESS; USE peer integration 47534886100 SUCCESS.
+
+### PR #37 — USE-022 candidate implementation
+- Adds JsonLdReceiver to standard deliver_all fanout. JSON-LD now serializes every declared Claim field explicitly, including fields previously omitted by the graph projection: claim ID, context refs and language, while retaining polarity, modality, confidence, evidence refs, temporal scope and assumptions.
+- Markdown includes the same metadata in a human-readable record. JSON, JSON-LD and CloudEvents are the structured projection paths.
+- Independent test-owned comparator exercises the browser result ingress → Singulyar result adapter → TransformationPipeline → CAS/provenance → claim state → receiver path. It does not call production conflict/divergence code as its oracle.
+- Invariants are emitted per field with PASS/FAIL, exact path and SHA-256 hashes. Source and derived byte hashes, source/target language, alignment, warnings, quality metadata and genealogy are checked.
+- Mutation cases: negation inversion, quantity substitution, temporal shift, participant-role substitution, language removal, evidence-reference removal, alignment deletion and alignment reordering.
+- The fixture also verifies that conflict and interpretation-divergence records remain separate and that the fanout does not mutate canonical state.
+
+### CI evidence for PR #37 head b81b493bcb68d7c08382dbac5f598562012564d5
+- USE integration run 47537911389 SUCCESS: 247 tests, 2 skipped.
+- USE peer integration run 47537911407 SUCCESS; upstream Singulyar translation and voice-atlas Whisper processor contract tests passed.
+
+### Audit boundary
+This is preservation verification, not a semantic-quality certification of the translation model. The browser result fixture explicitly records semantic_quality=not_independently_assessed. Current evidence demonstrates that known fields and relationships survive the tested path and that the independent harness catches the listed corruptions. It does not yet establish meaning-equivalence for arbitrary inputs, all modalities, or production translation models. Continue USE-022 with independent semantic comparison fixtures and real processor-quality measurements; do not convert UNKNOWN into PASS.
