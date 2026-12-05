@@ -67,9 +67,9 @@ The manifest records:
 - **COMET:** WMT20 QE score is unbounded and noisy. It is a model observation/ranking signal, not a truth verdict or an absolute quality threshold.
 - **Language pair:** the model card lists Russian and English, but pair-specific reliability is not independently established by this run.
 - **RUVSON:** the catalogue's meaning links are song-level. They are not line-level translation references; line-level semantic alignment remains `UNKNOWN`.
-- **Alignment:** Argos does not provide token/segment alignment through this adapter; alignment remains explicitly absent. OPUS-MT provides only line-level character spans, not semantic alignment.
+- **Alignment:** Argos does not provide token/segment alignment through this adapter; alignment remains explicitly absent. OPUS-MT provides only line-level Unicode-codepoint spans, not semantic alignment.
 - **Model license:** the Argos ru→en package metadata has no license declaration. OPUS-MT declares CC-BY-4.0; attribution is required. Neither statement alone establishes production deployment readiness.
-- **MetricX:** its adapter remains contract-tested only; this live run exercises actual COMET inference, not MetricX inference.
+- **MetricX:** its adapter remains contract-tested only; both live runs exercise actual COMET inference, not MetricX inference.
 - **Production deployment:** the engine is a real local NMT backend, but operational hosting, throughput, language-pair selection and broader quality benchmarking remain separate validation work.
 
 ## External implementation/model references
@@ -81,4 +81,4 @@ The manifest records:
 - COMET upstream: https://github.com/Unbabel/COMET
 - Selected reference-free QE model card and Apache-2.0 license: https://huggingface.co/Unbabel/wmt20-comet-qe-da
 
-**Technical integration acceptance:** VERIFIED for this one ru→en run. The workflow succeeded, the artifact was downloaded, source/output/model hashes were inspected, actual COMET inference was present, Discipline store verification succeeded, and Nemoy's 11-record chain plus independent statement hash check succeeded. **Semantic-quality acceptance remains OPEN:** the COMET score is not a truth verdict, preliminary translation counterexamples remain, line-level alignment is UNKNOWN, and the decision callback is not a production human session.
+**Technical integration acceptance:** VERIFIED for two local ru→en engines and two actual COMET inferences on the same immutable source. Both workflows succeeded; both artifacts were downloaded; source/output/model hashes were checked; Discipline verification and the 12-record Nemoy chain plus independent statement hash check succeeded. The comparison explicitly held OPUS-MT for human review and did not auto-select an engine. **Semantic-quality acceptance remains OPEN:** COMET scores are not truth verdicts, both outputs contain different counterexamples, RUVSON line-level alignment is UNKNOWN, Argos package licensing is UNKNOWN, and no production human session/UI exists.
