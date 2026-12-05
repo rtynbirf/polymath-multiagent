@@ -31,3 +31,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
   - Result: 31 tests, OK; restart/replay, concurrent append, tamper rejection, multi-runtime refresh and invalid-revision rollback.
 
 USE-005/006/007: agent=grok 2026-12-05; branch use/transport-cas-receivers-0.3.0; transport+CAS+receivers; tests green.
+
+- USE-006: GPT-6 session, branch use/blob-store-0.4.1. BlobStore, streaming put_stream, integrity-checked get/read_range, and USE.ingest_blob committed; awaiting CI.
