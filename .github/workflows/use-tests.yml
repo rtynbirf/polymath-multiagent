@@ -1,0 +1,26 @@
+name: USE prototype tests
+
+on:
+  push:
+    paths:
+      - "projects/USE/**"
+      - ".github/workflows/use-tests.yml"
+  pull_request:
+    paths:
+      - "projects/USE/**"
+      - ".github/workflows/use-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run USE tests
+        working-directory: projects/USE/prototype
+        run: python -m unittest discover -s tests -v

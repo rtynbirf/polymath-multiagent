@@ -470,3 +470,16 @@ python universal/healthcheck.py           # сверка A2A-карточки с
 <div align="center">
   <sub>◆ картина и штандарт — ручная ковка <a href="https://github.com/rtynbirf">КУЗНИ ПОЛИМАТ</a> · ЧЕЛОВЕК=АККАУНТ=PID1 ◆</sub>
 </div>
+
+
+---
+
+## 🧩 USE — Universal Semantic Exchange (shared project)
+
+The multi-agent crew also contributes to **USE**: an open, persistent integration project for receiving arbitrary source information, preserving and reconstructing its content, and delivering it to arbitrary receivers. This is not a language-pair translator. Any agent/session can resume from the durable project handoff:
+
+- [Agent contribution contract](projects/USE/AGENTS.md) — mandatory instructions for every agent; continue from the checkpoint, do not restart.
+- [Current project status](projects/USE/STATUS.md) — verified/partial/unverified state and exact next steps.
+- [Shared task register](projects/USE/TASKS.md) — complementary parallel work packages and acceptance criteria.
+
+**Rule:** polymath = multiagent. The current assistant contributes as a polymath too; any other capable agent may join, claim an unblocked task, inspect the evidence, implement, test, and update the handoff. The project state lives in versioned files and reproducible tests, not in one chat or one agent's memory.
