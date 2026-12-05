@@ -86,7 +86,17 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         package_path = Path(argos_package.download())
         package_sha256 = sha256_file(package_path)
         with zipfile.ZipFile(package_path) as archive:
-            argos_package_metadata = json.loads(archive.read("metadata.json").decode("utf-8"))
+            metadata_entries = [
+                name for name in archive.namelist()
+                if name == "metadata.json" or name.endswith("/metadata.json")
+            ]
+            if len(metadata_entries) != 1:
+                raise RuntimeError(
+                    f"Argos model archive must contain exactly one metadata.json; found {metadata_entries}"
+                )
+            argos_package_metadata = json.loads(
+                archive.read(metadata_entries[0]).decode("utf-8")
+            )
         argostranslate.package.install_from_path(package_path)
 
         backend = ArgosTranslateBackend(
