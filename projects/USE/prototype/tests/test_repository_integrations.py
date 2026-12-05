@@ -160,5 +160,117 @@ class TestRealDisciplineRepository(unittest.TestCase):
                 thread.join(timeout=2)
                 Handler.app.store.close()
 
+
+class TestRealSemanticCoreComposition(unittest.TestCase):
+    @unittest.skipUnless(
+        DISCIPLINE and os.environ.get("USE_RUVSON_CATALOGUE_PATH"),
+        "Discipline and RUVSON peer checkouts are required",
+    )
+    def test_real_d_ruvson_processor_evaluator_human_receiver_run(self):
+        import hashlib
+        from use import ContentAddressedStore, ProcessingResult, SemanticCoreCoordinator, USE
+        from use.discipline import DisciplineGateway
+        from use.ruvson import RuvsonCorpusAdapter
+        from thinking_engine.server import App, Handler
+
+        class FixtureProcessor:
+            processor_id = "semantic-core.integration-fixture"
+            version = "1"
+
+            def process(self, payload, **kwargs):
+                return ProcessingResult(
+                    payload=payload + b"\n[derived]",
+                    media_type="text/plain",
+                    language="ru",
+                    quality={"fixture": True},
+                )
+
+        class FixtureEvaluator:
+            evaluator_id = "semantic-core.byte-difference"
+            version = "1"
+
+            def evaluate(self, source, output, context):
+                return {
+                    "source_sha256": hashlib.sha256(source).hexdigest(),
+                    "output_sha256": hashlib.sha256(output).hexdigest(),
+                    "byte_identical": source == output,
+                }
+
+        catalogue_path = Path(os.environ["USE_RUVSON_CATALOGUE_PATH"])
+        data_dir = catalogue_path.parent
+        repository_root = data_dir.parent
+        registry_path = data_dir / "lyrics" / "registry.json"
+        corpus = RuvsonCorpusAdapter(
+            catalogue_path.read_bytes(),
+            catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
+            expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
+            raw_registry=registry_path.read_bytes(),
+            expected_registry_sha256="4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640",
+        )
+        track = corpus.track_for_song(2)
+        self.assertIsNotNone(track)
+        source_path = repository_root / track.lrc_path
+        source_bytes = source_path.read_bytes()
+        units = corpus.units_for_song(2)
+        self.assertGreater(len(units), 0)
+
+        with tempfile.TemporaryDirectory() as home:
+            Handler.app = App(home)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                runtime = USE()
+                cas = ContentAddressedStore(Path(home) / "use-cas")
+                coordinator = SemanticCoreCoordinator(
+                    runtime,
+                    cas,
+                    discipline_gateway=DisciplineGateway(
+                        f"http://127.0.0.1:{server.server_port}"
+                    ),
+                    corpus=corpus,
+                    evaluators=[FixtureEvaluator()],
+                    decision=lambda packet: {
+                        "selected_output_evidence_id": packet["transformations"][0]["output_evidence_id"],
+                        "decision": "accept-fixture",
+                    },
+                    receiver=lambda payload, context: {
+                        "delivered": True,
+                        "output_sha256": hashlib.sha256(payload).hexdigest(),
+                    },
+                    witness=lambda manifest: {
+                        "witnessed_run_id": manifest["run_id"],
+                        "source_sha256": manifest["source_sha256"],
+                    },
+                )
+                result = coordinator.run_text(
+                    run_id="USE-052-REAL-D-R-P-001",
+                    source_bytes=source_bytes,
+                    encoding="utf-8",
+                    source_ref=track.lrc_path,
+                    song_number=2,
+                    corpus_text_path=track.lrc_path,
+                    processors=[FixtureProcessor()],
+                    target_language="ru",
+                )
+                self.assertEqual(result.status, "DELIVERED")
+                self.assertEqual(len(result.discipline_positions), len(units))
+                self.assertTrue(all(p["status"] == "UNKNOWN" for p in result.discipline_positions))
+                self.assertTrue(all(p["line_level_alignment"] == "UNKNOWN" for p in result.discipline_positions))
+                self.assertFalse(result.evaluations[0]["result"]["byte_identical"])
+                self.assertTrue(result.delivery["delivered"])
+                self.assertEqual(result.witness["witnessed_run_id"], result.run_id)
+                state = Handler.app.model.state()
+                self.assertEqual(len(state["sources"]), 1)
+                self.assertEqual(len(state["claims"]), len(units))
+                self.assertTrue(all(len(claim["evidence"]) == 1 for claim in state["claims"]))
+                self.assertTrue(Handler.app.store.verify()["ok"])
+                self.assertEqual(runtime.ledger.verify()[0], True)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
+                Handler.app.store.close()
+
 if __name__ == "__main__":
     unittest.main()
