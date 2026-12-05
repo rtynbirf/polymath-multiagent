@@ -242,3 +242,12 @@ Start with USE-021: inspect current Claim/graph/ST-CKG/translation/provenance co
 - Upstream: singulyar PR #118 squash-merged at `53024d7bb1c2053705bfeb41f9f6d2f85cb9d487`; USE peer workflow pin bumped 8ab37d2→53024d7.
 - Durable state after USE-023: capability revocation is real (SQLite `revoked_at`, hash/token/request/session modes), expired rows auto-purge, CORS allowlist + TLS policy + per-session/per-IP rate limits + monitoring counters/JSON-line events are configured and tested in-repo.
 - Still a deployment decision (unchanged): production identity provider behind the session authenticators, TLS termination infrastructure, distributed rate-limit store.
+
+
+## USE-021/024 handoff — 2026-12-05 (agent: Claude, branch `use/021-divergence-projection`)
+- `use/core.py`: `semantic_state()` now carries `interpretation_divergences` (kept separate from `conflicts`; both claims stay active); text delivery reports them. New opt-in `USE(strict_evidence=True)` rejects NEW claims without `evidence_refs` (USE-024); default and replay unchanged.
+- `use/receivers.py`: JSON adds `divergence_count`; Markdown adds a section "Interpretation divergences (not contradictions)"; CloudEvents carries them inside the state.
+- Tests: `tests/test_divergence_projection.py` (5), `tests/test_strict_evidence.py` (4). Local: `python -m unittest discover -s tests` → 241 OK, 9 skipped (peer-gated). Base HEAD 5be7de3 had 232 OK.
+- State: DONE locally; VERIFIED only after PR CI is green. USE-021 stays IN_PROGRESS until the independent audit (USE-022).
+- Forecast and next ladder: `FORECAST_2026-12-05.md`. Known gaps: conflicts()/divergences are O(n²) with strict-equality scopes; receiver-side idempotency absent; STATUS.md duplicate historical sections left intact (history, not erased).
+- Next executable action: USE-022 mutation-based semantic-preservation auditor.

@@ -119,3 +119,8 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 (USE-023 host/deployment hardening runs in parallel on `use/host-capability-endpoint-0.12.0` — complementary scope, no schema overlap; see its completion log above.)
 
 - USE-023 VERIFIED: union PR #32 merged to main at `ebadf40c60f88168eff3843418a576cc29c65b78`; post-merge main CI `USE integration tests` run `47533090460` SUCCESS and `USE peer integration tests` run `47533090475` SUCCESS (suite 232 tests OK; peer line includes Singulyar at `53024d7`). Upstream browser sender: singulyar PR #118 squash-merged at `53024d7bb1c2053705bfeb41f9f6d2f85cb9d487` (13/13 transport tests incl. `fetchUSECapability` + `sendUSETranslationResult`); peer pin bumped 8ab37d2→53024d7. Remaining deployment decision (out of repo scope): production identity-provider binding for `/v1/session`, TLS termination infra, distributed rate limiting.
+
+## Claim/handoff — Claude, branch `use/021-divergence-projection`, 2026-12-05
+- USE-021: step "interpretation_divergences propagated to semantic_state, deliver(text) and JSON/Markdown/CloudEvents receivers" DONE locally (241 tests OK); task stays IN_PROGRESS pending USE-022 audit.
+- USE-024 (P0, DONE locally, VERIFIED after CI): opt-in `strict_evidence` rejects claims without evidence_refs; default behaviour unchanged; 4 tests.
+- Proposed OPEN (see FORECAST_2026-12-05.md): USE-025 receiver-side idempotency inbox; USE-026 second ASR processor (Qwen3-ASR/Canary) with own-data measurements; USE-027 signed tlog-checkpoints + external witness; USE-028 A2A facade + read-only MCP (contract-tested, not live); USE-029 indexed conflicts() with scope-overlap function; USE-030 STATUS/TASKS drift test.
