@@ -202,6 +202,6 @@ A dedicated opt-in E2E now uses the real local Argos Translate ru→en NMT packa
 
 See [USE-053](../USE-053-LIVE-TRANSLATION-INFERENCE.md) and workflow [use-live-translation-inference.yml](../../../.github/workflows/use-live-translation-inference.yml).
 
-The live run fingerprints the exact source, Argos package, COMET checkpoint and output, and uploads a genealogy bundle. The test is deliberately not part of ordinary lightweight CI because it downloads model artifacts and performs CPU inference. **The integration remains unverified until the dedicated workflow succeeds and its uploaded evidence is inspected.**
+The first live run succeeded and its evidence artifact was downloaded and inspected: [run 47563072716](https://github.com/rtynbirf/polymath-multiagent/actions/runs/47563072716). The bundle fingerprints the exact source, Argos package, COMET checkpoint and output, and includes the USE and Nemoy ledgers. Detailed results and counterexamples: [USE-053-LIVE-RUN-001](../USE-053-LIVE-RUN-001.md). Technical integration is verified for this one ru→en run; semantic preservation remains UNKNOWN / NOT PASSED.
 
 Boundaries: the test decision is not a production human approval UI; COMET-QE is unbounded/noisy and not a truth verdict; song-level RUVSON references do not establish line-level alignment; Argos alignment remains absent; MetricX remains contract-tested only.
