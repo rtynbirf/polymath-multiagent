@@ -15,7 +15,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-009 | P1 | OPEN | Standards/research | Map existing standards and executable implementations to concrete USE interfaces; evidence per claim. |
 | USE-010 | P1 | OPEN | Performance/streaming | Measure chunk latency, backpressure, retraction/revision cost, memory, throughput; separate quality from latency. |
 | USE-011 | P0 | VERIFIED | Repository-connected integration CI | Actual Nemoy/runtime-protocol/Polymath peer repositories cloned and executed; 26/26 tests passed pre-merge and post-merge. |
-| USE-012 | P0 | OPEN | Durable event store | File-backed JSONL event ledger; restart/replay; process-safe append; fsync; integrity checks; transactional revision semantics. |
+| USE-012 | P0 | IN_PROGRESS | Durable event store — GPT-6 session, branch use/persistent-ledger-0.3.0 | File-backed JSONL event ledger; restart/replay; process-safe append; fsync; integrity checks; single-event revision semantics. |
 
 ## Agent claim protocol
 Before starting, add agent/branch and timestamp beside the task row. If two agents need the same task, split by explicit interface or coordinate through a shared PR. Do not edit the same file concurrently.
@@ -28,3 +28,5 @@ Before starting, add agent/branch and timestamp beside the task row. If two agen
   - Added replay from persisted Nemoy JSONL, independent statement recheck, and predecessor tamper test with guaranteed byte restoration.
   - CI runs 47517355800 and 47517355834 — success; 26 tests, OK.
 - USE-012: opened as next P0 task for GPT-6 session; durable local event-store implementation not yet started.
+
+- USE-012: GPT-6 session, branch use/persistent-ledger-0.3.0. Implementing file-backed JSONL ledger, OS-level append lock, fsync, restart reconstruction, tamper rejection, concurrent sequence tests and atomic single-event revisions. Awaiting CI.
