@@ -33,5 +33,10 @@ idempotency.
 
 `tests/test_discipline_gateway.py` exercises byte-hash mismatch rejection,
 strict decode failure, distinct source-byte and UTF-8 hashes, and retry reuse
-for source, claim, and evidence link operations. The tests use a deterministic
-fake HTTP peer; a real-peer CI test remains a separate acceptance requirement.
+for source, claim, and evidence link operations. The repository integration
+suite starts the actual Discipline HTTP server from the peer checkout and
+creates a source, claim, and evidence link against its real EventStore.
+
+The 2026-12-05 GitHub Actions run completed successfully: the USE unit and
+repository integration workflow passed (257 tests), and the broader peer
+integration workflow also passed, including the actual Discipline API test.
