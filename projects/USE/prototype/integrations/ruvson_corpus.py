@@ -268,24 +268,28 @@ class RuvsonCorpusAdapter:
             }
         return result
 
+    @staticmethod
+    def _bare_sha(value: Any) -> Any:
+        return value.removeprefix("sha256:") if isinstance(value, str) else value
+
     def _ope_lineage_status(self, package_records: list[dict[str, Any]]) -> dict[str, Any]:
         """Cross-check summary lineage links against each package's own previous hash."""
         chain = self.bridge_summary.get("lineage_chain", [])
         by_hash = {
-            item.get("declared_package_sha256"): item
+            self._bare_sha(item.get("declared_package_sha256")): item
             for item in package_records
         }
         problems = []
         previous = "genesis"
         for index, link in enumerate(chain):
-            package_hash = link.get("package_sha256")
-            declared_previous = link.get("previous_package_sha256")
+            package_hash = self._bare_sha(link.get("package_sha256"))
+            declared_previous = self._bare_sha(link.get("previous_package_sha256"))
             if declared_previous != previous:
                 problems.append(f"summary lineage link {index} previous hash mismatch")
             package = by_hash.get(package_hash)
             if package is None:
                 problems.append(f"summary lineage link {index} has no package record")
-            elif package.get("previous_package_sha256") != declared_previous:
+            elif self._bare_sha(package.get("previous_package_sha256")) != declared_previous:
                 problems.append(f"package {package.get('pool_record')} previous hash differs from summary lineage")
             previous = package_hash
         if len(chain) != len(package_records):
@@ -440,7 +444,8 @@ class RuvsonCorpusAdapter:
             for record in track_records
             for key in ("lrc", "source_text")
         ]
-        package_statuses = [item["package"]["status"] for item in package_records]
+        package_verdicts = [item["verifier_verdict"] for item in package_records]
+        package_raw_file_hashes = [item["package_file_sha256"] for item in package_records]
         return {
             "source_commit": self.source_commit,
             "catalog_version": self.catalog.get("meta", {}).get("version"),
@@ -477,10 +482,12 @@ class RuvsonCorpusAdapter:
                 str(item.get("verifier_verdict", "UNKNOWN"))
                 for item in package_records
             }),
-            "relation_candidate_file_integrity": {
-                status: package_statuses.count(status)
-                for status in sorted(set(package_statuses))
+            "relation_candidate_verifier_verdicts": {
+                verdict: package_verdicts.count(verdict)
+                for verdict in sorted(set(package_verdicts))
             },
+            "relation_candidate_files_with_raw_sha256": sum(value is not None for value in package_raw_file_hashes),
+            "ope_lineage_status": self._ope_lineage_status(package_records)["status"],
             "quote_check_count": len(self.bridge_summary.get("quote_checks", [])),
             "quote_check_statuses_as_recorded": sorted({
                 str(item.get("status", "UNKNOWN"))
