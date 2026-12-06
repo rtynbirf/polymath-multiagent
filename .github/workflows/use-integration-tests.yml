@@ -34,6 +34,13 @@ jobs:
           git -C ruvson-peer sparse-checkout set glavy/ruvson-lyrics
           git -C ruvson-peer fetch --depth 1 origin d848e304890b01998585da0a293c9041bb4d0ea7
           git -C ruvson-peer checkout --detach FETCH_HEAD
+      - name: Checkout Discipline of Thinking peer
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-peer
+          git -C disciplina-peer sparse-checkout init --cone
+          git -C disciplina-peer sparse-checkout set thinking_engine data
+          git -C disciplina-peer fetch --depth 1 origin 2eb2a7a1ea57ff065f1371fe58130387ff12370e
+          git -C disciplina-peer checkout --detach FETCH_HEAD
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
@@ -64,6 +71,7 @@ jobs:
           USE_RUNTIME_PROTOCOL_PATH: ${{ github.workspace }}/runtime-protocol
           USE_POLYMATH_PATH: ${{ github.workspace }}/polymath-peer
           USE_RUVSON_PATH: ${{ github.workspace }}/ruvson-peer/glavy/ruvson-lyrics
+          USE_DISCIPLINE_PATH: ${{ github.workspace }}/disciplina-peer
           USE_VOICE_ATLAS_PATH: ${{ github.workspace }}/voice-atlas-llm
           USE_SINGULYAR_PATH: ${{ github.workspace }}/singulyar-peer
         run: python -m unittest discover -s tests -v
