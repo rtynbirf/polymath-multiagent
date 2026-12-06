@@ -231,3 +231,5 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - The test bridge injects a deterministic translator test double (`translated:<source>`); this verifies the upstream bridge contract and USE provenance path, not translation quality or a live translation model.
 - The resulting derived evidence carries the RUVSON song number and catalog-observation ID, while the original source bytes/hash remain unchanged. The catalog observation remains OBSERVATION_ONLY; no claims are auto-created.
 - Pinned-peer CI run 47668828653 SUCCESS: real RUVSON track 1 traversed the upstream Singulyar bridge contract and USE TransformationPipeline; 306 USE tests, OK. The bridge used a deterministic translator test double, not a live translation model. Main USE integration run 47668828650 also SUCCESS.
+
+- Follow-up hardening: added a durable-ledger restart/replay test for RUVSON track ingestion. It verifies source evidence IDs and catalog observation survive USE reconstruction and an exact retry appends no new events. CI pending.
