@@ -1,9 +1,13 @@
 # USE shared task register
 
-Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes.
+Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in every task PR. One agent per task ID; parallel tasks must have complementary scopes. **P0 MANDATE:** the core is meaning = Discipline of Thinking = culture = human; the existing Discipline of Thinking implementation is the foundation; USE is the execution/integration mechanism; text and languages are carriers; all technology branches are supporting components. Read [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md) and the Discipline of Thinking source before claiming work.
 
 | ID | Priority | State | Skill/mandate | Deliverable / acceptance |
 |---|---:|---|---|---|
+| USE-000 | P0 | IN_PROGRESS | PRIMARY GOAL — assemble one executable SEMANTIC CORE DEVICE | The core is meaning/Discipline of Thinking/culture/human; the existing Discipline of Thinking engine is the foundation; USE is the execution, integration, transformation and exchange mechanism; written text in any language is the carrier. Connect and test the existing parts as one end-to-end device. Mission: `SEMANTIC_CORE_MISSION.md`; source: [disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya); semantic corpus: [RUVSON](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics); coordination: [Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49). |
+| USE-050 | P0 | OPEN | D ↔ U: DisciplineGateway and cross-system identity links | Implement the first executable bridge in `SEMANTIC_CORE_ARCHITECTURE.md`: connect existing ThinkingModel/EventStore/API to USE source evidence and runs. Preserve both stores; map USE evidence IDs/hashes to D source IDs, D claim/branch IDs to USE references; transfer claims/evidence/context/contradictions/forks and immutable hypothesis-test-observation references without auto-promoting machine findings. Add retry-safe idempotency/external_ref and reconciliation; verify identical source SHA in both stores. Acceptance: real peer checkout test, both ledgers verify, replay/no-duplicate test, context-gap and contradiction tests, CI. |
+| USE-051 | P0 | OPEN | R ↔ U/D: read-only RUVSONCorpusAdapter and coverage manifest | Implement the RUVSON node in `SEMANTIC_CORE_ARCHITECTURE.md`: inventory exact LRC/text files, registry, RUVSON_vse_smysly catalogue, five сверка dossiers and OPE packages by file SHA/version. Resolve song IDs, semantic unit IDs and verified quote anchors; preserve song-level versus line-level granularity; leave UNKNOWN/UNVERIFIED/UNDETERMINED as such. Acceptance: machine-readable coverage manifest with exact paths/hashes/IDs, inventory discrepancy report, adapter tests, and reference links usable by USE evaluation. Never write into RUVSON canonical artifacts. |
+| USE-052 | P0 | OPEN | U composition root: SemanticCoreCoordinator and complete run lifecycle | Implement the thin composition root in `SEMANTIC_CORE_ARCHITECTURE.md`; no new semantic database/ontology. One run_id orchestrates exact source capture, D link, RUVSON references, pluggable Processor transformations, independent Evaluator records, human review/choice, receiver delivery, Nemoy witness and reconciliation. Use existing CAS/Ledgers/Outbox/receivers. Acceptance: reproducible end-to-end run manifest; multiple text languages; source/output hashes; evidence/context/alternatives/UNKNOWN; deliberate corruption counterexamples; replay/recovery and CI. |
 | USE-001 | P0 | VERIFIED | Core baseline/release | 0.1.3 source merged; prior unit CI run passed. |
 | USE-002 | P0 | VERIFIED | Nemoy integration | Actual append_to_ledger + read_ledger replay + verify_ledger + IndependentChecker.verify_statement; predecessor tamper detected through next prev_hash link in peer CI. Steward union adds upstream/mirror/injected backend honesty with byte-compatible statement_hash. Canonical publication remains open. |
 | USE-003 | P0 | VERIFIED | Multiagent runtime | Actual PolymathOrchestrator run; AgentReport findings retained as OBSERVATION_ONLY; evidence refs only via resolver; steward union adds evidence_gate/promote_observation (promotion only via ingest-then-assert; bypass denied). |
@@ -21,7 +25,7 @@ Task states: OPEN, IN_PROGRESS, BLOCKED, DONE, VERIFIED. Update this file in eve
 | USE-015 | P1 | VERIFIED | Supervised outbox worker | CLI/process worker, bounded batch metrics, signal shutdown and concurrent-drain protection; no hidden background thread; 58-test CI passed. |
 | USE-016 | P0 | VERIFIED | Evidence-preserving source adapters | Text/JSON/binary/chunked intake; preserve source bytes, provenance, offsets and timing; restart/reassemble from CAS manifest; 64-test CI passed. |
 | USE-017 | P0 | VERIFIED | Pluggable transformation pipeline | Backend-neutral processor contract; immutable source/derived evidence; transformation genealogy, alignment, warnings, quality and failure records; 70-test CI passed. |
-| USE-018 | P0 | VERIFIED | Voice-atlas Faster-Whisper ASR | Thin subprocess adapter to upstream use.transcript/1 CLI; pinned peer checkout, timestamped transcript, language probability and provenance; 75-test CI passed. |
+| USE-018 | P0 | VERIFIED | Adjacent/legacy ASR integration (outside semantic-core scope) | Existing Faster-Whisper adapter remains verified as a separate adjacent capability; audio, voice and phonemes are not the foundation or scope of the P0 written-TEXT semantic-core device. Do not expand this stream as a substitute for text-core work. |
 | USE-019 | P0 | VERIFIED | Singulyar browser translation core + result adapter | Existing upstream browser bridge emits use.translation.result/1; pinned peer tests + Python adapter + Node→Python/TransformationPipeline path passed in merged PR #27 CI. |
 | USE-020 | P0 | VERIFIED | Browser-to-runtime ingress + host capability prototype | Scoped one-use capability, SQLite WAL/FULL receipts, replay/crash recovery, Singulyar callback and JSON/Markdown/CloudEvents E2E passed in PR #27 CI; host/session WSGI prototype + 9 focused tests are present and included in main integration suite. Production identity-provider binding remains deferred. |
 
@@ -138,6 +142,52 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 
 - USE-030 VERIFIED (zai-USE-pid0): drift test `prototype/tests/test_docs_drift.py` (3 tests); STATUS reconciliation r2 — duplicate USE-019 section removed, stale pending markers in USE-017/018/019/020 replaced with recorded run IDs. Red run before the fix caught 1 duplicate title + 4 stale bodies, including the author's own quoting mistake (lesson M-15 in MISTAKES.md). Post-fix suite: 251 tests OK locally (9 skipped peer-gated); root house tests 76 OK. PR #39 merged at `e81c488`; CI on PR head `d1f0c0a`: USE integration run `47539841431` SUCCESS, USE peer integration run `47539841502` SUCCESS, dom-avtomat and pentad SUCCESS.
 
+- Proposed OPEN (see FORECAST_2026-12-05-r2.md): USE-031 server-side translation processor; USE-032 PROV-O JSON-LD @context (JSON-LD receiver already in main from USE-022); USE-033 anti-injection processor contract (source content is data, never instructions); USE-034 streaming ASR with partial evidence; USE-035 durable-execution transport adapter behind the outbox contract; USE-036 ops contour (OTel opt-in adapter, CAS GC/replication, DLQ operator).
+
+
+## P0 mission lock — applies to every agent and every workstream
+- Historical wording note: the earlier phrase **TEXT SEMANTIC CORE DEVICE** confused the text carrier with the core and is superseded. The active P0 goal is **meaning = Discipline of Thinking = culture = human**. Canonical statement: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); existing foundation: https://github.com/rtynbirf/disciplina-myshleniya; coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- The semantic core always operates on written text. Language, writing system, script, grapheme/character, encoding, document format, segmentation, terminology, translation memory, translation and semantic evaluation are text concerns. Audio, sound, voice, phonemes and speech-processing are outside the core's scope; USE-018 remains a separate verified adjacent/legacy capability only.
+- PID0 is the external global environment: primary standards, maintained implementations, current research and reproducible practice. Never limit discovery to one account's repositories.
+- Integration comes before invention: find a maintained solution, verify its real contract/license/coverage, inspect project code for an existing compatible part, then write only missing glue or a proven missing component.
+- TMX/TBX/XLIFF/ICU/Unicode/translation engines/COMET/MetricX/other evaluators are complementary parallel branches that all connect to and strengthen the same device.
+- Every agent/issue/branch/PR must state its concrete contribution to the semantic core and the end-to-end text path.
+
+
+## Authoritative foundation correction — 2026-12-05
+- Earlier phrasing "text semantic core" was too narrow and is superseded. The core is **meaning = Discipline of Thinking = culture = human**. Text is the written carrier/evidence and the USE exchange path, not the meaning itself and not a privileged language.
+- Canonical foundation: https://github.com/rtynbirf/disciplina-myshleniya (PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ; PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН). Canonical house rules: https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md
+- Integrate the existing Discipline of Thinking apparatus: claims, sources, evidence, dependency groups, context, contradictions, forks, hypothesis/test/observation versioning, isolation-error audit, scalar practices and append-only history. Do not rebuild it as a new ontology.
+- The USE carrier remains written text in any supported language/writing system. No language is the semantic foundation. Translation and text processors are supporting transformations, not the core.
+- Audio/sound/voice/phonemes do not define the core. All language/terminology/translation/evaluation workstreams remain complementary.
+
+## Execution priorities for USE-000 (authoritative)
+
+**P0 — compose the actual device**
+- USE-050: connect the existing Discipline of Thinking engine into USE.
+- USE-051: connect verified semantic material from RUVSON after measuring exact annotation coverage and provenance.
+- USE-052: compose and test the end-to-end path. This depends on the real interfaces established by USE-050/051 but preparatory work may proceed in parallel.
+- Preserve human choice, culture, context, evidence, contradictions, alternatives and unknowns.
+
+**P1 — complementary text resources/processors (parallel, one does not exclude another)**
+- Existing issues #43–#48: XLIFF, TMX, TBX, ICU/Unicode, translation engines and COMET/MetricX evaluators. Each is a supporting component of USE-000, not a separate final objective.
+
+**P2 — coverage and reliability**
+- Expand language/writing-system coverage and semantic reference corpora.
+- Evaluate document-level context, terminology consistency, omissions, additions and meaning drift.
+- Exercise multiple receivers; publish reproducible benchmarks and counterexamples.
+
+Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Thinking (existing foundation) → USE (execution/integration mechanism) → text/languages (carriers) → adapters/evaluators (supporting components). Read SEMANTIC_CORE_MISSION.md.
+
+## USE-000 priority-plan merge evidence — 2026-12-05
+- Execution hierarchy and P0/P1/P2 plan merged through PR #52: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Post-merge main CI: USE integration run `47554865059` SUCCESS; USE peer integration run `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+- Next P0 work remains open as USE-050 (Discipline of Thinking → USE), USE-051 (RUVSON semantic corpus inventory/bridge), USE-052 (compose end-to-end mechanism). These are not marked complete by a documentation/priority merge.
+
+
+## Canonical architecture
+- `SEMANTIC_CORE_ARCHITECTURE.md` is the authoritative system architecture for USE-000/050/051/052: real nodes, existing interfaces, data ownership, run sequence, cross-system DTOs, outbox/reconciliation, known gaps and acceptance scenario.
+- No task may implement a competing schema or central database. Use the existing D and U stores and connect them by stable IDs/SHA/run_id.
 - USE-031 (zai-USE-pid0 session, branch `use/031-server-translation-2026-12-06`, 2026-12-06): implemented `use/translation_server.py` (`ServerTranslationProcessor`, `TranslationBackend` protocol, `BackendTranslation`) behind the USE-017 Processor contract; exported from the package; 12 tests in `tests/test_server_translation.py` (pipeline/CAS provenance, loss report on missing alignment, QE-metrics passthrough, same-language/unchanged-text declaration, failure recording without derived evidence, non-UTF-8 rejection, instruction-like source travels as data, strict_evidence claim on translation output, deterministic EN→ES golden pair). Local: 263 tests OK (9 skipped peer-gated); ruff 0 new findings on touched files. No MT engine bundled; backend identity recorded in derived evidence. Register row stays IN_PROGRESS until PR CI is green; real QE on own control pairs remains the open quality gate.
 
 - Proposed OPEN (see FORECAST_2026-12-05-r2.md): USE-031 server-side translation processor (claimed 2026-12-06, see above); USE-032 PROV-O JSON-LD @context (JSON-LD receiver already in main from USE-022); USE-033 anti-injection processor contract (source content is data, never instructions; boundary already documented in `use/translation_server.py`); USE-034 streaming ASR with partial evidence; USE-035 durable-execution transport adapter behind the outbox contract; USE-036 ops contour (OTel opt-in adapter, CAS GC/replication, DLQ operator).

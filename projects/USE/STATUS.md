@@ -293,6 +293,71 @@ This audit currently proves that the tested pipeline and projections preserve th
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
 
 
+## Historical checkpoint — earlier text-carrier wording (superseded by the semantic-core foundation correction)
+- Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
+- Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- The semantic core always processes written text: content across languages, scripts, writing systems, character systems, encodings and text formats. Audio, sound, voice, phonemes and speech processing are not its subject or architectural foundation. Existing ASR/audio work stays adjacent/legacy and must not redirect core development.
+- The objective is assembly: identify the best working global solutions (PID0), inspect project implementations, connect compatible parts and write only the missing glue or a proven missing component. Do not invent duplicate formats, ontologies, engines or monoliths.
+- TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, terminology, translation memory, segmentation, alignment and semantic evaluation are complementary parallel branches serving one device. One does not exclude another.
+- Every agent contribution must name its connection to the text semantic core and show how it advances the end-to-end written-text path.
+- This checkpoint supersedes prior broad "arbitrary modalities" formulations for the semantic-core objective; historical entries remain intact for traceability.
+
+
+## AUTHORITATIVE P0 FOUNDATION CORRECTION — 2026-12-05
+
+The project owner corrected the earlier "TEXT SEMANTIC CORE" wording: it confused the carrier with the core. This section supersedes that narrow formulation.
+
+**SEMANTIC CORE = MEANING = DISCIPLINE OF THINKING = CULTURE = HUMAN.**
+
+Canonical existing source: [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya). Its README and foundation documents define:
+- PID0 = БЫТИЕ
+- PID1 = СОЗНАНИЕ
+- БЫТИЕ → СОЗНАНИЕ
+- PID1 = ЧЕЛОВЕК = ОПЫТ = ХОЗЯИН
+
+The repository is not merely philosophical reference material: it contains an executable prototype with claims, source snapshots, evidence links and dependency groups, context dimensions, contradiction preservation, versioned hypotheses/tests/observations, isolation-error audit, scalar-practice registry, append-only event history and the finite-state Discipline of Thinking automaton.
+
+**Text's place:** USE takes and emits written text, in any supported language and writing system. Text is the carrier/expression/evidence; it is not the semantic core itself. No natural language is privileged. Translation, normalization, segmentation, XLIFF/TMX/TBX, Unicode and evaluators are supporting mechanisms. The semantic core is grounded in human meaning, culture and the Discipline of Thinking. Audio/sound/voice/phonemes do not define its foundation.
+
+**Required next integration:** connect the existing `disciplina-myshleniya` apparatus to USE's text transformation/evidence/provenance path. Map existing structures before adding anything; do not rebuild its rules, PID0/PID1 foundation, context model, contradiction handling or evidence discipline as a new ontology.
+Canonical house law: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md).
+
+## USE-000 execution hierarchy and priorities — 2026-12-05 (authoritative)
+
+### Correct hierarchy
+- **Semantic core:** meaning = Discipline of Thinking = culture = human.
+- **Existing foundation:** executable `disciplina-myshleniya` mechanism (PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ; PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН).
+- **USE:** execution, integration, transformation and exchange mechanism; USE is not itself the semantic core.
+- **Carriers:** written text in any supported language/writing system; no language is privileged.
+- **Supporting components:** TMX/TBX/XLIFF/ICU/Unicode, translation engines, terminology/memory and COMET/MetricX/other evaluators.
+
+### P0 — build the actual device
+1. Connect the existing Discipline of Thinking engine to USE without duplicating models (USE-050).
+2. Connect verified RUVSON semantic material after measuring actual line/song annotation coverage and provenance (USE-051).
+3. Compose and test one end-to-end execution path across the foundation, text processors, independent evaluation and written receiver (USE-052).
+4. Preserve human choice, culture, evidence, context, relations, contradictions, alternatives and unknowns.
+
+### P1 — parallel complementary integrations
+TMX, TBX, XLIFF, ICU/Unicode/CLDR/BCP 47, multiple translation engines and COMET/MetricX/other evaluators proceed in parallel. They serve USE-000; none is a separate final objective.
+
+### P2 — coverage and reliability
+Broaden languages/writing systems and semantic references; evaluate document context, terminology consistency, omissions, additions and meaning drift; exercise multiple receivers and reproducible benchmarks.
+
+Task register: `TASKS.md`. Canonical mission: `SEMANTIC_CORE_MISSION.md`. Existing foundation: https://github.com/rtynbirf/disciplina-myshleniya. Existing semantic corpus: https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics.
+
+## Semantic-core execution plan — merged and CI-verified
+- PR #52 merged into main: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Canonical hierarchy now recorded: semantic core = meaning/Discipline of Thinking/culture/human; existing Discipline of Thinking is the foundation; USE is the execution/integration mechanism; written text in any supported language is the carrier; TMX/TBX/XLIFF/ICU/Unicode/translation engines/evaluators are complementary components.
+- P0 implementation queue: USE-050 connect Discipline of Thinking to USE; USE-051 inventory and connect verified RUVSON semantic records; USE-052 compose and test the end-to-end mechanism.
+- Post-merge main CI: USE integration `47554865059` SUCCESS; USE peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+- The merge establishes the mission and task plan; it does not mark USE-050/051/052 as implemented.
+
+
+## Unified device architecture recorded — 2026-12-05
+- Canonical architecture: `SEMANTIC_CORE_ARCHITECTURE.md` (v0.1). It maps actual D/U/R/N/P/A/H nodes, verified existing interfaces, component data ownership, run_id flow, DTO contracts, dual-ledger/outbox recovery, semantic states, P0/P1/P2 priorities and known missing seams.
+- Architectural decision: one logical device, thin USE composition root, existing specialized stores remain with their current owners. No central ontology/store or reimplementation of Discipline of Thinking.
+- Crucial current gaps remain OPEN: no DisciplineGateway in USE; no RUVSONCorpusAdapter; no SemanticCoreCoordinator; no durable cross-system mapping journal; D external idempotency support is incomplete.
+- Implementation order is now concrete: USE-050 D↔U, USE-051 R↔U, USE-052 composition root/end-to-end. Architecture documentation is not counted as implementation completion.
 ## USE-031 server-side translation processor — 2026-12-06 (agent zai-USE-pid0, branch `use/031-server-translation-2026-12-06`)
 
 ### What changed and why
