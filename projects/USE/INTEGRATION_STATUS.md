@@ -217,3 +217,11 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - Deterministic identity + specification hash make exact retries replay without a duplicate ledger event; conflicting reuse is rejected by the adapter contract.
 - Added tests for observation persistence, no claim promotion and retry idempotency.
 - CI must execute the pinned RUVSON checkout tests; the earlier 300-test run occurred before the peer-path environment variable was active and skipped all five corpus-specific tests. That run is not evidence for the RUVSON adapter.
+
+### USE-052 — canonical RUVSON track intake into USE/CAS
+- Extends the adapter from catalog discovery to real source intake for canonical registry tracks.
+- `ingest_song_sources(runtime, cas, song_number)` accepts only a registry track whose source transcript and LRC both exist and match the registry SHA-256 pins.
+- Both original byte streams enter the existing ContentAddressedStore through the existing TextSourceAdapter; USE evidence records preserve source refs, hashes and RUVSON registry provenance.
+- Catalog unit references to that song are attached as one `OBSERVATION_ONLY` record with `mapping_basis=catalog song-number reference`. Granularity is explicitly track-level; no line/timestamp alignment, audio verification or semantic truth is claimed.
+- Exact retry reuses both evidence records and the observation; ASR-only 69/70 cannot pass the canonical-track gate.
+- Added real-peer tests against song 1, exact retry, and rejection of song 69. CI execution pending.
