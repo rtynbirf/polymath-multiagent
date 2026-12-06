@@ -45,7 +45,7 @@ def test_architecture_binds_the_law_to_all_system_nodes() -> None:
     architecture = read(ARCHITECTURE)
     assert "LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md" in architecture
     assert "PRESENT_UNCONNECTED" in architecture
-    assert "самоподтверждение" in architecture
+    assert "самоописание не считается внешней независимой проверкой" in architecture
 
 
 def test_readme_exposes_the_law_as_a_canonical_entry_point() -> None:
