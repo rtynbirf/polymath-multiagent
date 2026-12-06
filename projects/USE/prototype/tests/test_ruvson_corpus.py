@@ -177,5 +177,26 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
             self.assertEqual(len(runtime.semantic_state()["observations"]), 1)
             self.assertEqual(runtime.semantic_state()["claims"], [])
 
+    def test_song_ingestion_replays_after_use_ledger_restart(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ledger = root / "use-events.jsonl"
+            cas = ContentAddressedStore(root / "cas")
+            first_runtime = USE(ledger_path=ledger)
+            first = self.adapter.ingest_song_sources(first_runtime, cas, 1)
+            event_count = len(first_runtime.ledger.events)
+
+            restarted = USE(ledger_path=ledger)
+            replay = self.adapter.ingest_song_sources(restarted, cas, 1)
+            self.assertEqual(replay["status"], "REPLAYED")
+            self.assertEqual(replay["evidence_refs"], first["evidence_refs"])
+            self.assertEqual(len(restarted.ledger.events), event_count)
+            self.assertEqual(len(restarted.evidence), 2)
+            self.assertEqual(len(restarted.observations), 1)
+            self.assertEqual(restarted.ledger.verify()[0], True)
+
+
 if __name__ == "__main__":
     unittest.main()
