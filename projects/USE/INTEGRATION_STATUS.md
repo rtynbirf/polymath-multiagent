@@ -209,3 +209,11 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - OPE-1 candidates retain UNKNOWN and direction UNDETERMINED.
 - Peer tests verify registry-pinned bytes, 69/70 ASR boundary, unit granularity and relation-candidate status. User-triggered peer workflow run `47667414942` SUCCESS on code/workflow commit `e066364c98de07ab81f31006fb75898afed31d67`; all 5 RUVSON tests passed and the full USE suite ran 300 tests, OK.
 - Boundary: the adapter resolves corpus records only; composition with DisciplineGateway, processor results and a shared SemanticRun remains open.
+
+## USE-051 — RUVSON catalog → USE observation bridge (PR #65)
+- Pinned source: `rtynbirf/ruvson@d848e304890b01998585da0a293c9041bb4d0ea7`.
+- `integrations/ruvson_corpus.py` resolves the existing catalog/registry/OPE-1 records and can append a catalog-unit lookup to the existing USE ledger through `USE.add_observation()`.
+- The appended record is explicitly `OBSERVATION_ONLY`, carries catalog and registry SHA-256 provenance, and states `mapping_to_source=NOT_ESTABLISHED`. It does not create a claim or assert that a song-level catalog reference applies to a particular line or recording.
+- Deterministic identity + specification hash make exact retries replay without a duplicate ledger event; conflicting reuse is rejected by the adapter contract.
+- Added tests for observation persistence, no claim promotion and retry idempotency.
+- CI must execute the pinned RUVSON checkout tests; the earlier 300-test run occurred before the peer-path environment variable was active and skipped all five corpus-specific tests. That run is not evidence for the RUVSON adapter.
