@@ -142,7 +142,7 @@ def test_law_does_not_hardcode_a_universal_effective_judge_count() -> None:
     assert "Не переносить опубликованное значение эффективного числа судей" in law
     assert "корреляций ошибок" in law
     assert "CONSISTENT_WITNESSES" in law
-    assert "n_eff = N² / sum(R_ij)" in law
+    assert "n_eff = N² * mean(var_i) / sum(Cov_ij)" in law
 
 
 def test_presence_coverage_schema_is_valid_and_has_no_global_absent_verdict() -> None:
