@@ -90,3 +90,96 @@ class DisciplineGatewayPeerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def _captured_source_and_claim(self):
+        captured = self.capture()
+        claim = self.model.create_claim(
+            "PID1",
+            "The supplied source contains the human-authored statement under review.",
+            "observation",
+            {"scope": "one supplied text", "conditions": "test fixture"},
+        )
+        return captured, claim
+
+    def test_use_source_links_to_existing_human_position_without_creating_a_claim(self):
+        captured, claim = self._captured_source_and_claim()
+        before_claims = len(self.model.state()["claims"])
+        result = self.gateway.link_use_evidence_to_claim(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="records",
+            dependency_group="source:ev-source-001",
+            method="USE immutable source capture",
+            conditions="source text supplied in the test fixture",
+        )
+        self.assertEqual(result["status"], "LINKED")
+        state = self.model.state()
+        self.assertEqual(len(state["claims"]), before_claims)
+        linked = next(item for item in state["claims"]
+                      if item["claim_id"] == claim["payload"]["claim_id"])
+        self.assertEqual(len(linked["evidence"]), 1)
+        self.assertEqual(linked["evidence"][0]["source_id"], captured["discipline_source_id"])
+        self.assertEqual(linked["evidence"][0]["relation"], "records")
+
+    def test_use_evidence_link_exact_retry_is_idempotent(self):
+        captured, claim = self._captured_source_and_claim()
+        args = dict(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="supports",
+            dependency_group="source:ev-source-001",
+            method="USE source link",
+            conditions="same fixture",
+        )
+        first = self.gateway.link_use_evidence_to_claim(**args)
+        count = len(self.store.events())
+        second = self.gateway.link_use_evidence_to_claim(**args)
+        self.assertEqual(second["status"], "REPLAYED")
+        self.assertEqual(second["discipline_evidence_id"], first["discipline_evidence_id"])
+        self.assertEqual(len(self.store.events()), count)
+
+    def test_use_evidence_link_rejects_changed_semantics_for_same_identity(self):
+        captured, claim = self._captured_source_and_claim()
+        args = dict(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="supports",
+            dependency_group="source:ev-source-001",
+            method="USE source link",
+            conditions="same fixture",
+        )
+        self.gateway.link_use_evidence_to_claim(**args)
+        args["relation"] = "opposes"
+        with self.assertRaises(DisciplineIdempotencyConflict):
+            self.gateway.link_use_evidence_to_claim(**args)
+
+    def test_reconciles_evidence_created_before_link_receipt(self):
+        captured, claim = self._captured_source_and_claim()
+        evidence = self.model.link_evidence(
+            claim["payload"]["claim_id"],
+            captured["discipline_source_id"],
+            "records",
+            "source:ev-source-001",
+            "USE source link",
+            "same fixture",
+        )
+        result = self.gateway.link_use_evidence_to_claim(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="records",
+            dependency_group="source:ev-source-001",
+            method="USE source link",
+            conditions="same fixture",
+        )
+        self.assertEqual(result["discipline_evidence_id"], evidence["payload"]["evidence_id"])
+        self.assertEqual(result["status"], "LINKED")
+        self.assertEqual(len(self.model.state()["claims"][0]["evidence"]), 1)
+
