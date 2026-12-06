@@ -198,5 +198,32 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
             self.assertEqual(restarted.ledger.verify()[0], True)
 
 
+    def test_coverage_manifest_inventories_five_dossiers_and_verifies_ope_packages(self):
+        manifest = self.adapter.coverage_manifest()
+        self.assertEqual(manifest["schema"], "ruvson.coverage-manifest/1")
+        self.assertEqual(manifest["commit"], "d848e304890b01998585da0a293c9041bb4d0ea7")
+        self.assertEqual(manifest["inventory"]["reconciliation_dossier_count"], 5)
+        self.assertEqual(manifest["inventory"]["reconciliation_dossier_song_numbers"], [1, 9, 11, 25, 32])
+        self.assertEqual(manifest["inventory"]["reconciliation_dossiers_without_markdown_pair"], 0)
+        self.assertEqual(len(manifest["reconciliation_dossiers"]), 5)
+        self.assertTrue(all(item["json"]["sha256"] for item in manifest["reconciliation_dossiers"]))
+        self.assertTrue(all(item["markdown"]["status"] == "PRESENT_AT_PINNED_COMMIT"
+                            for item in manifest["reconciliation_dossiers"]))
+        self.assertEqual(len(manifest["ope1"]["packages"]), 7)
+        self.assertTrue(all(item["package"]["status"] == "PRESENT_HASH_VERIFIED"
+                            for item in manifest["ope1"]["packages"]))
+        self.assertEqual(manifest["coverage_gaps"]["ope_packages_without_hash_verified_file"], [])
+        self.assertEqual(manifest["coverage_gaps"]["dossiers_without_markdown_pair"], [])
+        self.assertEqual(manifest["coverage_gaps"]["catalog_song_numbers_without_canonical_registry_track"], [69, 70])
+        self.assertEqual(
+            {item["status_as_recorded"] for item in manifest["ope1"]["quote_checks"]},
+            {"VERIFIED_AT", "ABSENCE_VERIFIED"},
+        )
+        self.assertTrue(all(
+            item["interpretation"] == "RAW_VERIFIER_OUTPUT_NOT_PROMOTED_TO_GLOBAL_ABSENCE_OR_TRUTH"
+            for item in manifest["ope1"]["quote_checks"]
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
