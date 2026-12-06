@@ -28,11 +28,13 @@ class RuvsonCorpusAdapter:
         self.catalog_path = self.root / "data" / "RUVSON_vse_smysly.json"
         self.registry_path = self.root / "data" / "lyrics" / "registry.json"
         self.summary_path = self.root / "data" / "ope1_bridge_v011" / "bridge_summary.json"
+        self.source_commit = "d848e304890b01998585da0a293c9041bb4d0ea7"
         self.catalog = self._load_json(self.catalog_path)
         self.registry = self._load_json(self.registry_path)
         self.bridge_summary = self._load_json(self.summary_path)
         self.catalog_sha256 = _sha256(self.catalog_path.read_bytes())
         self.registry_sha256 = _sha256(self.registry_path.read_bytes())
+        self.summary_sha256 = _sha256(self.summary_path.read_bytes())
         self._units: dict[str, dict[str, Any]] = {}
         for class_record in self.catalog.get("classes", []):
             for group in class_record.get("groups", []):
@@ -172,21 +174,155 @@ class RuvsonCorpusAdapter:
             "catalog_sha256": self.catalog_sha256,
         }
 
+    def dossier_inventory(self) -> list[dict[str, Any]]:
+        """Inventory the five existing song-reconciliation dossiers without flattening their verdicts."""
+        directory = self.root / "сверка"
+        records = []
+        for json_path in sorted(directory.glob("*.json")):
+            raw = json_path.read_bytes()
+            try:
+                dossier = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise RuvsonCorpusError(f"invalid reconciliation dossier: {json_path.name}") from exc
+            if not isinstance(dossier, dict):
+                raise RuvsonCorpusError(f"reconciliation dossier must be an object: {json_path.name}")
+            md_path = json_path.with_suffix(".md")
+            song_label = dossier.get("песня")
+            first_token = song_label.split(" ", 1)[0] if isinstance(song_label, str) else ""
+            song_number = int(first_token) if first_token.isdigit() else None
+            records.append({
+                "song_number": song_number,
+                "song_label": song_label,
+                "json": {
+                    "path": str(json_path.relative_to(self.root)),
+                    "sha256": _sha256(raw),
+                    "status": "PRESENT_AT_PINNED_COMMIT",
+                },
+                "markdown": {
+                    "path": str(md_path.relative_to(self.root)) if md_path.is_file() else None,
+                    "sha256": _sha256(md_path.read_bytes()) if md_path.is_file() else None,
+                    "status": "PRESENT_AT_PINNED_COMMIT" if md_path.is_file() else "NOT_FOUND_WITHIN_SNAPSHOT",
+                },
+                "reference_text": dossier.get("эталон"),
+                "audio_reference": dossier.get("аудио"),
+                "chunks": dossier.get("кусков"),
+                "words_in_text": dossier.get("слов_в_тексте"),
+                "words_in_audio": dossier.get("слов_в_аудио"),
+                "word_match_percent": dossier.get("совпадение_слов_%"),
+                "asr_noise_percent": dossier.get("asr_шум_%"),
+                "filtered_chunks": dossier.get("кусков_фильтр"),
+                "transliterated_words": dossier.get("слов_из_транслита"),
+                "discrepancy_count": dossier.get("расхождений"),
+                "reconciliation_entries": len(dossier.get("реестр", [])),
+                "verdict_as_recorded": dossier.get("вердикт", "NOT_DECLARED"),
+                "granularity": "song_dossier_with_recorded_ASR_differences",
+            })
+        return records
+
     def relation_candidates(self) -> list[dict[str, Any]]:
-        """Return OPE-1 candidate records without promoting UNKNOWN or direction."""
-        return [
-            {
+        """Return OPE-1 candidates with actual package hash checks; never promote UNKNOWN."""
+        records = []
+        for item in self.bridge_summary.get("packages", []):
+            declared = item.get("package_sha256")
+            expected = declared.removeprefix("sha256:") if isinstance(declared, str) else None
+            relative_path = f"data/ope1_bridge_v011/{item.get('file')}" if item.get("file") else None
+            package = self._file_record(relative_path, expected)
+            records.append({
                 "pool_record": item.get("pool_record"),
                 "pair": item.get("pair"),
                 "package_file": item.get("file"),
-                "package_sha256": item.get("package_sha256"),
+                "declared_package_sha256": declared,
+                "package": package,
                 "verifier_verdict": item.get("verifier_verdict", "UNKNOWN"),
                 "reason_codes": list(item.get("reason_codes", [])),
                 "state": item.get("state", "UNKNOWN"),
                 "direction": "UNDETERMINED",
+            })
+        return records
+
+    def quote_checks(self) -> list[dict[str, Any]]:
+        """Expose OPE-1 quote-check output verbatim, including its declared scope/status."""
+        return [
+            {
+                **item,
+                "status_as_recorded": item.get("status", "UNKNOWN"),
+                "interpretation": "RAW_VERIFIER_OUTPUT_NOT_PROMOTED_TO_GLOBAL_ABSENCE_OR_TRUTH",
             }
-            for item in self.bridge_summary.get("packages", [])
+            for item in self.bridge_summary.get("quote_checks", [])
         ]
+
+    def coverage_manifest(self) -> dict[str, Any]:
+        """Machine-readable inventory of catalog, registry, dossiers and OPE-1 artifacts."""
+        inventory = self.inventory()
+        tracks = [
+            self.resolve_song(number)
+            for number in sorted(self._tracks)
+        ]
+        catalog_references = [
+            self.resolve_song(number)
+            for number in inventory["catalog_song_references"]
+        ]
+        dossiers = self.dossier_inventory()
+        packages = self.relation_candidates()
+        summary_record = {
+            "path": "data/ope1_bridge_v011/bridge_summary.json",
+            "sha256": self.summary_sha256,
+            "status": "PRESENT_AT_PINNED_COMMIT",
+            "probe_sha256": self.bridge_summary.get("probe_sha256"),
+            "history_head_sha256": self.bridge_summary.get("history_head_sha256"),
+            "lineage_chain": self.bridge_summary.get("lineage_chain", []),
+            "honest_note": self.bridge_summary.get("honest_note"),
+        }
+        return {
+            "schema": "ruvson.coverage-manifest/1",
+            "repository": "rtynbirf/ruvson",
+            "commit": self.source_commit,
+            "inventory": inventory,
+            "catalog": {
+                "path": "data/RUVSON_vse_smysly.json",
+                "sha256": self.catalog_sha256,
+                "version": self.catalog.get("meta", {}).get("version"),
+                "units": [
+                    {
+                        "unit_id": unit_id,
+                        "class_code": unit.get("class_code"),
+                        "class_name": unit.get("class_name"),
+                        "group_name": unit.get("group_name"),
+                        "song_numbers": list(unit.get("songs", [])),
+                        "axes": list(unit.get("axes", [])),
+                        "granularity": "song_level_reference_not_line_annotation",
+                    }
+                    for unit_id, unit in sorted(self._units.items())
+                ],
+            },
+            "registry": {
+                "path": "data/lyrics/registry.json",
+                "sha256": self.registry_sha256,
+                "canonical_tracks": tracks,
+            },
+            "catalog_song_references": catalog_references,
+            "reconciliation_dossiers": dossiers,
+            "ope1": {
+                "summary": summary_record,
+                "packages": packages,
+                "quote_checks": self.quote_checks(),
+                "verifier_boundary": "UNKNOWN/UNVERIFIED/UNDETERMINED and raw quote-check statuses are preserved; no relation or global absence is inferred",
+            },
+            "coverage_gaps": {
+                "catalog_song_numbers_without_canonical_registry_track": [
+                    number for number in inventory["catalog_song_references"]
+                    if number not in self._tracks
+                ],
+                "dossiers_without_markdown_pair": [
+                    item["song_number"] for item in dossiers
+                    if item["markdown"]["status"] != "PRESENT_AT_PINNED_COMMIT"
+                ],
+                "ope_packages_without_hash_verified_file": [
+                    item["pool_record"] for item in packages
+                    if item["package"]["status"] != "PRESENT_HASH_VERIFIED"
+                ],
+            },
+        }
 
     def inventory(self) -> dict[str, Any]:
         referenced_songs = sorted({
