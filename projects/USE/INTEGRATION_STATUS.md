@@ -224,4 +224,4 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - Both original byte streams enter the existing ContentAddressedStore through the existing TextSourceAdapter; USE evidence records preserve source refs, hashes and RUVSON registry provenance.
 - Catalog unit references to that song are attached as one `OBSERVATION_ONLY` record with `mapping_basis=catalog song-number reference`. Granularity is explicitly track-level; no line/timestamp alignment, audio verification or semantic truth is claimed.
 - Exact retry reuses both evidence records and the observation; ASR-only 69/70 cannot pass the canonical-track gate.
-- Added real-peer tests against song 1, exact retry, and rejection of song 69. CI execution pending.
+- Added real-peer tests against song 1, exact retry, and rejection of song 69. Pinned-peer CI run 47668699703 SUCCESS: 305 USE tests, OK; all 8 RUVSON adapter tests passed. The earlier 300-test run with 5 skipped corpus cases is superseded.
