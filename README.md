@@ -61,6 +61,28 @@
 > **Одно другое не исключает.**
 > *Skills complement — never exclude.*
 
+## 🎯 Главная цель USE — единое устройство семантического ядра
+
+**СЕМАНТИЧЕСКОЕ ЯДРО = СМЫСЛ = ДИСЦИПЛИНА МЫШЛЕНИЯ = КУЛЬТУРА = ЧЕЛОВЕК.**
+
+Иерархия проекта:
+1. **Смысловое ядро** — человеческий смысл, культура и дисциплина мышления.
+2. **Дисциплина мышления** — существующее исполняемое основание: PID0=БЫТИЕ, PID1=СОЗНАНИЕ, БЫТИЕ→СОЗНАНИЕ; PID1=ЧЕЛОВЕК=ОПЫТ=ХОЗЯИН.
+3. **USE** — исполнительный механизм интеграции, преобразования и обмена, который соединяет это основание с реальными текстовыми процессорами и приёмниками.
+4. **Текст и языки** — формы выражения и свидетельства; ни один язык не является основой.
+5. **TMX, TBX, XLIFF, ICU/Unicode, переводчики, COMET/MetricX и другие средства** — взаимодополняющие компоненты одного устройства.
+
+Первичная задача — соединить уже существующую [«Дисциплину мышления»](https://github.com/rtynbirf/disciplina-myshleniya) с USE, подключить проверенный семантический материал [RUVSON](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics) и собрать единый сквозной механизм. Реальные покрытия и границы данных проверяются, ничего не предполагается заранее.
+
+- [Каноническая миссия и приоритеты](projects/USE/SEMANTIC_CORE_MISSION.md)
+- [Закон наличия и незамыкания на себя](projects/USE/LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md) — не искать повторно существующее и не подтверждать себя собой
+- [Coverage Manifest schema](projects/USE/schemas/presence-coverage-manifest.schema.json) — проверяемые границы заявления NOT_FOUND_WITHIN_SCOPE
+- [Дисциплина мышления — исходный исполняемый механизм](https://github.com/rtynbirf/disciplina-myshleniya)
+- [RUVSON — тексты и существующие смысловые материалы](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics)
+- [Канонический свод](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md)
+- [Главная задача P0 — Issue #49](https://github.com/rtynbirf/polymath-multiagent/issues/49)
+- [Реестр задач USE](projects/USE/TASKS.md)
+
 **polymath-multiagent** — микро-оркестратор параллельных ИИ-агентов, в котором философия
 зашита прямо в код: агенты с разными навыками работают **одновременно**, дополняют
 друг друга и физически не могут дублировать навыки друг друга. Пока другие фреймворки
@@ -481,5 +503,6 @@ The multi-agent crew also contributes to **USE**: an open, persistent integratio
 - [Agent contribution contract](projects/USE/AGENTS.md) — mandatory instructions for every agent; continue from the checkpoint, do not restart.
 - [Current project status](projects/USE/STATUS.md) — verified/partial/unverified state and exact next steps.
 - [Shared task register](projects/USE/TASKS.md) — complementary parallel work packages and acceptance criteria.
+- [Unified semantic-core architecture](projects/USE/SEMANTIC_CORE_ARCHITECTURE.md) — actual nodes, interfaces, data ownership, execution flow, contracts, gaps, and P0 assembly plan.
 
 **Rule:** polymath = multiagent. The current assistant contributes as a polymath too; any other capable agent may join, claim an unblocked task, inspect the evidence, implement, test, and update the handoff. The project state lives in versioned files and reproducible tests, not in one chat or one agent's memory.

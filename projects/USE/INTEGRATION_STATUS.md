@@ -132,3 +132,105 @@ This is preservation verification, not a semantic-quality certification of the t
 - Mutations for participant-role swap, negation loss and quantity drift produce per-invariant FAIL records.
 - USE integration run 47538299151 SUCCESS (248 tests, 2 skipped); USE peer integration run 47538299165 SUCCESS.
 - This is controlled semantic-frame audit evidence, not a model-quality certification.
+
+
+## Historical checkpoint — earlier text-carrier wording (superseded by the semantic-core foundation correction)
+- Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
+- Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
+- The semantic core always processes written text: content across languages, scripts, writing systems, character systems, encodings and text formats. Audio, sound, voice, phonemes and speech processing are not its subject or architectural foundation. Existing ASR/audio work stays adjacent/legacy and must not redirect core development.
+- The objective is assembly: identify the best working global solutions (PID0), inspect project implementations, connect compatible parts and write only the missing glue or a proven missing component. Do not invent duplicate formats, ontologies, engines or monoliths.
+- TMX, TBX, XLIFF, ICU/Unicode, translation engines, COMET/MetricX, terminology, translation memory, segmentation, alignment and semantic evaluation are complementary parallel branches serving one device. One does not exclude another.
+- Every agent contribution must name its connection to the text semantic core and show how it advances the end-to-end written-text path.
+- This checkpoint supersedes prior broad "arbitrary modalities" formulations for the semantic-core objective; historical entries remain intact for traceability.
+
+
+## AUTHORITATIVE P0 FOUNDATION CORRECTION — 2026-12-05
+
+The project owner corrected the earlier "TEXT SEMANTIC CORE" wording: it confused the carrier with the core. This section supersedes that narrow formulation.
+
+**SEMANTIC CORE = MEANING = DISCIPLINE OF THINKING = CULTURE = HUMAN.**
+
+Canonical existing source: [rtynbirf/disciplina-myshleniya](https://github.com/rtynbirf/disciplina-myshleniya). Its README and foundation documents define:
+- PID0 = БЫТИЕ
+- PID1 = СОЗНАНИЕ
+- БЫТИЕ → СОЗНАНИЕ
+- PID1 = ЧЕЛОВЕК = ОПЫТ = ХОЗЯИН
+
+The repository is not merely philosophical reference material: it contains an executable prototype with claims, source snapshots, evidence links and dependency groups, context dimensions, contradiction preservation, versioned hypotheses/tests/observations, isolation-error audit, scalar-practice registry, append-only event history and the finite-state Discipline of Thinking automaton.
+
+**Text's place:** USE takes and emits written text, in any supported language and writing system. Text is the carrier/expression/evidence; it is not the semantic core itself. No natural language is privileged. Translation, normalization, segmentation, XLIFF/TMX/TBX, Unicode and evaluators are supporting mechanisms. The semantic core is grounded in human meaning, culture and the Discipline of Thinking. Audio/sound/voice/phonemes do not define its foundation.
+
+**Required next integration:** connect the existing `disciplina-myshleniya` apparatus to USE's text transformation/evidence/provenance path. Map existing structures before adding anything; do not rebuild its rules, PID0/PID1 foundation, context model, contradiction handling or evidence discipline as a new ontology.
+Canonical house law: [edinyy-svod / Constitution 4.3](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md).
+
+## Integration target — semantic core, foundation, runtime and carriers
+
+This is the governing integration hierarchy:
+1. Semantic core = meaning / Discipline of Thinking / culture / human.
+2. Existing `disciplina-myshleniya` implementation = operational human-oriented foundation.
+3. USE = execution, integration, transformation and exchange mechanism.
+4. Written text in any supported language = expression/carrier/evidence; no preferred language.
+5. TMX/TBX/XLIFF/ICU/Unicode/translation engines/COMET/MetricX = complementary adapters/resources/evaluators.
+
+### P0 integration work
+- USE-050: map and connect the existing Discipline of Thinking claims, evidence, context, contradictions, forks, hypothesis/test/observation versioning, scalar registry and automaton into USE runtime.
+- USE-051: inspect RUVSON texts and semantic catalogue/analyses; measure actual annotation granularity and provenance; connect only verified records through a thin corpus adapter.
+- USE-052: compose the real end-to-end path and test context, meaning, alternatives, uncertainty and human-controlled output.
+
+### P1 parallel workstreams
+TMX (#44), TBX (#45), ICU (#46), translation engines (#47), COMET/MetricX (#48) and XLIFF (#43) are mutually complementary. They must use shared interfaces and converge on USE-000.
+
+### P2 expansion
+Language/script coverage, independent references, document-level context/terminology evaluation, multiple receivers and reproducible public benchmarks.
+
+Do not confuse preservation of fields with preservation of meaning. Do not equate USE with the semantic core. Do not invent new foundation models while suitable working mechanisms already exist.
+
+## Semantic-core assembly plan — PR #52
+- Merge: `7d0765a25f9cc1481ffee2475cbbc7205586ae35`.
+- Hierarchy: meaning/Discipline of Thinking/culture/human = semantic core; Discipline of Thinking repository = existing operational foundation; USE = execution/integration/transformation/exchange; text/language = carrier; standards and processors = supporting components.
+- P0: USE-050 Discipline of Thinking runtime bridge; USE-051 verified RUVSON corpus bridge; USE-052 end-to-end composition and verification.
+- P1 components (XLIFF/TMX/TBX/ICU/translation engines/COMET-MetricX) proceed in parallel and converge on the same runtime.
+- Post-merge checks: USE integration `47554865059` SUCCESS; peer integration `47554865010` SUCCESS; Pentad `47554865002` SUCCESS; DOM Automaton `47554865025` SUCCESS; Witness `47554865415` SUCCESS.
+
+
+## Unified semantic-core device architecture — canonical design
+- `SEMANTIC_CORE_ARCHITECTURE.md` is now the shared architecture contract for all integrations.
+- D = existing Discipline of Thinking; U = USE execution/runtime/CAS/ledger/pipeline/receivers/outbox; R = read-only RUVSON semantic corpus; P = pluggable processors; A = independent evaluators; N = Nemoy witness; H = human owner/decision. One logical device, not one monolithic database.
+- The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
+- Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
+- Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
+
+
+## SING-USE-001 — исполняемая постановка двунаправленного цикла · 2026-12-06
+
+**Документы в этой ветке:**
+- ТЗ: [SINGULYAR_SEMANTIC_CORE_TZ.md](SINGULYAR_SEMANTIC_CORE_TZ.md)
+- Дорожная карта: [SINGULYAR_SEMANTIC_CORE_ROADMAP.md](SINGULYAR_SEMANTIC_CORE_ROADMAP.md)
+- Baseline: [SINGULYAR_SEMANTIC_CORE_BASELINE.md](SINGULYAR_SEMANTIC_CORE_BASELINE.md)
+
+**Подтверждённое состояние main:** USE-019 (browser translation/result adapter), USE-020 (browser ingress/capability/replay), USE-021 (semantic continuity/context) и USE-023 (host capability endpoint) отмечены VERIFIED. USE-022 остаётся IN_PROGRESS: его fixture-owned oracle и mutation tests не являются доказательством качества реального модельного перевода. USE-050, USE-051 и USE-052 остаются OPEN в main.
+
+**Новые задачи, зарегистрированные в TASKS.md:**
+- USE-054 — S→U authenticated HumanChoice ingress; отдельный endpoint, review/source/candidate binding, idempotency, replay и Discipline mapping.
+- USE-055 — U→S ReviewPackage и живая поверхность проверки в Singulyar поверх существующих PWA/Meaning Router/outbox механизмов.
+- USE-056 — полный live pilot на реальном RUVSON track64 с реальными processor/evaluator, human choice roundtrip, Discipline и Nemoy.
+
+**Пилот:** RUVSON #64 «Когда теряем (feat OutShadow)», songId rWpYxmFjm9g; канонический текстовый hash f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591. В RUVSON registry трек помечен sync=unsynced; Singulyar KС1 JSON содержит 59 line-level timing units от отдельной SRT lineage. До сверки точных редакций/фрагментов эти тайминги — TIMING_CANDIDATE/UNKNOWN, не подтверждённое соответствие оригинальной лирике.
+
+**Важная граница:** эти документы и новые task rows задают исполнение, но не означают, что двунаправленный runtime цикл уже реализован. ReviewPackage/HumanChoice — PROPOSED до схем, адаптеров и contract tests. PR #56/#57/#58 остаются открытой зависимой веткой реализации; код дочерней ветки не является main. Full acceptance требует реального human choice в Singulyar, подтверждённого D receipt, Nemoy integrity и replay без дубликатов.
+- USE-054 (2026-12-06, zai-USE-pid0): human review-choice ingress `use/review_choice.py` (`singulyar.review.choice/1`, 7 actions, session-bound fail-closed actor, WAL/FULL write-ahead receipts, BEGIN IMMEDIATE idempotency, one-terminal-per-revision guard, CAS-before-commit EDIT text, PENDING_D_SYNC retry seam toward the USE-050 DisciplineGateway); 31 tests, USE suite 282 OK, house suite 76 OK.
+
+## USE-055 review package — 2026-12-06
+- USE-055 connects the transformation pipeline to the H node (human owner/decision) of `SEMANTIC_CORE_ARCHITECTURE.md`: recorded ProcessingReceipts project into a `singulyar.review.request/1` review package (TZ §6.1 wire shape verbatim: schema/review_id/review_revision/run_id/source/candidates/allowed_actions plus additive TZ §5.6 contents; nested source object, sorted allowed_actions, None optionals omitted), cross-checked against the durable ledger and CAS content hashes before the package can exist, and delivered only through the durable outbox as CloudEvents `com.rtynbirf.singulyar.review.request.v1`.
+- No review action is performed by code: ACCEPT_CANDIDATE/EDIT_CANDIDATE/REJECT_CANDIDATE/REQUEST_ALTERNATIVE/MARK_AMBIGUOUS/DEFER stay with the human (REOPEN is not offered in the initial package); instruction-like warning strings are carried verbatim and never parsed or acted upon.
+- Implemented on branch `use/055-review-package-2026-12-06`; USE-055 is DONE in TASKS.md. Local verification: 267 tests OK (9 skipped) via `python -m unittest discover -s tests` in `projects/USE/prototype`.
+
+## USE-050 implementation evidence — DisciplineGateway (current-main PR)
+- Thin adapter `prototype/integrations/discipline_myshleniya.py` invokes the existing peer `ThinkingModel.capture_source()` and `ThinkingModel.link_evidence()`; it does not mirror the Discipline ontology or create claims automatically.
+- Original USE byte SHA-256, declared encoding, decoder ID/version and decoded UTF-8 SHA-256 are preserved separately in the Discipline source's `context.integration_ref`.
+- Stable identity is `(run_id, use_evidence_id)`; exact source retry returns the original Discipline source receipt, changed bytes/decoding conflict, and invalid decoding fails before a write.
+- `link_use_evidence_to_claim()` links only to an already-existing Discipline claim. The native `EVIDENCE_LINKED` event remains owned by Discipline; an additional append-only USE cross-link event supports retry/reconciliation after the two-store crash window.
+- Peer tests use pinned `disciplina-myshleniya@2eb2a7a1ea57ff065f1371fe58130387ff12370e`; they cover source/hash preservation, non-UTF-8 decode, exact retry, changed-byte conflict, explicit existing-claim linking, changed relation conflict and recovery after native link-before-receipt.
+- This remains a first source/evidence-link slice: claim/branch/context/fork/contradiction/hypothesis/test/observation round-trips and a full coordinator remain open. Cross-store writes are reconciled, not globally atomic.
+- Current-main pinned-peer run `47670039902` SUCCESS: all 9 DisciplineGateway peer tests passed; the complete USE suite ran 351 tests, OK. USE integration run `47670039895` SUCCESS.
+- Implemented on branch `use/055-review-package-2026-12-06`; USE-055 is DONE in TASKS.md. Local verification: 267 tests OK (9 skipped) via `python -m unittest discover -s tests` in `projects/USE/prototype`.
