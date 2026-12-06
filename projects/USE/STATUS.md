@@ -403,9 +403,24 @@ Forecast r2 step USE-032: the JSON-LD projections (graph projection + JsonLdRece
 - JSON-LD expansion-library support (full RDF expansion/validation with a real JSON-LD processor) is NOT bundled: the context is plain data validated structurally. Adding a JSON-LD processor dependency remains a separate decision.
 
 - Baseline at branch point `be8a2b4`: 251 tests OK, 9 skipped. After the step: **259 tests OK, 9 skipped** (`python -m unittest discover -s tests`).
+## USE-033 anti-injection processor contract — 2026-12-06 (agent zai-USE-pid0, branch `use/033-anti-injection-2026-12-06`)
+
+Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. USE-031 documented the data-not-instructions boundary for the translation processor; this step generalizes it into a reusable, testable contract that any Processor can run behind — source content travels only as payload bytes and evidence refs, and processor-visible metadata is restricted to a declared control surface.
+
+- `prototype/use/injection_guard.py` (new): `DEFAULT_CONTROL_SURFACE` (pipeline-supplied source identity keys), `make_control_surface(*extra)`, `isolated_context(context, surface) -> (restricted, stripped_sorted)` (pure allowlist filter, no input mutation), `DataNotInstructionsProcessor` (wraps any Processor: passes payload and target_language/target_media_type through exactly as received, restricts the processor-visible context to the surface, validates the inner result, records `content_isolation`, `content_isolation_surface`, `stripped_context_keys` in quality; inner exceptions propagate unchanged; processor_id/version delegate to the inner engine so provenance records the real engine).
+- `prototype/use/__init__.py`: exports the four symbols; the import/__all__ block was canonicalized with ruff (the file carried one pre-existing I001 finding at the base commit; the fix stayed inside the already-touched file).
+- `prototype/tests/test_injection_guard.py` (new): 11 tests, including an end-to-end run through the real TransformationPipeline/CAS path.
+
+- Stripping applies ONLY to the context the inner processor sees. Pipeline-level provenance is recorded after the processor returns and stays complete — the end-to-end test proves the derived-evidence context still carries the full request context, while the engine itself never saw the rogue keys.
+- The wrapper is opt-in composition, not a global interceptor: each integration decides which processors run behind the surface. Ingress-side HTTP hardening is a separate, already-landed concern (USE-023); making isolation default for all processors is an explicit follow-up decision, not silently assumed here.
+- No behavior of existing processors was modified; the contract is additive.
+
+- Baseline at branch point `be8a2b4`: 251 tests OK, 9 skipped. After the step: **262 tests OK, 9 skipped** (`python -m unittest discover -s tests`).
 - ruff on touched files: all checks passed (0 findings; the pre-existing I001 in `use/__init__.py` was fixed within the same touched file).
 - Drift test: 3 OK. CI is not verified in this session (sandbox has no credential/run access); the register row stays IN_PROGRESS until PR CI is green.
 
 ### Known gaps, next executable action
 - The `use:` vocabulary IRIs (`https://w3id.org/use/vocab#...`) are declarations, not a published ontology document; hosting a real vocabulary document is a separate, unclaimed step.
 - Optional follow-up: emit `use:contextVersion` into projection bodies (kept out of this step to avoid receiver shape changes).
+- Static/dynamic detection of instruction-like content INSIDE payloads is out of scope here (the contract isolates content mechanically; it does not classify text). A detector would be a separate adversarial task.
+- Wiring `DataNotInstructionsProcessor` around the Singulyar result adapter and the server translation processor in production call sites is an integration decision to record in the register when made.

@@ -9,6 +9,12 @@ from .host import (
     make_host_app,
 )
 from .ingress import BrowserResultIngress, IngressError, make_singulyar_acceptor
+from .injection_guard import (
+    DEFAULT_CONTROL_SURFACE,
+    DataNotInstructionsProcessor,
+    isolated_context,
+    make_control_surface,
+)
 from .outbox import FileOutboxTransport
 from .outbox_worker import OutboxWorker
 from .processors import ProcessingReceipt, ProcessingResult, Processor, TransformationPipeline
@@ -48,6 +54,7 @@ __all__ = [
     "CONTEXT_VERSION",
     "MINIMAL_CONTEXT",
     "PROV_O_CONTEXT",
+    "DEFAULT_CONTROL_SURFACE",
     "USE",
     "BackendTranslation",
     "BinarySourceAdapter",
@@ -56,6 +63,7 @@ __all__ = [
     "Claim",
     "CloudEventsReceiver",
     "ContentAddressedStore",
+    "DataNotInstructionsProcessor",
     "Evidence",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
@@ -85,7 +93,9 @@ __all__ = [
     "content_hash",
     "deliver_all",
     "from_cloudevent",
+    "isolated_context",
     "make_ce",
+    "make_control_surface",
     "make_host_app",
     "make_singulyar_acceptor",
     "publish_use_state",
