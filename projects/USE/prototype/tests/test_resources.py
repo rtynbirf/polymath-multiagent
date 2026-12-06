@@ -5,14 +5,13 @@ import tempfile
 import unicodedata
 import unittest
 
-from use import ContentAddressedStore, ProcessingResult, SemanticCoreCoordinator, USE
+from use import USE, ContentAddressedStore, ProcessingResult, SemanticCoreCoordinator
 from use.resources import (
     IcuTextAdapter,
     ResourceFormatError,
     TbxTerminologyAdapter,
     TmxMemoryAdapter,
 )
-
 
 TMX = """<?xml version="1.0" encoding="UTF-8"?>
 <tmx version="1.4">
@@ -25,7 +24,7 @@ TMX = """<?xml version="1.0" encoding="UTF-8"?>
     </tu>
   </body>
 </tmx>
-""".encode("utf-8")
+""".encode()
 
 TBX = """<?xml version="1.0" encoding="UTF-8"?>
 <martif type="TBX-Basic">
@@ -42,7 +41,7 @@ TBX = """<?xml version="1.0" encoding="UTF-8"?>
     </termEntry>
   </body></text>
 </martif>
-""".encode("utf-8")
+""".encode()
 
 
 class FakeNormalizer:
@@ -173,7 +172,7 @@ class CoordinatorResourceIntegrationTests(unittest.TestCase):
             )
             result = coordinator.run_text(
                 run_id="resource-context-001",
-                source_bytes="Hello house.".encode("utf-8"),
+                source_bytes=b"Hello house.",
                 encoding="utf-8",
                 source_ref="urn:test:source",
                 source_language="en",

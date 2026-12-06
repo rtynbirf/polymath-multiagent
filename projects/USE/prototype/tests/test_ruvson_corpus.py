@@ -1,142 +1,237 @@
+"""Read-only integration tests against the pinned RUVSON corpus snapshot."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
+import subprocess
 import unittest
 from pathlib import Path
 
-from use.ruvson import RuvsonCorpusAdapter, RuvsonCorpusError
+from integrations.ruvson_corpus import RuvsonCorpusAdapter
+from use import (
+    USE,
+    ContentAddressedStore,
+    SingulyarTranslationResultProcessor,
+    TransformationPipeline,
+)
+
+ROOT = os.environ.get("USE_RUVSON_PATH")
 
 
-def catalogue_fixture() -> bytes:
-    value = {
-        "meta": {"version": "fixture-1", "corpus": {"tracks": 2}},
-        "axes": [{"code": "time", "name": "Time", "essence": "Temporal axis"}],
-        "classes": [{
-            "code": "I", "name": "Time", "groups": [{
-                "name": "Irreversibility", "units": [{
-                    "id": "I-01",
-                    "essence": "Time cannot be borrowed",
-                    "meaning": "Time cannot be borrowed or returned.",
-                    "songs": [1, 2],
-                    "axes": ["time"],
-                }]
-            }]
-        }],
-    }
-    return json.dumps(value, ensure_ascii=False).encode("utf-8")
-
-
+@unittest.skipUnless(ROOT, "RUVSON corpus peer checkout not configured")
 class RuvsonCorpusAdapterTests(unittest.TestCase):
-    def setUp(self):
-        self.raw = catalogue_fixture()
-        self.adapter = RuvsonCorpusAdapter(
-            self.raw,
-            catalogue_ref="urn:test:ruvson-catalogue",
-        )
+    @classmethod
+    def setUpClass(cls):
+        cls.adapter = RuvsonCorpusAdapter(Path(ROOT))
 
-    def test_catalogue_hash_and_song_level_reference_are_stable(self):
-        ref = self.adapter.reference_for_song(1)
-        self.assertEqual(self.adapter.catalogue_sha256, hashlib.sha256(self.raw).hexdigest())
-        self.assertEqual([unit.unit_id for unit in ref.units], ["I-01"])
-        self.assertEqual(ref.coverage_level, "song")
-        self.assertEqual(ref.line_level_status, "UNKNOWN")
+    def test_inventory_reports_actual_registry_and_catalog_scopes_separately(self):
+        inventory = self.adapter.inventory()
+        self.assertEqual(inventory["semantic_unit_count"], 70)
+        self.assertEqual(inventory["class_count"], 10)
+        self.assertEqual(inventory["group_count"], 33)
+        self.assertEqual(inventory["canonical_registry_track_count"], 68)
+        self.assertEqual(inventory["catalog_song_reference_count"], 70)
+        self.assertEqual(inventory["catalog_song_references"], list(range(1, 71)))
+        self.assertEqual(inventory["relation_candidate_count"], 7)
+        self.assertEqual(inventory["relation_candidate_verdicts"], ["UNKNOWN"])
 
-    def test_one_unit_can_reference_multiple_songs_without_duplication(self):
-        self.assertEqual(self.adapter.unit_count, 1)
-        self.assertEqual(self.adapter.units_for_song(1), self.adapter.units_for_song(2))
+    def test_canonical_track_is_verified_against_registry_sha(self):
+        song = self.adapter.resolve_song(1)
+        self.assertEqual(song["status"], "CANONICAL_REGISTRY_TRACK")
+        self.assertEqual(song["lrc"]["status"], "PRESENT_HASH_VERIFIED")
+        self.assertEqual(song["source_text"]["status"], "PRESENT_HASH_VERIFIED")
 
-    def test_text_asset_preserves_original_and_utf8_hashes(self):
-        raw = "Строка текста".encode("windows-1251")
-        asset = self.adapter.attach_text(
-            song_number=1,
-            path="data/lyrics/track-01.lrc",
-            source_bytes=raw,
-            encoding="windows-1251",
-        )
-        self.assertEqual(asset.source_sha256, hashlib.sha256(raw).hexdigest())
-        self.assertEqual(asset.utf8_sha256, hashlib.sha256(asset.text.encode("utf-8")).hexdigest())
-        self.assertEqual(asset.text, "Строка текста")
+    def test_song_69_and_70_are_exposed_as_asr_not_promoted_to_clean_registry(self):
+        for number in (69, 70):
+            song = self.adapter.resolve_song(number)
+            self.assertEqual(song["status"], "ASR_TRANSCRIPT_NOT_CANONICAL")
+            self.assertEqual(song["source_text"]["status"], "ASR_TRANSCRIPT_NOT_SOUND_VERIFIED")
+            self.assertFalse(song["canonical_registry_entry"])
+            self.assertEqual(song["karaoke_lrc"]["status"], "ASR_LABELLED_NOT_CLEAN")
 
-    def test_bad_encoding_and_catalogue_hash_fail_closed(self):
-        with self.assertRaises(RuvsonCorpusError):
-            self.adapter.attach_text(
-                song_number=1, path="track.lrc", source_bytes=b"\xff", encoding="utf-8"
+    def test_semantic_unit_keeps_song_level_granularity_and_quality_boundary(self):
+        unit = self.adapter.resolve_unit("I-02")
+        self.assertEqual(unit["status"], "CATALOG_ENTRY")
+        self.assertEqual(unit["granularity"], "song_level_reference_not_line_annotation")
+        self.assertEqual(unit["semantic_quality"], "catalogued_not_independently_assessed")
+        self.assertEqual(unit["song_references"][0]["song_number"], 2)
+
+    def test_relation_candidates_remain_unknown_and_undirected(self):
+        candidates = self.adapter.relation_candidates()
+        self.assertEqual(len(candidates), 7)
+        self.assertTrue(all(item["verifier_verdict"] == "UNKNOWN" for item in candidates))
+        self.assertTrue(all(item["direction"] == "UNDETERMINED" for item in candidates))
+
+
+    def test_catalog_unit_enters_existing_use_ledger_as_observation_only(self):
+        runtime = USE()
+        result = self.adapter.record_unit_observation(runtime, "I-02")
+        self.assertEqual(result["status"], "RECORDED")
+        state = runtime.semantic_state()
+        self.assertEqual(len(state["observations"]), 1)
+        self.assertEqual(state["claims"], [])
+        observation = state["observations"][0]
+        self.assertEqual(observation["kind"], "RUVSON_CATALOG_UNIT")
+        self.assertEqual(observation["epistemic_status"], "OBSERVATION_ONLY")
+        self.assertTrue(observation["promotion_requires_evidence"])
+        self.assertEqual(observation["mapping_to_source"], "NOT_ESTABLISHED")
+        self.assertEqual(observation["granularity"], "song_level_reference_not_line_annotation")
+
+    def test_catalog_unit_observation_exact_retry_does_not_duplicate_ledger_entry(self):
+        runtime = USE()
+        first = self.adapter.record_unit_observation(runtime, "I-02")
+        event_count = len(runtime.ledger.events)
+        second = self.adapter.record_unit_observation(runtime, "I-02")
+        self.assertEqual(first["observation"]["observation_id"], second["observation"]["observation_id"])
+        self.assertEqual(second["status"], "REPLAYED")
+        self.assertEqual(len(runtime.ledger.events), event_count)
+
+
+    def test_canonical_song_sources_ingest_to_cas_and_link_catalog_units(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            result = self.adapter.ingest_song_sources(runtime, cas, 1)
+            self.assertEqual(result["status"], "RECORDED")
+            self.assertEqual(set(result["evidence_refs"]), {"source_text", "lrc"})
+            self.assertEqual(len(runtime.evidence), 2)
+            self.assertEqual(runtime.claims, {})
+            for role, evidence_id in result["evidence_refs"].items():
+                evidence = runtime.evidence[evidence_id]
+                raw = cas.get("sha256:" + evidence.content_hash)
+                record = result["song"]["source_text" if role == "source_text" else "lrc"]
+                self.assertEqual(__import__("hashlib").sha256(raw).hexdigest(), record["sha256"])
+                self.assertEqual(evidence.source_ref, f"ruvson://track/1/{role}")
+            observation = result["observation"]
+            self.assertEqual(observation["epistemic_status"], "OBSERVATION_ONLY")
+            self.assertEqual(observation["mapping_basis"], "catalog song-number reference")
+            self.assertEqual(observation["granularity"], "track_level_only_no_line_or_timestamp_alignment")
+            self.assertTrue(observation["unit_ids"])
+            self.assertEqual(set(observation["evidence_refs"].values()), set(result["evidence_refs"].values()))
+
+    def test_canonical_song_ingestion_exact_retry_reuses_evidence_and_observation(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            first = self.adapter.ingest_song_sources(runtime, cas, 1)
+            event_count = len(runtime.ledger.events)
+            second = self.adapter.ingest_song_sources(runtime, cas, 1)
+            self.assertEqual(second["status"], "REPLAYED")
+            self.assertEqual(second["evidence_refs"], first["evidence_refs"])
+            self.assertEqual(second["observation"]["observation_id"], first["observation"]["observation_id"])
+            self.assertEqual(len(runtime.ledger.events), event_count)
+            self.assertEqual(len(runtime.evidence), 2)
+            self.assertEqual(len(runtime.observations), 1)
+
+    def test_noncanonical_asr_song_cannot_be_ingested_as_clean_source(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(
+            Exception, "not a canonical registry track"
+        ):
+            self.adapter.ingest_song_sources(USE(), ContentAddressedStore(Path(directory) / "cas"), 69)
+
+
+    def test_real_ruvson_track_flows_through_upstream_singulyar_bridge_into_use(self):
+        import tempfile
+
+        peer = os.environ.get("USE_SINGULYAR_PATH")
+        if not peer:
+            self.skipTest("Singulyar peer checkout is not configured in this run")
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            ingested = self.adapter.ingest_song_sources(runtime, cas, 1)
+            source_id = ingested["evidence_refs"]["source_text"]
+            source = runtime.evidence[source_id]
+            source_bytes = cas.get("sha256:" + source.content_hash)
+            source_text = source_bytes.decode("utf-8")
+            script = Path(__file__).with_name("peer_singulyar_bridge.mjs")
+            completed = subprocess.run(
+                ["node", str(script), peer, source_id, source_text],
+                capture_output=True, text=True, timeout=30, check=True,
             )
-        with self.assertRaises(RuvsonCorpusError):
-            RuvsonCorpusAdapter(self.raw, catalogue_ref="urn:test", expected_sha256="0" * 64)
+            result = json.loads(completed.stdout)
+            processor = SingulyarTranslationResultProcessor(
+                result, expected_request_id="peer-req-1"
+            )
+            receipt = TransformationPipeline(runtime, cas).transform(
+                source_id, processor,
+                target_language="es",
+                target_media_type="text/plain",
+                context={
+                    "ruvson_song_number": 1,
+                    "ruvson_catalog_observation_id": ingested["observation"]["observation_id"],
+                },
+            )
+            output = runtime.evidence[receipt.output_evidence_id]
+            output_bytes = cas.get("sha256:" + output.content_hash)
+            self.assertEqual(output_bytes, b"translated:" + source_bytes)
+            self.assertEqual(cas.get("sha256:" + source.content_hash), source_bytes)
+            output_context = runtime.context[output.evidence_id]
+            self.assertEqual(output_context["derived_from"], source_id)
+            self.assertEqual(output_context["ruvson_song_number"], 1)
+            self.assertEqual(
+                output_context["ruvson_catalog_observation_id"],
+                ingested["observation"]["observation_id"],
+            )
+            self.assertEqual(len(runtime.semantic_state()["observations"]), 1)
+            self.assertEqual(runtime.semantic_state()["claims"], [])
 
-    def test_manifest_never_claims_line_level_coverage(self):
+    def test_song_ingestion_replays_after_use_ledger_restart(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ledger = root / "use-events.jsonl"
+            cas = ContentAddressedStore(root / "cas")
+            first_runtime = USE(ledger_path=ledger)
+            first = self.adapter.ingest_song_sources(first_runtime, cas, 1)
+            event_count = len(first_runtime.ledger.events)
+
+            restarted = USE(ledger_path=ledger)
+            replay = self.adapter.ingest_song_sources(restarted, cas, 1)
+            self.assertEqual(replay["status"], "REPLAYED")
+            self.assertEqual(replay["evidence_refs"], first["evidence_refs"])
+            self.assertEqual(len(restarted.ledger.events), event_count)
+            self.assertEqual(len(restarted.evidence), 2)
+            self.assertEqual(len(restarted.observations), 1)
+            self.assertEqual(restarted.ledger.verify()[0], True)
+
+
+    def test_coverage_manifest_inventories_five_dossiers_and_verifies_ope_packages(self):
         manifest = self.adapter.coverage_manifest()
-        self.assertEqual(manifest["coverage_granularity"], "song")
-        self.assertEqual(manifest["line_level_alignment"], "UNKNOWN")
-
-    def test_registry_enforces_exact_path_and_file_hash(self):
-        lyric = "Текст песни".encode("utf-8")
-        registry = {
-            "schema": "lrc-registry/1",
-            "counts": {"tracks": 1},
-            "tracks": [{
-                "num": 1, "title": "Track 1", "lrc": "data/lyrics/01_track.lrc",
-                "sha256_lrc": hashlib.sha256(lyric).hexdigest(),
-                "source_txt": None, "sha256_txt": None, "sections": 1, "sync": "unsynced",
-            }],
-        }
-        adapter = RuvsonCorpusAdapter(
-            self.raw,
-            catalogue_ref="urn:test:catalogue",
-            raw_registry=json.dumps(registry).encode("utf-8"),
+        self.assertEqual(manifest["schema"], "ruvson.coverage-manifest/1")
+        self.assertEqual(manifest["commit"], "d848e304890b01998585da0a293c9041bb4d0ea7")
+        self.assertEqual(manifest["inventory"]["reconciliation_dossier_count"], 5)
+        self.assertEqual(manifest["inventory"]["reconciliation_dossier_song_numbers"], [1, 9, 11, 25, 32])
+        self.assertEqual(manifest["inventory"]["reconciliation_dossiers_without_markdown_pair"], 0)
+        self.assertEqual(len(manifest["reconciliation_dossiers"]), 5)
+        self.assertTrue(all(item["json"]["sha256"] for item in manifest["reconciliation_dossiers"]))
+        self.assertTrue(all(item["markdown"]["status"] == "PRESENT_AT_PINNED_COMMIT"
+                            for item in manifest["reconciliation_dossiers"]))
+        self.assertEqual(len(manifest["ope1"]["packages"]), 7)
+        self.assertTrue(all(item["verifier_verdict"] == "UNKNOWN"
+                            for item in manifest["ope1"]["packages"]))
+        self.assertTrue(all("INTEGRITY_VERIFIED_NO_SIGNATURE_TRUST_LAYER" in item["reason_codes"]
+                            for item in manifest["ope1"]["packages"]))
+        self.assertEqual(manifest["coverage_gaps"]["ope_packages_refuted_or_unverified"], [])
+        self.assertEqual(manifest["coverage_gaps"]["ope_lineage"]["status"], "VERIFIED")
+        self.assertTrue(all(item["package_file_sha256"] for item in manifest["ope1"]["packages"]))
+        self.assertEqual(manifest["coverage_gaps"]["dossiers_without_markdown_pair"], [])
+        self.assertEqual(manifest["coverage_gaps"]["catalog_song_numbers_without_canonical_registry_track"], [69, 70])
+        self.assertEqual(
+            {item["status_as_recorded"] for item in manifest["ope1"]["quote_checks"]},
+            {"VERIFIED_AT", "ABSENCE_VERIFIED"},
         )
-        asset = adapter.attach_text(
-            song_number=1, path="data/lyrics/01_track.lrc", source_bytes=lyric
-        )
-        self.assertEqual(asset.source_sha256, hashlib.sha256(lyric).hexdigest())
-        with self.assertRaises(RuvsonCorpusError):
-            adapter.attach_text(song_number=1, path="wrong.lrc", source_bytes=lyric)
-        with self.assertRaises(RuvsonCorpusError):
-            adapter.attach_text(
-                song_number=1, path="data/lyrics/01_track.lrc", source_bytes=b"tampered"
-            )
-
-    def test_duplicate_unit_ids_are_rejected(self):
-        value = json.loads(self.raw)
-        duplicate = dict(value["classes"][0]["groups"][0]["units"][0])
-        value["classes"][0]["groups"][0]["units"].append(duplicate)
-        with self.assertRaises(RuvsonCorpusError):
-            RuvsonCorpusAdapter(
-                json.dumps(value).encode(), catalogue_ref="urn:test"
-            )
-
-
-class TestRealRuvsonCatalogue(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("USE_RUVSON_CATALOGUE_PATH"), "RUVSON peer checkout not configured")
-    def test_real_catalogue_registry_and_all_lrc_hashes(self):
-        path = Path(os.environ["USE_RUVSON_CATALOGUE_PATH"])
-        raw = path.read_bytes()
-        registry_path = path.parent / "lyrics" / "registry.json"
-        registry_raw = registry_path.read_bytes()
-        adapter = RuvsonCorpusAdapter(
-            raw,
-            catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
-            expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
-            raw_registry=registry_raw,
-            expected_registry_sha256="4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640",
-        )
-        self.assertEqual(adapter.unit_count, 70)
-        self.assertEqual(len(adapter.referenced_song_numbers), 70)
-        self.assertEqual(len(adapter.registered_song_numbers), 68)
-        manifest = adapter.coverage_manifest()
-        self.assertEqual(manifest["line_level_alignment"], "UNKNOWN")
-        self.assertEqual(manifest["meaning_references_without_registered_lrc"], [69, 70])
-        repository_root = path.parent.parent
-        for track in adapter.tracks.values():
-            lyric_path = repository_root / track.lrc_path
-            adapter.attach_text(
-                song_number=track.song_number,
-                path=track.lrc_path,
-                source_bytes=lyric_path.read_bytes(),
-            )
+        self.assertTrue(all(
+            item["interpretation"] == "RAW_VERIFIER_OUTPUT_NOT_PROMOTED_TO_GLOBAL_ABSENCE_OR_TRUTH"
+            for item in manifest["ope1"]["quote_checks"]
+        ))
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ class HelsinkiMarianBackendTests(unittest.TestCase):
             result.text,
             "EN:Заголовок\n\nhttps://example.test/x\r\nEN:Цени моменты.\n",
         )
-        self.assertEqual(result.alignment_granularity, "line")
+        self.assertTrue(all(a["granularity"] == "line" for a in result.alignment))
         self.assertEqual(len(result.alignment), 4)
         self.assertEqual(result.alignment[1]["kind"], "preserved")
         self.assertEqual(result.alignment[2]["kind"], "preserved")
@@ -81,7 +81,6 @@ class HelsinkiMarianBackendTests(unittest.TestCase):
             target_media_type="text/plain",
         )
         self.assertEqual(result.quality["alignment"], "recorded")
-        self.assertEqual(result.quality["alignment_granularity"], "line")
         self.assertEqual(result.quality["semantic_quality"], "not_independently_assessed")
 
     def test_rejects_wrong_language_pair(self):

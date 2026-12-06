@@ -199,3 +199,61 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
 - Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
 - Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
+
+
+## SING-USE-001 — исполняемая постановка двунаправленного цикла · 2026-12-06
+
+**Документы в этой ветке:**
+- ТЗ: [SINGULYAR_SEMANTIC_CORE_TZ.md](SINGULYAR_SEMANTIC_CORE_TZ.md)
+- Дорожная карта: [SINGULYAR_SEMANTIC_CORE_ROADMAP.md](SINGULYAR_SEMANTIC_CORE_ROADMAP.md)
+- Baseline: [SINGULYAR_SEMANTIC_CORE_BASELINE.md](SINGULYAR_SEMANTIC_CORE_BASELINE.md)
+
+**Подтверждённое состояние main:** USE-019 (browser translation/result adapter), USE-020 (browser ingress/capability/replay), USE-021 (semantic continuity/context) и USE-023 (host capability endpoint) отмечены VERIFIED. USE-022 остаётся IN_PROGRESS: его fixture-owned oracle и mutation tests не являются доказательством качества реального модельного перевода. USE-050, USE-051 и USE-052 остаются OPEN в main.
+
+**Новые задачи, зарегистрированные в TASKS.md:**
+- USE-054 — S→U authenticated HumanChoice ingress; отдельный endpoint, review/source/candidate binding, idempotency, replay и Discipline mapping.
+- USE-055 — U→S ReviewPackage и живая поверхность проверки в Singulyar поверх существующих PWA/Meaning Router/outbox механизмов.
+- USE-056 — полный live pilot на реальном RUVSON track64 с реальными processor/evaluator, human choice roundtrip, Discipline и Nemoy.
+
+**Пилот:** RUVSON #64 «Когда теряем (feat OutShadow)», songId rWpYxmFjm9g; канонический текстовый hash f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591. В RUVSON registry трек помечен sync=unsynced; Singulyar KС1 JSON содержит 59 line-level timing units от отдельной SRT lineage. До сверки точных редакций/фрагментов эти тайминги — TIMING_CANDIDATE/UNKNOWN, не подтверждённое соответствие оригинальной лирике.
+
+**Важная граница:** эти документы и новые task rows задают исполнение, но не означают, что двунаправленный runtime цикл уже реализован. ReviewPackage/HumanChoice — PROPOSED до схем, адаптеров и contract tests. PR #56/#57/#58 остаются открытой зависимой веткой реализации; код дочерней ветки не является main. Full acceptance требует реального human choice в Singulyar, подтверждённого D receipt, Nemoy integrity и replay без дубликатов.
+- USE-054 (2026-12-06, zai-USE-pid0): human review-choice ingress `use/review_choice.py` (`singulyar.review.choice/1`, 7 actions, session-bound fail-closed actor, WAL/FULL write-ahead receipts, BEGIN IMMEDIATE idempotency, one-terminal-per-revision guard, CAS-before-commit EDIT text, PENDING_D_SYNC retry seam toward the USE-050 DisciplineGateway); 31 tests, USE suite 282 OK, house suite 76 OK.
+
+## USE-055 review package — 2026-12-06
+- USE-055 connects the transformation pipeline to the H node (human owner/decision) of `SEMANTIC_CORE_ARCHITECTURE.md`: recorded ProcessingReceipts project into a `singulyar.review.request/1` review package (TZ §6.1 wire shape verbatim: schema/review_id/review_revision/run_id/source/candidates/allowed_actions plus additive TZ §5.6 contents; nested source object, sorted allowed_actions, None optionals omitted), cross-checked against the durable ledger and CAS content hashes before the package can exist, and delivered only through the durable outbox as CloudEvents `com.rtynbirf.singulyar.review.request.v1`.
+- No review action is performed by code: ACCEPT_CANDIDATE/EDIT_CANDIDATE/REJECT_CANDIDATE/REQUEST_ALTERNATIVE/MARK_AMBIGUOUS/DEFER stay with the human (REOPEN is not offered in the initial package); instruction-like warning strings are carried verbatim and never parsed or acted upon.
+- Implemented on branch `use/055-review-package-2026-12-06`; USE-055 is DONE in TASKS.md. Local verification: 267 tests OK (9 skipped) via `python -m unittest discover -s tests` in `projects/USE/prototype`.
+
+## USE-051/052 implementation evidence — RUVSON corpus bridge (PR #67)
+- Pinned source: `rtynbirf/ruvson@d848e304890b01998585da0a293c9041bb4d0ea7`.
+- Snapshot: semantic catalog v2.2 has 70 units / 10 classes / 33 groups; canonical LRC registry has 68 tracks; catalog references 70 song numbers; seven OPE-1 relation packages remain UNKNOWN with direction UNDETERMINED.
+- `RuvsonCorpusAdapter` verifies source-text and LRC bytes against registry SHA-256 pins. `ingest_song_sources()` ingests only canonical tracks into existing USE CAS through TextSourceAdapter, reuses evidence on retry/restart, and records the catalog's song-number mapping as an append-only `OBSERVATION_ONLY` record. It creates no claims and asserts no line/timestamp mapping or semantic truth.
+- Songs 69/70 remain ASR_TRANSCRIPT_NOT_CANONICAL / NOT CLEAN and are rejected by the canonical ingestion path.
+- E2E contract test: real RUVSON song 1 transcript → pinned upstream Singulyar SINGULYAR-LINK 0.7.0 bridge API → validated `use.translation.result/1` → existing USE TransformationPipeline → derived evidence. The test injects a deterministic translator double; this verifies API/provenance wiring, not a live translation model or translation quality.
+- Pinned-peer CI run `47668927635` SUCCESS: 307 USE tests, OK; all 12 RUVSON tests passed, including exact retry, restart replay and Singulyar bridge E2E. USE integration run `47668927650` SUCCESS.
+- Remaining: real audio ingestion/ASR, live translation model execution, line-level alignment, independent semantic evaluation, run-level orchestration and reverse publication remain open. RUVSON is read-only.
+
+### USE-051 coverage-manifest extension
+- Added exact inventory of the five existing `сверка/*.json` song dossiers and their Markdown companions: path, SHA-256, song number, recorded audio/text counts, ASR-noise metrics, discrepancy counts and original verdict string.
+- OPE-1 now resolves all seven package files, records each raw file SHA-256, and invokes RUVSON's existing pinned v0.1.3 verifier. That verifier recomputes the canonical package-body hash (excluding the integrity block), checks mandatory structure and previous-package hash, and returns UNKNOWN when integrity passes because signature trust and novelty confirmation are not implemented. The summary lineage chain is reconciled against each package's own previous hash. Quote-check records and raw statuses are exposed without promoting `ABSENCE_VERIFIED` into a global absence claim.
+- The machine-readable `ruvson.coverage-manifest/1` keeps catalog units, 68 canonical registry tracks, 70 catalog song references, five song dossiers and seven OPE candidates as separate scopes. It reports the catalog/registry gap (69/70) and package/dossier integrity gaps explicitly.
+- Coverage-manifest peer test added. Corrected pinned-peer run `47669874246` SUCCESS: 355 USE tests, OK; all 13 RUVSON adapter tests passed. The seven package files were accepted as `UNKNOWN` by the upstream OPE-1 verifier with `INTEGRITY_VERIFIED_NO_SIGNATURE_TRUST_LAYER`, and the summary/package lineage reconciled as `VERIFIED`. USE integration run `47669874262` SUCCESS.
+## USE-050 implementation evidence — DisciplineGateway (current-main PR)
+- Thin adapter `prototype/integrations/discipline_myshleniya.py` invokes the existing peer `ThinkingModel.capture_source()` and `ThinkingModel.link_evidence()`; it does not mirror the Discipline ontology or create claims automatically.
+- Original USE byte SHA-256, declared encoding, decoder ID/version and decoded UTF-8 SHA-256 are preserved separately in the Discipline source's `context.integration_ref`.
+- Stable identity is `(run_id, use_evidence_id)`; exact source retry returns the original Discipline source receipt, changed bytes/decoding conflict, and invalid decoding fails before a write.
+- `link_use_evidence_to_claim()` links only to an already-existing Discipline claim. The native `EVIDENCE_LINKED` event remains owned by Discipline; an additional append-only USE cross-link event supports retry/reconciliation after the two-store crash window.
+- Peer tests use pinned `disciplina-myshleniya@2eb2a7a1ea57ff065f1371fe58130387ff12370e`; they cover source/hash preservation, non-UTF-8 decode, exact retry, changed-byte conflict, explicit existing-claim linking, changed relation conflict and recovery after native link-before-receipt.
+- This remains a first source/evidence-link slice: claim/branch/context/fork/contradiction/hypothesis/test/observation round-trips and a full coordinator remain open. Cross-store writes are reconciled, not globally atomic.
+- Current-main pinned-peer run `47670039902` SUCCESS: all 9 DisciplineGateway peer tests passed; the complete USE suite ran 351 tests, OK. USE integration run `47670039895` SUCCESS.
+- Implemented on branch `use/055-review-package-2026-12-06`; USE-055 is DONE in TASKS.md. Local verification: 267 tests OK (9 skipped) via `python -m unittest discover -s tests` in `projects/USE/prototype`.
+
+## PR #57 rework — USE-047/048/052 kept and retargeted to the merged bridges — 2026-12-06
+
+Draft PR #57 (`feat/use-051-ruvson-corpus-adapter`, head 374e987d, based on an old main) was reworked into a clean branch `use/047-048-052-rework-2026-12-06` on current main:
+
+- Kept (verified real value): USE-047 `prototype/use/resources.py` + `tests/test_resources.py` (TMX/TBX/ICU read-only adapters with an XXE-safe XML guard); USE-048 `prototype/use/evaluators.py` + `tests/test_evaluators.py` (COMET/MetricX adapters with injected model/loader/runner/digest, native score scales preserved); USE-052 `prototype/use/coordinator.py` + `tests/test_coordinator.py` (SemanticCoreCoordinator run lifecycle with injected decision/receiver/witness).
+- Dropped as superseded by merged main: the PR's `use/discipline.py` + `tests/test_discipline_gateway.py` slice (superseded by PR #68, `integrations/discipline_myshleniya.py`), the PR's `use/ruvson.py` + `tests/test_ruvson_corpus.py` slice (superseded by PR #67, `integrations/ruvson_corpus.py`), the PR's USE-050/USE-051 documentation files and CI peer-checkout lines for those slices, and the PR's `tests/test_repository_integrations.py` which drove the superseded modules.
+- Retargeted call-sites in `use/coordinator.py`: `discipline_gateway.capture_text(...)` → `capture_use_source(payload, run_id=..., use_evidence_id=..., source_label=..., encoding=...)` (returns a plain receipt dict); the old `create_position(...)`/`link_evidence(...)` pair (which machine-created Discipline claims) was removed — the coordinator now links the captured source only to claim ids the caller supplies explicitly via `run_text(discipline_claim_ids=...)` through `link_use_evidence_to_claim(...)`, keeping song-level association and UNKNOWN line-level alignment; `corpus.reference_for_song(...)`/`corpus.attach_text(...)` → `resolve_song(...)`, then `ingest_song_sources(runtime, cas, song_number)` for canonical registry tracks plus `resolve_unit(...)`/`record_unit_observation(...)` as OBSERVATION_ONLY catalog context. RUVSON is never written to. The run lifecycle (ledger events, evaluator loop, decision packet, receiver/witness injection, status) is unchanged.
+- Local verification: focused 20 tests OK (7 coordinator + 5 resources + 8 evaluators); USE suite 384 OK (31 skipped peer-gated) via pytest (354 passed, 31 skipped, 4 subtests) and `python -m unittest discover -s tests`; ruff clean on the six new files plus `use/__init__.py`; M-01 import check `from use import resources, evaluators, coordinator` inside `projects/USE/prototype` passed. No CI run exists for this branch yet.

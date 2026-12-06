@@ -1,123 +1,184 @@
+"""Peer tests for the real Discipline of Thinking engine."""
 from __future__ import annotations
 
 import hashlib
-import json
+import os
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from use.discipline import DisciplineGateway, DisciplineGatewayError
+from integrations.discipline_myshleniya import (
+    DisciplineGateway,
+    DisciplineGatewayError,
+    DisciplineIdempotencyConflict,
+)
 
-
-class FakeResponse:
-    def __init__(self, value):
-        self.raw = json.dumps(value, ensure_ascii=False).encode("utf-8")
-    def __enter__(self):
-        return self
-    def __exit__(self, *args):
-        return False
-    def read(self):
-        return self.raw
+PEER = os.environ.get("USE_DISCIPLINE_PATH")
+if PEER:
+    sys.path.insert(0, str(Path(PEER).resolve()))
 
 
-class FakeDiscipline:
-    def __init__(self):
-        self.events = []
-        self.calls = []
-    def __call__(self, request, timeout=5.0):
-        self.calls.append((request.method, request.full_url))
-        path = request.full_url.split("8765", 1)[-1]
-        if request.method == "GET" and path == "/api/events":
-            return FakeResponse({"events": list(self.events)})
-        body = json.loads(request.data.decode("utf-8"))
-        if path == "/api/sources":
-            raw = body["content"].encode("utf-8")
-            payload = {
-                "source_id": "SRC-001",
-                "context": body["context"],
-                "blob_sha256": hashlib.sha256(raw).hexdigest(),
-            }
-            kind = "SOURCE_CAPTURE"
-        elif path == "/api/claims":
-            payload = {"claim_id": "CLM-001", **body}
-            kind = "CLAIM_CREATED"
-        elif path == "/api/evidence":
-            payload = {"evidence_id": "EVD-001", **body}
-            kind = "EVIDENCE_LINKED"
-        else:
-            raise AssertionError(path)
-        event = {"kind": kind, "payload": payload}
-        self.events.append(event)
-        return FakeResponse(event)
-
-
-class DisciplineGatewayTests(unittest.TestCase):
+@unittest.skipUnless(PEER, "Discipline of Thinking peer checkout not configured")
+class DisciplineGatewayPeerTests(unittest.TestCase):
     def setUp(self):
-        self.peer = FakeDiscipline()
-        self.gateway = DisciplineGateway(opener=self.peer)
+        from thinking_engine.model import ThinkingModel
+        from thinking_engine.store import EventStore
 
-    def test_capture_preserves_original_byte_hash_and_checks_utf8_snapshot(self):
-        raw = "Привет".encode("windows-1251")
-        link = self.gateway.capture_text(
-            run_id="run-1",
-            evidence_id="ev-1",
-            source_bytes=raw,
-            source_byte_sha256=hashlib.sha256(raw).hexdigest(),
-            encoding="windows-1251",
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = EventStore(Path(self.temp.name) / "thinking.db")
+        self.model = ThinkingModel(self.store)
+        self.gateway = DisciplineGateway(self.model)
+
+    def tearDown(self):
+        self.store.close()
+        self.temp.cleanup()
+
+    def capture(self, payload=b"hello world", **kwargs):
+        return self.gateway.capture_use_source(
+            payload,
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            source_label="USE integration test",
+            **kwargs,
         )
-        self.assertEqual(link.source_byte_sha256, hashlib.sha256(raw).hexdigest())
-        self.assertNotEqual(link.source_byte_sha256, link.discipline_source_blob_sha256)
-        self.assertEqual(link.decoding, "windows-1251")
-        self.assertEqual(len([e for e in self.peer.events if e["kind"] == "SOURCE_CAPTURE"]), 1)
 
-    def test_retry_reuses_existing_source_capture(self):
-        raw = "text".encode()
-        kwargs = dict(
-            run_id="run-1", evidence_id="ev-1", source_bytes=raw,
-            source_byte_sha256=hashlib.sha256(raw).hexdigest(), encoding="utf-8",
-        )
-        first = self.gateway.capture_text(**kwargs)
-        second = self.gateway.capture_text(**kwargs)
-        self.assertEqual(first, second)
-        self.assertEqual(len([e for e in self.peer.events if e["kind"] == "SOURCE_CAPTURE"]), 1)
+    def test_real_peer_captures_source_and_preserves_cross_system_hashes(self):
+        result = self.capture()
+        self.assertEqual(result["status"], "CAPTURED")
+        self.assertEqual(result["source_byte_sha256"], hashlib.sha256(b"hello world").hexdigest())
+        self.assertEqual(result["decoded_text_sha256"], hashlib.sha256(b"hello world").hexdigest())
+        source = self.model.state()["sources"][0]
+        self.assertEqual(source["source_label"], "USE integration test")
+        self.assertEqual(source["context"]["integration_ref"]["system"], "USE")
+        self.assertEqual(source["context"]["integration_ref"]["run_id"], "run-001")
+        self.assertEqual(source["context"]["integration_ref"]["evidence_id"], "ev-source-001")
+        self.assertEqual(source["blob_sha256"], result["decoded_text_sha256"])
+        self.assertEqual(self.store.get_blob(source["blob_sha256"]), b"hello world")
+        self.assertEqual(self.model.state()["claims"], [], "source capture must not invent a human claim")
 
-    def test_invalid_encoding_does_not_create_d_snapshot(self):
-        raw = b"\xff"
+    def test_exact_retry_returns_same_discipline_source_without_duplicate_event(self):
+        first = self.capture()
+        count = len(self.store.events())
+        second = self.capture()
+        self.assertEqual(second["status"], "REPLAYED")
+        self.assertEqual(second["discipline_source_id"], first["discipline_source_id"])
+        self.assertEqual(len(self.store.events()), count)
+
+    def test_reused_identity_with_changed_source_is_rejected(self):
+        self.capture()
+        with self.assertRaises(DisciplineIdempotencyConflict):
+            self.capture(b"changed source")
+
+    def test_declared_non_utf8_encoding_keeps_original_and_decoded_hashes_distinct(self):
+        raw = "Привет".encode("cp1251")
+        result = self.capture(raw, encoding="cp1251", decoder_id="python-codecs", decoder_version="stdlib")
+        source = self.model.state()["sources"][0]
+        ref = source["context"]["integration_ref"]
+        self.assertEqual(ref["source_byte_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(ref["decoded_text_sha256"], hashlib.sha256("Привет".encode()).hexdigest())
+        self.assertNotEqual(ref["source_byte_sha256"], ref["decoded_text_sha256"])
+        self.assertEqual(self.store.get_blob(source["blob_sha256"]), "Привет".encode())
+        self.assertEqual(result["status"], "CAPTURED")
+
+    def test_unknown_encoding_fails_without_writing_an_event(self):
+        before = len(self.store.events())
         with self.assertRaises(DisciplineGatewayError):
-            self.gateway.capture_text(
-                run_id="run-1", evidence_id="ev-1", source_bytes=raw,
-                source_byte_sha256=hashlib.sha256(raw).hexdigest(), encoding="utf-8",
-            )
-        self.assertFalse(self.peer.events)
+            self.capture(b"hello", encoding="not-a-real-codec")
+        self.assertEqual(len(self.store.events()), before)
 
-    def test_wrong_source_hash_is_rejected_before_network(self):
-        with self.assertRaises(DisciplineGatewayError):
-            self.gateway.capture_text(
-                run_id="run-1", evidence_id="ev-1", source_bytes=b"text",
-                source_byte_sha256="0" * 64, encoding="utf-8",
-            )
-        self.assertFalse(self.peer.calls)
 
-    def test_claim_and_evidence_links_are_reused_on_retry(self):
-        raw = b"source"
-        link = self.gateway.capture_text(
-            run_id="run-1", evidence_id="ev-1", source_bytes=raw,
-            source_byte_sha256=hashlib.sha256(raw).hexdigest(), encoding="utf-8",
+    def _captured_source_and_claim(self):
+        captured = self.capture()
+        claim = self.model.create_claim(
+            "PID1",
+            "The supplied source contains the human-authored statement under review.",
+            "observation",
+            {"scope": "one supplied text", "conditions": "test fixture"},
         )
-        claim = self.gateway.create_position(
-            link=link, statement="A test position", kind="hypothesis",
+        return captured, claim
+
+    def test_use_source_links_to_existing_human_position_without_creating_a_claim(self):
+        captured, claim = self._captured_source_and_claim()
+        before_claims = len(self.model.state()["claims"])
+        result = self.gateway.link_use_evidence_to_claim(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="records",
+            dependency_group="source:ev-source-001",
+            method="USE immutable source capture",
+            conditions="source text supplied in the test fixture",
         )
-        claim_again = self.gateway.create_position(
-            link=link, statement="A test position", kind="hypothesis",
+        self.assertEqual(result["status"], "LINKED")
+        state = self.model.state()
+        self.assertEqual(len(state["claims"]), before_claims)
+        linked = next(item for item in state["claims"]
+                      if item["claim_id"] == claim["payload"]["claim_id"])
+        self.assertEqual(len(linked["evidence"]), 1)
+        self.assertEqual(linked["evidence"][0]["source_id"], captured["discipline_source_id"])
+        self.assertEqual(linked["evidence"][0]["relation"], "records")
+
+    def test_use_evidence_link_exact_retry_is_idempotent(self):
+        captured, claim = self._captured_source_and_claim()
+        args = {
+            "run_id": "run-001",
+            "use_evidence_id": "ev-source-001",
+            "discipline_source_id": captured["discipline_source_id"],
+            "discipline_claim_id": claim["payload"]["claim_id"],
+            "relation": "supports",
+            "dependency_group": "source:ev-source-001",
+            "method": "USE source link",
+            "conditions": "same fixture",
+        }
+        first = self.gateway.link_use_evidence_to_claim(**args)
+        count = len(self.store.events())
+        second = self.gateway.link_use_evidence_to_claim(**args)
+        self.assertEqual(second["status"], "REPLAYED")
+        self.assertEqual(second["discipline_evidence_id"], first["discipline_evidence_id"])
+        self.assertEqual(len(self.store.events()), count)
+
+    def test_use_evidence_link_rejects_changed_semantics_for_same_identity(self):
+        captured, claim = self._captured_source_and_claim()
+        args = {
+            "run_id": "run-001",
+            "use_evidence_id": "ev-source-001",
+            "discipline_source_id": captured["discipline_source_id"],
+            "discipline_claim_id": claim["payload"]["claim_id"],
+            "relation": "supports",
+            "dependency_group": "source:ev-source-001",
+            "method": "USE source link",
+            "conditions": "same fixture",
+        }
+        self.gateway.link_use_evidence_to_claim(**args)
+        args["relation"] = "opposes"
+        with self.assertRaises(DisciplineIdempotencyConflict):
+            self.gateway.link_use_evidence_to_claim(**args)
+
+    def test_reconciles_evidence_created_before_link_receipt(self):
+        captured, claim = self._captured_source_and_claim()
+        evidence = self.model.link_evidence(
+            claim["payload"]["claim_id"],
+            captured["discipline_source_id"],
+            "records",
+            "source:ev-source-001",
+            "USE source link",
+            "same fixture",
         )
-        self.assertEqual(claim, claim_again)
-        ev = dict(
-            link=link, claim_id=claim["claim_id"], dependency_group="fixture-1",
-            method="curated fixture",
+        result = self.gateway.link_use_evidence_to_claim(
+            run_id="run-001",
+            use_evidence_id="ev-source-001",
+            discipline_source_id=captured["discipline_source_id"],
+            discipline_claim_id=claim["payload"]["claim_id"],
+            relation="records",
+            dependency_group="source:ev-source-001",
+            method="USE source link",
+            conditions="same fixture",
         )
-        first = self.gateway.link_evidence(**ev)
-        second = self.gateway.link_evidence(**ev)
-        self.assertEqual(first, second)
-        self.assertEqual(len([e for e in self.peer.events if e["kind"] == "CLAIM_CREATED"]), 1)
-        self.assertEqual(len([e for e in self.peer.events if e["kind"] == "EVIDENCE_LINKED"]), 1)
+        self.assertEqual(result["discipline_evidence_id"], evidence["payload"]["evidence_id"])
+        self.assertEqual(result["status"], "LINKED")
+        self.assertEqual(len(self.model.state()["claims"][0]["evidence"]), 1)
 
 
 if __name__ == "__main__":

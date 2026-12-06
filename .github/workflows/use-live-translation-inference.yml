@@ -1,6 +1,7 @@
 name: USE live translation + COMET inference
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feat/use-live-argos-comet-e2e

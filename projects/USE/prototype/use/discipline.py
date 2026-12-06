@@ -262,3 +262,94 @@ class DisciplineGateway:
             "conditions": conditions,
         })
         return event.get("payload", event)
+
+    def capture_use_source(
+        self,
+        payload: bytes,
+        *,
+        run_id: str,
+        use_evidence_id: str,
+        source_label: str,
+        encoding: str = "utf-8",
+        decoder_id: str = "python-codecs",
+        decoder_version: str = "stdlib",
+        context: dict[str, Any] | None = None,
+    ) -> dict[str, str]:
+        """integrations/discipline_myshleniya-compatible adapter over capture_text.
+
+        Identity is the stable pair (run_id, use_evidence_id): exact retries
+        return the original Discipline source receipt (integration_ref scan).
+        Original-byte and canonical UTF-8 hashes are both retained.
+        """
+        if decoder_id != "python-codecs" or decoder_version != "stdlib":
+            raise DisciplineGatewayError(
+                "unsupported decoder; this adapter decodes strictly via python-codecs"
+            )
+        if not isinstance(payload, bytes):
+            raise TypeError("payload must be bytes")
+        for name, value in (("run_id", run_id), ("use_evidence_id", use_evidence_id),
+                            ("source_label", source_label), ("encoding", encoding)):
+            if not isinstance(value, str) or not value.strip():
+                raise DisciplineGatewayError(f"{name} must be a non-empty string")
+        link = self.capture_text(
+            run_id=run_id,
+            evidence_id=use_evidence_id,
+            source_bytes=payload,
+            source_byte_sha256=hashlib.sha256(payload).hexdigest(),
+            encoding=encoding,
+            name=source_label,
+            source_label=source_label,
+        )
+        return link.to_dict()
+
+    def link_use_evidence_to_claim(
+        self,
+        *,
+        run_id: str,
+        use_evidence_id: str,
+        discipline_source_id: str,
+        discipline_claim_id: str,
+        relation: str,
+        dependency_group: str,
+        method: str,
+        conditions: str = "",
+    ) -> dict:
+        """integrations-compatible link adapter over link_evidence.
+
+        Deliberately creates/promotes no claims: the edge is appended to the
+        existing Discipline EventStore owned by D.
+        """
+        if relation not in {"supports", "opposes", "contextualizes", "records"}:
+            raise DisciplineGatewayError(
+                "relation must be one of supports/opposes/contextualizes/records; "
+                "D owns the relation grammar"
+            )
+        ref = self._integration_ref(run_id, use_evidence_id, "capture_source")
+        existing = self._find_by_ref("SOURCE_CAPTURE", ref)
+        if existing is None:
+            raise DisciplineGatewayError(
+                "source was never captured for this (run_id, use_evidence_id); "
+                "link to a claim is rejected instead of guessing lineage"
+            )
+        captured = existing.get("payload", {})
+        if discipline_source_id != captured.get("source_id"):
+            raise DisciplineGatewayError(
+                "discipline_source_id does not match the captured source receipt"
+            )
+        ctx = captured.get("context", {})
+        link = DisciplineLink(
+            run_id=run_id,
+            use_evidence_id=use_evidence_id,
+            source_byte_sha256=ctx.get("source_byte_sha256", ""),
+            discipline_source_id=discipline_source_id,
+            discipline_source_blob_sha256=captured.get("blob_sha256") or "",
+            decoding=ctx.get("source_encoding", "utf-8"),
+        )
+        return self.link_evidence(
+            link=link,
+            claim_id=discipline_claim_id,
+            relation=relation,
+            dependency_group=dependency_group,
+            method=method,
+            conditions=conditions,
+        )

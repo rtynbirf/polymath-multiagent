@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rtynbirf/polymath-multiagent/blob/main/projects/USE/schemas/presence-coverage-manifest.schema.json",
+  "title": "Presence Coverage Manifest",
+  "description": "Machine-readable boundary and evidence record for a presence/absence-related search. NOT_FOUND_WITHIN_SCOPE is never a universal ABSENT verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "manifest_id",
+    "created_at",
+    "snapshot",
+    "snapshot_sha256",
+    "scope",
+    "method",
+    "search",
+    "completeness",
+    "results",
+    "overall_status",
+    "limitations",
+    "manifest_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "presence-coverage-manifest/1"
+    },
+    "manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "snapshot": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "locator",
+          "revision"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "git_repository",
+              "filesystem",
+              "api",
+              "library",
+              "website",
+              "conversation_context",
+              "other"
+            ]
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "snapshot_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$",
+      "description": "Hash of the declared snapshot descriptor, not a claim that the snapshot contains the entire world."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "include",
+        "exclude",
+        "description"
+      ],
+      "properties": {
+        "include": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_depth": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "tool_version",
+        "operation"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "enum": [
+            "git_tree_walk",
+            "git_object_scan",
+            "code_search",
+            "path_lookup",
+            "api_query",
+            "filesystem_walk",
+            "semantic_search",
+            "manual_review",
+            "other"
+          ]
+        },
+        "api_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queries",
+        "filters"
+      ],
+      "properties": {
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_exhausted",
+        "pagination_complete",
+        "tree_truncated",
+        "not_checked",
+        "not_accessible"
+      ],
+      "properties": {
+        "scope_exhausted": {
+          "type": "boolean"
+        },
+        "pagination_complete": {
+          "type": "boolean"
+        },
+        "tree_truncated": {
+          "type": "boolean"
+        },
+        "not_checked": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "not_accessible": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "known_exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locator",
+          "status"
+        ],
+        "properties": {
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "FOUND",
+              "NOT_FOUND_IN_SCOPE",
+              "UNKNOWN",
+              "NOT_ACCESSIBLE"
+            ]
+          },
+          "evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "FOUND"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "content_sha256"
+              ],
+              "properties": {
+                "content_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{64}$"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "overall_status": {
+      "enum": [
+        "PRESENT",
+        "PARTIAL",
+        "NOT_FOUND_WITHIN_SCOPE",
+        "NOT_ACCESSIBLE",
+        "UNKNOWN"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$",
+      "description": "SHA-256 over canonical manifest content excluding this manifest_sha256 field."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "overall_status": {
+            "const": "NOT_FOUND_WITHIN_SCOPE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "completeness": {
+            "properties": {
+              "scope_exhausted": {
+                "const": true
+              },
+              "pagination_complete": {
+                "const": true
+              },
+              "tree_truncated": {
+                "const": false
+              },
+              "not_checked": {
+                "maxItems": 0
+              },
+              "not_accessible": {
+                "maxItems": 0
+              }
+            }
+          },
+          "results": {
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "const": "NOT_FOUND_IN_SCOPE"
+                },
+                "evidence_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "evidence_ref"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "overall_status": {
+            "const": "PRESENT"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "results": {
+            "contains": {
+              "properties": {
+                "status": {
+                  "const": "FOUND"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

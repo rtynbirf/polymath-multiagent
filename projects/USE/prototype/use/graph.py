@@ -1,8 +1,4 @@
-CONTEXT = {
-    "use": "https://w3id.org/use/vocab#",
-    "prov": "http://www.w3.org/ns/prov#",
-    "xsd": "http://www.w3.org/2001/XMLSchema#",
-}
+from .prov_context import PROV_O_CONTEXT as CONTEXT
 
 
 def _claim_node(claim: dict, claim_id: str) -> dict:

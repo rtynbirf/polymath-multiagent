@@ -1,6 +1,7 @@
 name: USE integration tests
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "projects/USE/**"
