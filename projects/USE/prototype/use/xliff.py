@@ -13,6 +13,12 @@ from xml.etree import ElementTree as ET
 XLIFF_NS = "urn:oasis:names:tc:xliff:document:2.0"
 NS = {"x": XLIFF_NS}
 
+# Serialize XLIFF-namespaced elements with a default xmlns declaration instead
+# of generated prefixes (ns0:). Registered once at import time so serializing
+# detached elements via ET.tostring (see _inner_xml) is deterministic and does
+# not depend on call order.
+ET.register_namespace("", XLIFF_NS)
+
 
 class XLIFFError(ValueError):
     """Raised when an XLIFF document is invalid or unsupported."""
