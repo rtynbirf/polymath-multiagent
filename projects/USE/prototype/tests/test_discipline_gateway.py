@@ -88,9 +88,6 @@ class DisciplineGatewayPeerTests(unittest.TestCase):
         self.assertEqual(len(self.store.events()), before)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def _captured_source_and_claim(self):
         captured = self.capture()
         claim = self.model.create_claim(
@@ -183,3 +180,6 @@ if __name__ == "__main__":
         self.assertEqual(result["status"], "LINKED")
         self.assertEqual(len(self.model.state()["claims"][0]["evidence"]), 1)
 
+
+if __name__ == "__main__":
+    unittest.main()
