@@ -1,0 +1,386 @@
+"""Read-only adapter for the existing RUVSON semantic corpus.
+
+The catalog, canonical LRC registry, ASR transcripts and OPE-1 candidates remain
+owned by RUVSON. This adapter reports their actual granularity and provenance;
+it never upgrades a song reference into a line annotation or UNKNOWN relation.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+
+class RuvsonCorpusError(ValueError):
+    """The corpus snapshot is malformed or internally inconsistent."""
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+class RuvsonCorpusAdapter:
+    def __init__(self, corpus_root: str | Path):
+        self.root = Path(corpus_root).resolve()
+        if not self.root.is_dir():
+            raise RuvsonCorpusError("RUVSON corpus root is not a directory")
+        self.catalog_path = self.root / "data" / "RUVSON_vse_smysly.json"
+        self.registry_path = self.root / "data" / "lyrics" / "registry.json"
+        self.summary_path = self.root / "data" / "ope1_bridge_v011" / "bridge_summary.json"
+        self.catalog = self._load_json(self.catalog_path)
+        self.registry = self._load_json(self.registry_path)
+        self.bridge_summary = self._load_json(self.summary_path)
+        self.catalog_sha256 = _sha256(self.catalog_path.read_bytes())
+        self.registry_sha256 = _sha256(self.registry_path.read_bytes())
+        self._units: dict[str, dict[str, Any]] = {}
+        for class_record in self.catalog.get("classes", []):
+            for group in class_record.get("groups", []):
+                for unit in group.get("units", []):
+                    unit_id = unit.get("id")
+                    if not isinstance(unit_id, str) or not unit_id:
+                        raise RuvsonCorpusError("semantic unit has no stable id")
+                    if unit_id in self._units:
+                        raise RuvsonCorpusError(f"duplicate semantic unit id: {unit_id}")
+                    self._units[unit_id] = {
+                        **unit,
+                        "class_code": class_record.get("code"),
+                        "class_name": class_record.get("name"),
+                        "group_name": group.get("name"),
+                    }
+        self._tracks = {
+            int(item["num"]): item
+            for item in self.registry.get("tracks", [])
+            if isinstance(item.get("num"), int)
+        }
+
+    @staticmethod
+    def _load_json(path: Path) -> dict[str, Any]:
+        if not path.is_file():
+            raise RuvsonCorpusError(f"required RUVSON file is missing: {path.name}")
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuvsonCorpusError(f"invalid JSON in {path.name}") from exc
+        if not isinstance(value, dict):
+            raise RuvsonCorpusError(f"{path.name} must contain a JSON object")
+        return value
+
+    def _inside_root(self, relative_path: str) -> Path:
+        candidate = (self.root / relative_path).resolve()
+        if not candidate.is_relative_to(self.root):
+            raise RuvsonCorpusError("corpus path escapes the selected RUVSON snapshot")
+        return candidate
+
+    def _file_record(self, relative_path: str | None, expected_sha256: str | None) -> dict[str, Any]:
+        if not relative_path:
+            return {"path": None, "status": "NOT_DECLARED", "sha256": None}
+        path = self._inside_root(relative_path)
+        if not path.is_file():
+            return {"path": relative_path, "status": "NOT_FOUND_WITHIN_SNAPSHOT", "sha256": None}
+        actual = _sha256(path.read_bytes())
+        if expected_sha256 and actual != expected_sha256:
+            status = "HASH_MISMATCH"
+        else:
+            status = "PRESENT_HASH_VERIFIED" if expected_sha256 else "PRESENT_HASH_UNPINNED"
+        return {"path": relative_path, "status": status, "sha256": actual}
+
+    def resolve_song(self, song_number: int) -> dict[str, Any]:
+        if not isinstance(song_number, int) or song_number < 1:
+            raise ValueError("song_number must be a positive integer")
+        track = self._tracks.get(song_number)
+        if track is not None:
+            lrc = self._file_record(track.get("lrc"), track.get("sha256_lrc"))
+            source_text = self._file_record(track.get("source_txt"), track.get("sha256_txt"))
+            status = "CANONICAL_REGISTRY_TRACK" if lrc["status"] == "PRESENT_HASH_VERIFIED" else "CANONICAL_REGISTRY_TRACK_WITH_SOURCE_GAP"
+            return {
+                "song_number": song_number,
+                "title": track.get("title"),
+                "status": status,
+                "granularity": "track_level",
+                "registry_sha256": self.registry_sha256,
+                "lrc": lrc,
+                "source_text": source_text,
+                "sync_status": track.get("sync"),
+            }
+
+        prefix = f"{song_number:02d}_"
+        asr_candidates = sorted((self.root / "download").glob(prefix + "*ТРАНСКРИПЦИЯ.txt"))
+        if asr_candidates:
+            asr_path = asr_candidates[0]
+            asr_bytes = asr_path.read_bytes()
+            asr_text = asr_bytes.decode("utf-8", errors="replace")
+            title = None
+            first_line = asr_text.splitlines()[0] if asr_text.splitlines() else ""
+            if "—" in first_line:
+                title = first_line.split("—", 1)[1].split("—", 1)[0].strip()
+            lrc_relative = f"karaoke/lrc/n{song_number}.lrc"
+            lrc_path = self._inside_root(lrc_relative)
+            lrc_status = "NOT_FOUND_WITHIN_SNAPSHOT"
+            lrc_sha = None
+            if lrc_path.is_file():
+                lrc_content = lrc_path.read_text(encoding="utf-8", errors="replace")
+                lrc_sha = _sha256(lrc_path.read_bytes())
+                lrc_status = "ASR_LABELLED_NOT_CLEAN" if "ASR-транскрипция (НЕ ЧИСТОВИК)" in lrc_content else "PRESENT_UNPINNED"
+            return {
+                "song_number": song_number,
+                "title": title,
+                "status": "ASR_TRANSCRIPT_NOT_CANONICAL",
+                "granularity": "transcript_level_unverified",
+                "source_text": {
+                    "path": str(asr_path.relative_to(self.root)),
+                    "status": "ASR_TRANSCRIPT_NOT_SOUND_VERIFIED",
+                    "sha256": _sha256(asr_bytes),
+                },
+                "karaoke_lrc": {
+                    "path": lrc_relative if lrc_path.is_file() else None,
+                    "status": lrc_status,
+                    "sha256": lrc_sha,
+                },
+                "canonical_registry_entry": False,
+            }
+        return {
+            "song_number": song_number,
+            "title": None,
+            "status": "UNKNOWN_WITHIN_SNAPSHOT",
+            "granularity": "unknown",
+            "canonical_registry_entry": False,
+        }
+
+    def resolve_unit(self, unit_id: str) -> dict[str, Any]:
+        unit = self._units.get(unit_id)
+        if unit is None:
+            return {
+                "unit_id": unit_id,
+                "status": "NOT_FOUND_WITHIN_CATALOG",
+                "catalog_sha256": self.catalog_sha256,
+            }
+        songs = [self.resolve_song(int(number)) for number in unit.get("songs", [])]
+        return {
+            "unit_id": unit_id,
+            "status": "CATALOG_ENTRY",
+            "essence": unit.get("essence"),
+            "meaning": unit.get("meaning"),
+            "class_code": unit.get("class_code"),
+            "class_name": unit.get("class_name"),
+            "group_name": unit.get("group_name"),
+            "axes": list(unit.get("axes", [])),
+            "song_references": songs,
+            "granularity": "song_level_reference_not_line_annotation",
+            "semantic_quality": "catalogued_not_independently_assessed",
+            "catalog_version": self.catalog.get("meta", {}).get("version"),
+            "catalog_sha256": self.catalog_sha256,
+        }
+
+    def relation_candidates(self) -> list[dict[str, Any]]:
+        """Return OPE-1 candidate records without promoting UNKNOWN or direction."""
+        return [
+            {
+                "pool_record": item.get("pool_record"),
+                "pair": item.get("pair"),
+                "package_file": item.get("file"),
+                "package_sha256": item.get("package_sha256"),
+                "verifier_verdict": item.get("verifier_verdict", "UNKNOWN"),
+                "reason_codes": list(item.get("reason_codes", [])),
+                "state": item.get("state", "UNKNOWN"),
+                "direction": "UNDETERMINED",
+            }
+            for item in self.bridge_summary.get("packages", [])
+        ]
+
+    def inventory(self) -> dict[str, Any]:
+        referenced_songs = sorted({
+            int(song)
+            for unit in self._units.values()
+            for song in unit.get("songs", [])
+        })
+        return {
+            "catalog_version": self.catalog.get("meta", {}).get("version"),
+            "catalog_sha256": self.catalog_sha256,
+            "registry_sha256": self.registry_sha256,
+            "semantic_unit_count": len(self._units),
+            "class_count": len(self.catalog.get("classes", [])),
+            "group_count": sum(len(item.get("groups", [])) for item in self.catalog.get("classes", [])),
+            "canonical_registry_track_count": len(self._tracks),
+            "catalog_song_reference_count": len(referenced_songs),
+            "catalog_song_references": referenced_songs,
+            "unresolved_song_references": [
+                number for number in referenced_songs
+                if self.resolve_song(number)["status"] == "UNKNOWN_WITHIN_SNAPSHOT"
+            ],
+            "relation_candidate_count": len(self.bridge_summary.get("packages", [])),
+            "relation_candidate_verdicts": sorted({
+                str(item.get("verifier_verdict", "UNKNOWN"))
+                for item in self.bridge_summary.get("packages", [])
+            }),
+        }
+
+    def record_unit_observation(self, runtime: Any, unit_id: str) -> dict[str, Any]:
+        """Append a catalog lookup to USE as OBSERVATION_ONLY, never as a claim.
+
+        This records what the pinned RUVSON catalog says about a unit. It does
+        not assert that the unit applies to a particular song line or source.
+        A caller must establish any such mapping separately and explicitly.
+        """
+        unit = self.resolve_unit(unit_id)
+        if unit.get("status") != "CATALOG_ENTRY":
+            raise RuvsonCorpusError(f"unknown RUVSON semantic unit: {unit_id}")
+        if not callable(getattr(runtime, "add_observation", None)):
+            raise TypeError("runtime must expose USE.add_observation")
+        if not callable(getattr(runtime, "semantic_state", None)):
+            raise TypeError("runtime must expose USE.semantic_state")
+
+        payload = {
+            "kind": "RUVSON_CATALOG_UNIT",
+            "source_system": "RUVSON",
+            "source_ref": f"ruvson://semantic-catalog/{self.catalog_sha256}/{unit_id}",
+            "unit_id": unit_id,
+            "catalog_version": unit.get("catalog_version"),
+            "catalog_sha256": self.catalog_sha256,
+            "registry_sha256": self.registry_sha256,
+            "class_code": unit.get("class_code"),
+            "class_name": unit.get("class_name"),
+            "group_name": unit.get("group_name"),
+            "essence": unit.get("essence"),
+            "meaning": unit.get("meaning"),
+            "axes": unit.get("axes", []),
+            "song_references": unit.get("song_references", []),
+            "granularity": unit.get("granularity"),
+            "semantic_quality": unit.get("semantic_quality"),
+            "epistemic_status": "OBSERVATION_ONLY",
+            "promotion_requires_evidence": True,
+            "mapping_to_source": "NOT_ESTABLISHED",
+        }
+        spec_sha256 = _sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8"))
+        observation_id = _sha256(
+            f"{self.catalog_sha256}\\0{unit_id}".encode("utf-8")
+        )
+        payload["observation_id"] = observation_id
+        payload["spec_sha256"] = spec_sha256
+
+        runtime.semantic_state()
+        existing = next((
+            item for item in runtime.observations
+            if item.get("observation_id") == observation_id
+        ), None)
+        if existing is not None:
+            if existing.get("spec_sha256") != spec_sha256:
+                raise RuvsonCorpusError(
+                    "the same RUVSON catalog/unit identity already has a different observation"
+                )
+            return {"status": "REPLAYED", "observation": existing}
+        recorded = runtime.add_observation(payload)
+        return {"status": "RECORDED", "observation": recorded}
+
+    def ingest_song_sources(self, runtime: Any, cas: Any, song_number: int) -> dict[str, Any]:
+        """Ingest verified transcript/LRC bytes and link catalog units at track scope.
+
+        The RUVSON catalog's song-number reference is the only mapping basis.
+        No line, timestamp, audio, translation-equivalence or semantic-truth
+        relation is inferred. Existing USE evidence and observation events are
+        reused on exact retries.
+        """
+        song = self.resolve_song(song_number)
+        if song.get("status") != "CANONICAL_REGISTRY_TRACK":
+            raise RuvsonCorpusError(
+                f"song {song_number} is not a canonical registry track: {song.get('status')}"
+            )
+        if song["source_text"]["status"] != "PRESENT_HASH_VERIFIED":
+            raise RuvsonCorpusError("canonical source text is missing or not hash-verified")
+        if song["lrc"]["status"] != "PRESENT_HASH_VERIFIED":
+            raise RuvsonCorpusError("canonical LRC is missing or not hash-verified")
+        if not callable(getattr(runtime, "add_observation", None)):
+            raise TypeError("runtime must expose USE.add_observation")
+        if not callable(getattr(runtime, "semantic_state", None)):
+            raise TypeError("runtime must expose USE.semantic_state")
+        if not callable(getattr(cas, "put", None)) or not callable(getattr(cas, "describe", None)):
+            raise TypeError("cas must expose ContentAddressedStore.put/describe")
+
+        from use.sources import TextSourceAdapter
+
+        runtime.semantic_state()
+        evidence_refs: dict[str, str] = {}
+        for role, record in (("source_text", song["source_text"]), ("lrc", song["lrc"])):
+            relative_path = record["path"]
+            raw = self._inside_root(relative_path).read_bytes()
+            actual = _sha256(raw)
+            if actual != record["sha256"]:
+                raise RuvsonCorpusError(f"{role} changed after registry verification")
+            source_ref = f"ruvson://track/{song_number}/{role}"
+            existing = next((
+                item for item in runtime.evidence.values()
+                if item.source_ref == source_ref
+            ), None)
+            if existing is not None:
+                if existing.content_hash != actual:
+                    raise RuvsonCorpusError(
+                        f"existing USE evidence for {source_ref} has a different content hash"
+                    )
+                evidence = existing
+            else:
+                evidence = TextSourceAdapter().ingest(
+                    runtime, cas, raw, source_ref=source_ref,
+                    language_hint=None,
+                    context={
+                        "ruvson_song_number": song_number,
+                        "ruvson_role": role,
+                        "ruvson_registry_sha256": self.registry_sha256,
+                        "ruvson_expected_sha256": actual,
+                        "ruvson_path": relative_path,
+                    },
+                )
+            evidence_refs[role] = evidence.evidence_id
+
+        unit_ids = sorted(
+            unit_id for unit_id, unit in self._units.items()
+            if song_number in [int(number) for number in unit.get("songs", [])]
+        )
+        payload = {
+            "kind": "RUVSON_TRACK_CATALOG_LINK",
+            "source_system": "RUVSON",
+            "source_ref": f"ruvson://track/{song_number}",
+            "song_number": song_number,
+            "title": song.get("title"),
+            "registry_sha256": self.registry_sha256,
+            "catalog_sha256": self.catalog_sha256,
+            "evidence_refs": evidence_refs,
+            "unit_ids": unit_ids,
+            "mapping_basis": "catalog song-number reference",
+            "granularity": "track_level_only_no_line_or_timestamp_alignment",
+            "semantic_quality": "catalogued_not_independently_assessed",
+            "epistemic_status": "OBSERVATION_ONLY",
+            "promotion_requires_evidence": True,
+        }
+        spec_sha256 = _sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8"))
+        observation_id = _sha256(
+            f"{self.registry_sha256}\\0{self.catalog_sha256}\\0{song_number}".encode("utf-8")
+        )
+        payload["observation_id"] = observation_id
+        payload["spec_sha256"] = spec_sha256
+        runtime.semantic_state()
+        existing_observation = next((
+            item for item in runtime.observations
+            if item.get("observation_id") == observation_id
+        ), None)
+        if existing_observation is not None:
+            if existing_observation.get("spec_sha256") != spec_sha256:
+                raise RuvsonCorpusError(
+                    "the same RUVSON track identity already has a different catalog-link observation"
+                )
+            return {
+                "status": "REPLAYED",
+                "song": song,
+                "evidence_refs": evidence_refs,
+                "observation": existing_observation,
+            }
+        observation = runtime.add_observation(payload)
+        return {
+            "status": "RECORDED",
+            "song": song,
+            "evidence_refs": evidence_refs,
+            "observation": observation,
+        }
