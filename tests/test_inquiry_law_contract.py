@@ -6,7 +6,10 @@ provenance validators require their own executable implementation and tests.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import jsonschema
 
 ROOT = Path(__file__).resolve().parents[1]
 LAW = ROOT / "projects" / "USE" / "LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md"
@@ -14,6 +17,7 @@ AGENTS = ROOT / "AGENTS.md"
 MISSION = ROOT / "projects" / "USE" / "SEMANTIC_CORE_MISSION.md"
 ARCHITECTURE = ROOT / "projects" / "USE" / "SEMANTIC_CORE_ARCHITECTURE.md"
 README = ROOT / "README.md"
+COVERAGE_SCHEMA = ROOT / "projects" / "USE" / "schemas" / "presence-coverage-manifest.schema.json"
 
 
 def read(path: Path) -> str:
@@ -70,6 +74,107 @@ def test_law_prevents_self_confirmation_without_banning_self_audit() -> None:
 def test_law_tracks_provenance_and_derived_copies() -> None:
     law = read(LAW)
     for marker in ("HUMAN_ORIGIN", "EXTERNAL_SOURCE", "SYSTEM_OBSERVATION",
-                   "MODEL_GENERATED", "DERIVED_FROM", "INDEPENDENTNESS_UNVERIFIED"):
+                   "MODEL_GENERATED", "DERIVED_FROM", "INDEPENDENCE_UNVERIFIED"):
         assert marker in law
     assert "общим первоисточником" in law
+
+
+def _valid_coverage_manifest() -> dict:
+    return {
+        "schema": "presence-coverage-manifest/1",
+        "manifest_id": "test-manifest-001",
+        "created_at": "2026-12-06T12:00:00Z",
+        "snapshot": [{
+            "kind": "git_repository",
+            "locator": "https://github.com/example/repo",
+            "revision": "main@0123456789abcdef",
+            "content_sha256": "1" * 64,
+        }],
+        "snapshot_sha256": "2" * 64,
+        "scope": {
+            "include": ["**/*.py"],
+            "exclude": ["**/.venv/**"],
+            "description": "Default-branch tracked Python files in this repository snapshot",
+            "max_depth": None,
+        },
+        "method": {
+            "tool": "git tree API",
+            "tool_version": "1",
+            "operation": "git_tree_walk",
+            "api_version": "2022-11-28",
+        },
+        "search": {
+            "queries": ["zamer4.py", "svidetel.py"],
+            "filters": ["default branch", "recursive tree"],
+        },
+        "completeness": {
+            "scope_exhausted": True,
+            "pagination_complete": True,
+            "tree_truncated": False,
+            "not_checked": [],
+            "not_accessible": [],
+            "known_exclusions": ["local working trees are outside this snapshot"],
+        },
+        "results": [{
+            "locator": "repo tree",
+            "status": "NOT_FOUND_IN_SCOPE",
+            "evidence_ref": "tree-sha",
+            "content_sha256": None,
+            "note": "No matching path in this fully traversed default-branch tree",
+        }],
+        "overall_status": "NOT_FOUND_WITHIN_SCOPE",
+        "limitations": ["This does not prove absence from other branches or local clones."],
+        "manifest_sha256": "3" * 64,
+    }
+
+
+def test_law_separates_presence_from_truth_and_source_reliability() -> None:
+    law = read(LAW)
+    assert "Наличие не равно истинности" in law
+    assert "Надёжность источника и поддержка утверждения — отдельные оценки" in law
+    assert "SUPPORTED_IN_SCOPE" in law
+    assert "UNASSESSED" in law
+    assert "что могло бы его опровергнуть" in law or "какое наблюдение или контрпример могло бы его опровергнуть" in law
+
+
+def test_law_does_not_hardcode_a_universal_effective_judge_count() -> None:
+    law = read(LAW)
+    assert "Не переносить опубликованное значение эффективного числа судей" in law
+    assert "корреляций ошибок" in law
+    assert "CONSISTENT_WITNESSES" in law
+    assert "n_eff = N² / sum(R_ij)" in law
+
+
+def test_presence_coverage_schema_is_valid_and_has_no_global_absent_verdict() -> None:
+    schema = json.loads(read(COVERAGE_SCHEMA))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    statuses = schema["properties"]["overall_status"]["enum"]
+    assert "NOT_FOUND_WITHIN_SCOPE" in statuses
+    assert "ABSENT" not in statuses
+
+
+def test_coverage_manifest_requires_complete_scope_for_not_found() -> None:
+    schema = json.loads(read(COVERAGE_SCHEMA))
+    validator = jsonschema.Draft202012Validator(schema)
+    manifest = _valid_coverage_manifest()
+    validator.validate(manifest)
+
+    incomplete = _valid_coverage_manifest()
+    incomplete["completeness"]["pagination_complete"] = False
+    assert list(validator.iter_errors(incomplete))
+
+    truncated = _valid_coverage_manifest()
+    truncated["completeness"]["tree_truncated"] = True
+    assert list(validator.iter_errors(truncated))
+
+    inaccessible = _valid_coverage_manifest()
+    inaccessible["completeness"]["not_accessible"] = ["private repository"]
+    assert list(validator.iter_errors(inaccessible))
+
+
+def test_coverage_manifest_rejects_global_absence_language() -> None:
+    schema = json.loads(read(COVERAGE_SCHEMA))
+    validator = jsonschema.Draft202012Validator(schema)
+    manifest = _valid_coverage_manifest()
+    manifest["overall_status"] = "ABSENT"
+    assert list(validator.iter_errors(manifest))
