@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,12 +25,25 @@ class FakeCometModel:
 
 
 class EvaluatorAdapterTests(unittest.TestCase):
+    def test_comet_model_specific_score_scale_is_preserved(self):
+        evaluator = CometEvaluator(
+            model=FakeCometModel(),
+            model_id="Unbabel/wmt20-comet-qe-da",
+            reference_free=True,
+            score_scale="unbounded and noisy; ranking signal only; no absolute threshold",
+        )
+        result = evaluator.evaluate(b"source", b"candidate")
+        self.assertEqual(
+            result["score_scale"],
+            "unbounded and noisy; ranking signal only; no absolute threshold",
+        )
+
     def test_comet_reference_based_preserves_model_score_and_error_spans(self):
         model = FakeCometModel()
         evaluator = CometEvaluator(model=model)
         result = evaluator.evaluate(
-            b"source",
-            b"translation",
+            "source".encode(),
+            "translation".encode(),
             {"reference_text": "reference", "language_pair": "en-ru"},
         )
         self.assertEqual(model.data[0], {"src": "source", "mt": "translation", "ref": "reference"})

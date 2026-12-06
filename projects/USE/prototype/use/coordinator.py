@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 from .blobstore import ContentAddressedStore
 from .core import USE
+from .discipline import DisciplineLink
 from .processors import ProcessingReceipt, Processor, TransformationPipeline
 from .resources import IcuTextAdapter, TbxTerminologyAdapter, TmxMemoryAdapter
 
@@ -126,6 +127,7 @@ class SemanticCoreCoordinator:
         encoding: str,
         source_ref: str,
         song_number: int | None = None,
+        corpus_text_path: str | None = None,
         source_language: str | None = None,
         processors: Iterable[Processor] = (),
         target_language: str | None = None,
@@ -215,30 +217,89 @@ class SemanticCoreCoordinator:
             corpus_reference = None
             catalog_unit_ids: list[str] = []
             if self.corpus is not None and song_number is not None:
-                song_reference = self.corpus.resolve_song(song_number)
-                corpus_reference = self._json_object(song_reference, "corpus song reference")
-                meaning_units: list[dict[str, Any]] = []
-                if song_reference.get("status") == "CANONICAL_REGISTRY_TRACK":
-                    ingestion = self.corpus.ingest_song_sources(self.runtime, self.cas, song_number)
-                    observation = self._json_object(
-                        ingestion.get("observation", {}), "corpus catalog observation"
+                if hasattr(self.corpus, "resolve_song"):
+                    # integrations/ruvson_corpus contract: full catalogue adapter.
+                    song_reference = self.corpus.resolve_song(song_number)
+                    corpus_reference = self._json_object(song_reference, "corpus song reference")
+                else:
+                    # use/ruvson contract: registry-backed adapter exposing
+                    # reference_for_song/attach_text (USE-053 live seam).
+                    reference = self.corpus.reference_for_song(song_number)
+                    corpus_reference = reference.to_dict()
+                if corpus_text_path is not None:
+                    text_asset = self.corpus.attach_text(
+                        song_number=song_number,
+                        path=corpus_text_path,
+                        source_bytes=source_bytes,
+                        encoding=encoding,
                     )
-                    corpus_reference["catalog_ingestion"] = {
-                        "status": ingestion.get("status"),
-                        "evidence_refs": dict(ingestion.get("evidence_refs", {})),
-                        "observation": observation,
-                    }
-                    catalog_unit_ids = [str(unit) for unit in observation.get("unit_ids", [])]
-                    for unit_id in catalog_unit_ids:
-                        unit = self.corpus.resolve_unit(unit_id)
-                        if unit.get("status") != "CATALOG_ENTRY":
-                            continue
-                        recorded = self.corpus.record_unit_observation(self.runtime, unit_id)
-                        meaning_units.append({
-                            **self._json_object(unit, "corpus meaning unit"),
-                            "observation_status": recorded.get("status"),
-                        })
-                corpus_reference["meaning_units"] = meaning_units
+                    corpus_reference["text_asset"] = text_asset.to_dict()
+                meaning_units: list[dict[str, Any]] = []
+                if hasattr(self.corpus, "resolve_song"):
+                    if song_reference.get("status") == "CANONICAL_REGISTRY_TRACK":
+                        ingestion = self.corpus.ingest_song_sources(self.runtime, self.cas, song_number)
+                        observation = self._json_object(
+                            ingestion.get("observation", {}), "corpus catalog observation"
+                        )
+                        corpus_reference["catalog_ingestion"] = {
+                            "status": ingestion.get("status"),
+                            "evidence_refs": dict(ingestion.get("evidence_refs", {})),
+                            "observation": observation,
+                        }
+                        catalog_unit_ids = [str(unit) for unit in observation.get("unit_ids", [])]
+                        for unit_id in catalog_unit_ids:
+                            unit = self.corpus.resolve_unit(unit_id)
+                            if unit.get("status") != "CATALOG_ENTRY":
+                                continue
+                            recorded = self.corpus.record_unit_observation(self.runtime, unit_id)
+                            meaning_units.append({
+                                **self._json_object(unit, "corpus meaning unit"),
+                                "observation_status": recorded.get("status"),
+                            })
+                    corpus_reference["meaning_units"] = meaning_units
+                else:
+                    corpus_reference["meaning_units"] = [
+                        unit.to_dict() for unit in reference.units
+                    ]
+                    # USE-053 seam: a song-number association creates a candidate
+                    # position (UNKNOWN), never a PASS; kept from the branch
+                    # contract so live runs record RUVSON meaning units in D.
+                    if discipline_link:
+                        link_handle = DisciplineLink(**discipline_link)
+                        for unit in reference.units:
+                            position = self.discipline_gateway.create_position(
+                                link=link_handle,
+                                statement=unit.meaning,
+                                kind="hypothesis",
+                                status="UNKNOWN",
+                                context={
+                                    "semantic_core": {
+                                        "source_system": "RUVSON",
+                                        "catalogue_ref": reference.catalogue_ref,
+                                        "catalogue_sha256": reference.catalogue_sha256,
+                                        "unit_id": unit.unit_id,
+                                        "song_number": song_number,
+                                        "association_level": "song",
+                                        "line_level_alignment": "UNKNOWN",
+                                    }
+                                },
+                            )
+                            linked_evidence = self.discipline_gateway.link_evidence(
+                                link=link_handle,
+                                claim_id=position["claim_id"],
+                                relation="records",
+                                dependency_group="RUVSON:" + unit.unit_id,
+                                method="RUVSON catalogue song-number association",
+                                conditions="song-level association only; no line/span alignment established",
+                            )
+                            discipline_positions.append({
+                                "unit_id": unit.unit_id,
+                                "claim_id": position["claim_id"],
+                                "evidence_id": linked_evidence.get("evidence_id"),
+                                "status": position.get("status", "UNKNOWN"),
+                                "association_level": "song",
+                                "line_level_alignment": "UNKNOWN",
+                            })
                 self.runtime.ledger.append("semantic.corpus.reference", {
                     "run_id": run_id,
                     "source_evidence_id": source_evidence.evidence_id,

@@ -64,6 +64,7 @@ class CometEvaluator:
         model: Any | None = None,
         model_loader: Callable[[str], Any] | None = None,
         model_digest: str | None = None,
+        score_scale: str | None = None,
     ) -> None:
         if not isinstance(model_id, str) or not model_id.strip():
             raise ValueError("COMET model_id is required")
@@ -77,6 +78,10 @@ class CometEvaluator:
         self.batch_size = batch_size
         self.gpus = gpus
         self.model_digest = model_digest
+        # M-24 (was M-22): score scale and direction belong to the specific model,
+        # not to the metric family. A caller that pins the exact checkpoint may
+        # override the generic default scale text.
+        self.score_scale = score_scale
         self._model = model
         self._model_loader = model_loader
 
@@ -131,7 +136,7 @@ class CometEvaluator:
             "language_pair": context.get("language_pair"),
             "language_coverage": context.get("language_coverage", "UNKNOWN"),
             "raw_score": score,
-            "score_scale": "COMET model-native [0,1] (model-specific)",
+            "score_scale": self.score_scale or "COMET model-native [0,1] (model-specific)",
             "direction": "higher_is_better",
             "system_score": _plain(getattr(prediction, "system_score", None)),
             "metadata": metadata,

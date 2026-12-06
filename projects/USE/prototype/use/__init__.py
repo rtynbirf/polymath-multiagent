@@ -57,6 +57,7 @@ from .sources import (
     StructuredSourceAdapter,
     TextSourceAdapter,
 )
+from .translation_backends import ArgosTranslateBackend, HelsinkiNlpMarianBackend
 from .translation_server import (
     BackendTranslation,
     ServerTranslationProcessor,
@@ -79,6 +80,7 @@ __all__ = [
     "REVIEW_REQUEST_EVENT_TYPE",
     "REVIEW_REQUEST_SCHEMA",
     "USE",
+    "ArgosTranslateBackend",
     "AsrBackend",
     "AsrTranscription",
     "BackendTranslation",
@@ -94,6 +96,7 @@ __all__ = [
     "Evidence",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
+    "HelsinkiNlpMarianBackend",
     "HostApplication",
     "HostCapabilityEndpoint",
     "HttpWebhookTransport",

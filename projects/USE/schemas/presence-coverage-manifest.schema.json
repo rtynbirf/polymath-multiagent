@@ -256,7 +256,29 @@
               "null"
             ]
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "FOUND"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "content_sha256"
+              ],
+              "properties": {
+                "content_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{64}$"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "overall_status": {

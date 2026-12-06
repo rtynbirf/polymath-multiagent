@@ -184,14 +184,67 @@ This is not merely a translator, dictionary, catalogue, model wrapper, report, o
 
 Do not optimize agent activity, report volume, commit count, or task closure as ends in themselves. A step is valuable only if it (a) makes an end-to-end capability work, (b) independently verifies or attempts to refute it, or (c) identifies and concretely reduces a blocker to that capability. State which of these applies and attach the relevant code, run, evidence, test, counterexample or explicit UNKNOWN.
 
-### Immediate engineering frontier
+## 12. Verified engineering state and next frontier
 
-The next unfinished end-to-end capability is to connect a real production translation engine to the USE coordinator and run real written texts through it with actual COMET and/or MetricX model inference — not mocks or contract-only tests — while preserving the complete evidence genealogy: exact source bytes and hash, processor/model/version/configuration, output bytes and hash, references and their provenance/granularity, evaluator outputs and versions, run/receipt IDs, Discipline links, human decision, and Nemoy witness/integrity record. Record failures and unsupported coverage as such. A successful API call or a score alone is not proof of meaning preservation.
+### Completed technical milestone
 
-This objective and responsibility contract is binding for all agents, branches, issues, pull requests and workstreams in this repository. Supporting workstreams remain parallel and complementary; all converge on the same device.
+Two real local Russian→English translation engines are connected through USE Coordinator:
+- Argos Translate with exact language package version/hash; its package metadata does not declare a license, so deployment clearance remains UNKNOWN.
+- Helsinki-NLP OPUS-MT with immutable model revision and SHA-256; model card declares CC-BY-4.0 and requires attribution.
+
+The same real reference-free COMET WMT20 QE model performed inference on both outputs from the same registered RUVSON written source. The run genealogy includes source/output hashes, engine/model provenance, evaluator outputs, Discipline links, decision/hold records, receiver delivery exercise, USE ledger and Nemoy witness/checker. Both live workflows succeeded; the two-engine comparison artifact was downloaded and inspected. USE CI: 308 tests passed (3 skipped); peer integration passed. See [USE-053-LIVE-RUN-001](USE-053-LIVE-RUN-001.md) and [USE-053-LIVE-RUN-002](USE-053-LIVE-RUN-002.md).
+
+**This is technical integration verification only. Semantic preservation is UNKNOWN / NOT PASSED.** COMET scores are unbounded/noisy observations, not truth. The two outputs contain different counterexamples. RUVSON's current meaning references are song-level, not line-level. OPUS-MT character spans are structural alignment only; Argos alignment is absent. The test harness decision is not a production human session. MetricX inference has not yet been executed.
+
+### Next P0 engineering frontier
+
+1. Implement a falsifiable span-level semantic audit against exact source/output spans: propositions, participants, relations, negation, modality, quantities, units, time, additions and omissions.
+2. Connect existing RUVSON song-level meaning material without inventing line-level labels; UNKNOWN remains UNKNOWN until a traceable human/independent annotation exists.
+3. Provide a production human review/approval surface. No model or coordinator may select a translation from one metric score; preserve alternatives and explicit human choice.
+4. Run actual MetricX inference as an additional independent observation and preserve model/checkpoint provenance.
+5. Qualify engine licenses, deployment conditions, throughput, failure behavior and broader language coverage.
+
+The current implementation is in [PR #58](https://github.com/rtynbirf/polymath-multiagent/pull/58), stacked on the USE-051/052 integration PR. It is not merged into main yet. Do not report branch work as merged work.
 
 
-## 12. Law of existence, presence-first cognition and non-self-circular inquiry — binding P0
+## 13. Living-action law: act from newly discovered circumstances
+
+**Every agent and assistant must act from newly discovered circumstances, at all times, according to the logic of the common objective.** This is a binding execution law, not an optional working style.
+
+### Stable objective, adaptive route
+
+The common P0 objective in §11 does not drift: build and verify one executable Semantic Core Device. The route is not frozen. Priorities, sequencing, assignments and technical choices must change when new evidence, counterexamples, constraints, failures, dependencies or better existing mechanisms change what is logically required.
+
+### Mandatory operating cycle
+
+For every material action, every agent follows this cycle:
+
+1. **Observe current reality:** refresh the relevant branch/HEAD/PR, code, contracts, CI, source material, dependencies, known gaps and evidence. A previous report is not current state until rechecked.
+2. **Separate facts from interpretation:** record source, version, time/scope, method, confidence and boundary; retain contradictions and UNKNOWN.
+3. **Re-anchor to the common objective:** identify the invariant capability this work must advance, verify or unblock.
+4. **Recompute dependencies and options:** inspect existing project mechanisms and current external practice; identify parallelizable work, shared-state hazards, risks and reversible choices.
+5. **Choose the next logical action:** prioritize by objective relevance, dependency criticality, expected evidence, risk and ability to falsify—not by backlog order, habit, convenience, activity or commit count.
+6. **Execute, then challenge:** implement the smallest coherent change; run relevant tests and real integrations; seek counterexamples; do not treat a green narrow test as broader proof.
+7. **Preserve genealogy:** append the action, exact inputs/outputs/hashes, code and run references, verdict, limitations and any changed assumptions. Never erase inconvenient history.
+8. **Recompute:** new circumstances restart the cycle. Revise the next step whenever the evidence changes.
+
+### Parallelism without fragmentation
+
+Independent research, adapters, evaluators, audit, human-interface and licensing work may proceed in parallel where dependencies allow. Shared files, branch refs, mutable state and publication operations must be serialized to avoid races. Every workstream keeps its specialized autonomy but must expose an explicit contract and connect to the same end-to-end device. **One does not exclude another; integration is mandatory.**
+
+### Non-negotiable reasoning constraints
+
+- Do not defend an earlier plan or conclusion merely because it was previously recorded. New evidence may confirm, narrow, revise or refute it.
+- Do not infer missing relations, semantic labels, licenses, coverage or readiness. UNKNOWN remains explicit until evidence changes it.
+- Non-detection is not proof of absence; protocol success is not truth; evaluator score is not semantic acceptance.
+- Preserve competing hypotheses and outputs. A single COMET/MetricX score must never select the winning translation or replace human adjudication.
+- Distinguish implementation, integration, technical verification, semantic acceptance and production readiness in every status report.
+- An agent must do the work it can execute itself; handoff is for genuine dependency, authorization or human-choice boundaries, not a substitute for action.
+- If new circumstances conflict with an old instruction or plan, follow safety, human rights and repository governance; record the conflict, evidence and resulting adjustment rather than blindly executing stale directions.
+
+This law applies to every agent, assistant session, issue, branch, PR, workflow and parallel workstream. It complements the append-only evidence genealogy and human ownership of final interpretation and choice.
+
+## 14. Law of existence, presence-first cognition and non-self-circular inquiry — binding P0
 
 Canonical law: [LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md](LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md).
 
@@ -241,9 +294,9 @@ Every agent must:
 - Presence-first and non-self-circular inquiry: `projects/USE/LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md`.
 
 
-## 13. Свидетель не оракул: независимость ошибок и границы подтверждения
+## 15. Свидетель не оракул: независимость ошибок и границы подтверждения
 
-Это продолжение обязательного закона §12, а не новая конечная цель.
+Это продолжение обязательного закона §14, а не новая конечная цель.
 
 - Существование артефакта (`PRESENT`), целостность его хеша/receipt, прохождение конкретного теста (`PASS`) и поддержка содержательного утверждения — разные состояния.
 - Надёжность источника оценивается отдельно от поддержки каждого конкретного сообщения/утверждения.
@@ -254,7 +307,7 @@ Every agent must:
 - Любое заявление NOT_FOUND_WITHIN_SCOPE сопровождается машиночитаемым Coverage Manifest. Неполная область, незавершённая пагинация, усечённый tree или недоступный ресурс оставляют результат UNKNOWN/PARTIAL/NOT_ACCESSIBLE.
 
 Технические детали и схема: `LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md` и `schemas/presence-coverage-manifest.schema.json`.
-## 14. Singulyar is the living human environment of the Semantic Core
+## 16. Singulyar is the living human environment of the Semantic Core
 
 **Singulyar is not merely a downstream UI or a passive consumer of USE output. It is the living environment where the Semantic Core meets human use, and where the human can express, inspect, compare, contextualize and choose meaning.** The Semantic Core and Singulyar must form a bidirectional relationship without collapsing their independent responsibilities or stores.
 
@@ -287,7 +340,7 @@ The Singulyar view must make the evidence inspectable: original text, alternativ
 Singulyar is part of the end-to-end Semantic Core experience only when the bidirectional path is executable and tested. A UI screenshot, a router unit test, a song catalogue, a PWA load, a timestamp match or a COMET/MetricX score alone does not establish semantic preservation or full integration. Separate component readiness, bridge integration, semantic acceptance and production readiness.
 
 
-## 15. Engineering mandate: implement the living bidirectional Singulyar cycle
+## 17. Engineering mandate: implement the living bidirectional Singulyar cycle
 
 The implementation-ready specification is [SINGULYAR_SEMANTIC_CORE_TZ.md](SINGULYAR_SEMANTIC_CORE_TZ.md); the execution sequence is [SINGULYAR_SEMANTIC_CORE_ROADMAP.md](SINGULYAR_SEMANTIC_CORE_ROADMAP.md); verified facts, main-vs-branch boundaries and the real pilot source are in [SINGULYAR_SEMANTIC_CORE_BASELINE.md](SINGULYAR_SEMANTIC_CORE_BASELINE.md).
 
@@ -299,7 +352,7 @@ The target is a real two-way cycle:
 - Singulyar → USE: explicit authenticated HumanChoice tied to a specific review revision and candidate hash.
 - USE → Discipline/Nemoy → Singulyar: durable decision mapping, genealogy/integrity and updated readback.
 
-Existing USE-019/020/021/023 are verified main capabilities; they are the starting point, not work to duplicate. USE-022 remains an in-progress fixture/field preservation audit and does not establish semantic equivalence for arbitrary real translations. USE-050/051/052 remain open on main. New P0 tasks USE-054/055/056 cover HumanChoice ingress, ReviewPackage/live review and the real RUVSON pilot.
+Existing USE-019/020/021/023 are verified main capabilities; they are the starting point, not work to duplicate. USE-022 remains an in-progress fixture/field preservation audit and does not establish semantic equivalence for arbitrary real translations. USE-050/051/052 are merged into main (PR #57 rework); USE-054/055/056 are merged (PRs #61/#62/#63 and #69). USE-053 live two-engine runs are completed on the #58 branch.
 
 The first live candidate is RUVSON track #64 «Когда теряем (feat OutShadow)», songId rWpYxmFjm9g. Canonical source SHA-256: f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591. RUVSON registry marks its LRC as unsynced; Singulyar has a separate 59-unit line-level timing candidate from SRT lineage. That relation remains TIMING_CANDIDATE/UNKNOWN until exact edition/span reconciliation. The catalog's 157 subtitle variants are not gold translations.
 
