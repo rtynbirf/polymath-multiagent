@@ -213,4 +213,4 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - `link_use_evidence_to_claim()` links only to an already-existing Discipline claim. The native `EVIDENCE_LINKED` event remains owned by Discipline; an additional append-only USE cross-link event supports retry/reconciliation after the two-store crash window.
 - Peer tests use pinned `disciplina-myshleniya@2eb2a7a1ea57ff065f1371fe58130387ff12370e`; they cover source/hash preservation, non-UTF-8 decode, exact retry, changed-byte conflict, explicit existing-claim linking, changed relation conflict and recovery after native link-before-receipt.
 - This remains a first source/evidence-link slice: claim/branch/context/fork/contradiction/hypothesis/test/observation round-trips and a full coordinator remain open. Cross-store writes are reconciled, not globally atomic.
-- Current-main CI execution pending.
+- Current-main pinned-peer run `47670039902` SUCCESS: all 9 DisciplineGateway peer tests passed; the complete USE suite ran 351 tests, OK. USE integration run `47670039895` SUCCESS.
