@@ -273,3 +273,114 @@ class RuvsonCorpusAdapter:
             return {"status": "REPLAYED", "observation": existing}
         recorded = runtime.add_observation(payload)
         return {"status": "RECORDED", "observation": recorded}
+
+    def ingest_song_sources(self, runtime: Any, cas: Any, song_number: int) -> dict[str, Any]:
+        """Ingest verified transcript/LRC bytes and link catalog units at track scope.
+
+        The RUVSON catalog's song-number reference is the only mapping basis.
+        No line, timestamp, audio, translation-equivalence or semantic-truth
+        relation is inferred. Existing USE evidence and observation events are
+        reused on exact retries.
+        """
+        song = self.resolve_song(song_number)
+        if song.get("status") != "CANONICAL_REGISTRY_TRACK":
+            raise RuvsonCorpusError(
+                f"song {song_number} is not a canonical registry track: {song.get('status')}"
+            )
+        if song["source_text"]["status"] != "PRESENT_HASH_VERIFIED":
+            raise RuvsonCorpusError("canonical source text is missing or not hash-verified")
+        if song["lrc"]["status"] != "PRESENT_HASH_VERIFIED":
+            raise RuvsonCorpusError("canonical LRC is missing or not hash-verified")
+        if not callable(getattr(runtime, "add_observation", None)):
+            raise TypeError("runtime must expose USE.add_observation")
+        if not callable(getattr(runtime, "semantic_state", None)):
+            raise TypeError("runtime must expose USE.semantic_state")
+        if not callable(getattr(cas, "put", None)) or not callable(getattr(cas, "describe", None)):
+            raise TypeError("cas must expose ContentAddressedStore.put/describe")
+
+        from use.sources import TextSourceAdapter
+
+        runtime.semantic_state()
+        evidence_refs: dict[str, str] = {}
+        for role, record in (("source_text", song["source_text"]), ("lrc", song["lrc"])):
+            relative_path = record["path"]
+            raw = self._inside_root(relative_path).read_bytes()
+            actual = _sha256(raw)
+            if actual != record["sha256"]:
+                raise RuvsonCorpusError(f"{role} changed after registry verification")
+            source_ref = f"ruvson://track/{song_number}/{role}"
+            existing = next((
+                item for item in runtime.evidence.values()
+                if item.source_ref == source_ref
+            ), None)
+            if existing is not None:
+                if existing.content_hash != actual:
+                    raise RuvsonCorpusError(
+                        f"existing USE evidence for {source_ref} has a different content hash"
+                    )
+                evidence = existing
+            else:
+                evidence = TextSourceAdapter().ingest(
+                    runtime, cas, raw, source_ref=source_ref,
+                    language_hint=None,
+                    context={
+                        "ruvson_song_number": song_number,
+                        "ruvson_role": role,
+                        "ruvson_registry_sha256": self.registry_sha256,
+                        "ruvson_expected_sha256": actual,
+                        "ruvson_path": relative_path,
+                    },
+                )
+            evidence_refs[role] = evidence.evidence_id
+
+        unit_ids = sorted(
+            unit_id for unit_id, unit in self._units.items()
+            if song_number in [int(number) for number in unit.get("songs", [])]
+        )
+        payload = {
+            "kind": "RUVSON_TRACK_CATALOG_LINK",
+            "source_system": "RUVSON",
+            "source_ref": f"ruvson://track/{song_number}",
+            "song_number": song_number,
+            "title": song.get("title"),
+            "registry_sha256": self.registry_sha256,
+            "catalog_sha256": self.catalog_sha256,
+            "evidence_refs": evidence_refs,
+            "unit_ids": unit_ids,
+            "mapping_basis": "catalog song-number reference",
+            "granularity": "track_level_only_no_line_or_timestamp_alignment",
+            "semantic_quality": "catalogued_not_independently_assessed",
+            "epistemic_status": "OBSERVATION_ONLY",
+            "promotion_requires_evidence": True,
+        }
+        spec_sha256 = _sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8"))
+        observation_id = _sha256(
+            f"{self.registry_sha256}\\0{self.catalog_sha256}\\0{song_number}".encode("utf-8")
+        )
+        payload["observation_id"] = observation_id
+        payload["spec_sha256"] = spec_sha256
+        runtime.semantic_state()
+        existing_observation = next((
+            item for item in runtime.observations
+            if item.get("observation_id") == observation_id
+        ), None)
+        if existing_observation is not None:
+            if existing_observation.get("spec_sha256") != spec_sha256:
+                raise RuvsonCorpusError(
+                    "the same RUVSON track identity already has a different catalog-link observation"
+                )
+            return {
+                "status": "REPLAYED",
+                "song": song,
+                "evidence_refs": evidence_refs,
+                "observation": existing_observation,
+            }
+        observation = runtime.add_observation(payload)
+        return {
+            "status": "RECORDED",
+            "song": song,
+            "evidence_refs": evidence_refs,
+            "observation": observation,
+        }
