@@ -12,7 +12,13 @@ from .ingress import BrowserResultIngress, IngressError, make_singulyar_acceptor
 from .outbox import FileOutboxTransport
 from .outbox_worker import OutboxWorker
 from .processors import ProcessingReceipt, ProcessingResult, Processor, TransformationPipeline
-from .receivers import CloudEventsReceiver, JsonLdReceiver, JsonReceiver, MarkdownReceiver, deliver_all
+from .receivers import (
+    CloudEventsReceiver,
+    JsonLdReceiver,
+    JsonReceiver,
+    MarkdownReceiver,
+    deliver_all,
+)
 from .singulyar import SingulyarTranslationResultProcessor, SingulyarTranslationStatusError
 from .sources import (
     BinarySourceAdapter,
@@ -20,6 +26,11 @@ from .sources import (
     SourceAdapter,
     StructuredSourceAdapter,
     TextSourceAdapter,
+)
+from .translation_server import (
+    BackendTranslation,
+    ServerTranslationProcessor,
+    TranslationBackend,
 )
 from .transport import (
     HttpWebhookTransport,
@@ -34,6 +45,7 @@ from .whisper import FasterWhisperProcessor
 
 __all__ = [
     "USE",
+    "BackendTranslation",
     "BinarySourceAdapter",
     "BrowserResultIngress",
     "ChunkedSourceAdapter",
@@ -57,6 +69,7 @@ __all__ = [
     "ProcessingResult",
     "Processor",
     "RateLimiter",
+    "ServerTranslationProcessor",
     "SignedSessionAuthenticator",
     "SingulyarTranslationResultProcessor",
     "SingulyarTranslationStatusError",
@@ -64,6 +77,7 @@ __all__ = [
     "StructuredSourceAdapter",
     "TextSourceAdapter",
     "TransformationPipeline",
+    "TranslationBackend",
     "content_hash",
     "deliver_all",
     "from_cloudevent",
