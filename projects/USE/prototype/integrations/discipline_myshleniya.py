@@ -77,7 +77,7 @@ class DisciplineGateway:
             "decoded_text_sha256": decoded_text_sha256,
         }
         idempotency_key = _sha256(
-            f"USE\\0{run_id}\\0{use_evidence_id}".encode("utf-8")
+            f"USE\0{run_id}\0{use_evidence_id}".encode("utf-8")
         )
         supplied_context = dict(context or {})
         supplied_context["integration_ref"] = {
