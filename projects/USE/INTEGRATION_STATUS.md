@@ -225,3 +225,9 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - Catalog unit references to that song are attached as one `OBSERVATION_ONLY` record with `mapping_basis=catalog song-number reference`. Granularity is explicitly track-level; no line/timestamp alignment, audio verification or semantic truth is claimed.
 - Exact retry reuses both evidence records and the observation; ASR-only 69/70 cannot pass the canonical-track gate.
 - Added real-peer tests against song 1, exact retry, and rejection of song 69. Pinned-peer CI run 47668699703 SUCCESS: 305 USE tests, OK; all 8 RUVSON adapter tests passed. The earlier 300-test run with 5 skipped corpus cases is superseded.
+
+### USE-053 — RUVSON → Singulyar → USE transformation path (contract E2E)
+- Added a peer integration test that ingests song 1's registry-hash-verified source transcript, passes the actual text through the pinned upstream Singulyar SINGULYAR-LINK 0.7.0 bridge API, validates its `use.translation.result/1` envelope, and sends that result through the existing USE `TransformationPipeline`.
+- The test bridge injects a deterministic translator test double (`translated:<source>`); this verifies the upstream bridge contract and USE provenance path, not translation quality or a live translation model.
+- The resulting derived evidence carries the RUVSON song number and catalog-observation ID, while the original source bytes/hash remain unchanged. The catalog observation remains OBSERVATION_ONLY; no claims are auto-created.
+- CI execution pending for the expanded E2E case.
