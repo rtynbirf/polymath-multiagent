@@ -199,6 +199,25 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
 - Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
 - Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
+
+
+## SING-USE-001 — исполняемая постановка двунаправленного цикла · 2026-12-06
+
+**Документы в этой ветке:**
+- ТЗ: [SINGULYAR_SEMANTIC_CORE_TZ.md](SINGULYAR_SEMANTIC_CORE_TZ.md)
+- Дорожная карта: [SINGULYAR_SEMANTIC_CORE_ROADMAP.md](SINGULYAR_SEMANTIC_CORE_ROADMAP.md)
+- Baseline: [SINGULYAR_SEMANTIC_CORE_BASELINE.md](SINGULYAR_SEMANTIC_CORE_BASELINE.md)
+
+**Подтверждённое состояние main:** USE-019 (browser translation/result adapter), USE-020 (browser ingress/capability/replay), USE-021 (semantic continuity/context) и USE-023 (host capability endpoint) отмечены VERIFIED. USE-022 остаётся IN_PROGRESS: его fixture-owned oracle и mutation tests не являются доказательством качества реального модельного перевода. USE-050, USE-051 и USE-052 остаются OPEN в main.
+
+**Новые задачи, зарегистрированные в TASKS.md:**
+- USE-054 — S→U authenticated HumanChoice ingress; отдельный endpoint, review/source/candidate binding, idempotency, replay и Discipline mapping.
+- USE-055 — U→S ReviewPackage и живая поверхность проверки в Singulyar поверх существующих PWA/Meaning Router/outbox механизмов.
+- USE-056 — полный live pilot на реальном RUVSON track64 с реальными processor/evaluator, human choice roundtrip, Discipline и Nemoy.
+
+**Пилот:** RUVSON #64 «Когда теряем (feat OutShadow)», songId rWpYxmFjm9g; канонический текстовый hash f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591. В RUVSON registry трек помечен sync=unsynced; Singulyar KС1 JSON содержит 59 line-level timing units от отдельной SRT lineage. До сверки точных редакций/фрагментов эти тайминги — TIMING_CANDIDATE/UNKNOWN, не подтверждённое соответствие оригинальной лирике.
+
+**Важная граница:** эти документы и новые task rows задают исполнение, но не означают, что двунаправленный runtime цикл уже реализован. ReviewPackage/HumanChoice — PROPOSED до схем, адаптеров и contract tests. PR #56/#57/#58 остаются открытой зависимой веткой реализации; код дочерней ветки не является main. Full acceptance требует реального human choice в Singulyar, подтверждённого D receipt, Nemoy integrity и replay без дубликатов.
 - USE-054 (2026-12-06, zai-USE-pid0): human review-choice ingress `use/review_choice.py` (`singulyar.review.choice/1`, 7 actions, session-bound fail-closed actor, WAL/FULL write-ahead receipts, BEGIN IMMEDIATE idempotency, one-terminal-per-revision guard, CAS-before-commit EDIT text, PENDING_D_SYNC retry seam toward the USE-050 DisciplineGateway); 31 tests, USE suite 282 OK, house suite 76 OK.
 
 ## USE-055 review package — 2026-12-06

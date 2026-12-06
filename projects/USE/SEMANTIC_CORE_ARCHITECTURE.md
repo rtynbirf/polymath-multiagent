@@ -263,7 +263,6 @@ evaluation_id, run_id, source_sha256, candidate_sha256, evaluator_id, evaluator_
 ## 6. Владение данными: где истина о чём хранится
 
 | Данные | Владелец | Другие узлы хранят |
-|---|---|---|
 | Исходные и производные байты письменного текста, CAS hashes | USE CAS | В D — проверяемый исходный снимок для evidence; в Nemoy — хеш-ссылки |
 | Жизненный цикл преобразования, processor receipt, параметры/версии/alignment | USE Ledger | D получает evidence/claim links; Nemoy получает witness snapshot |
 | Машиночитаемые транспортные claims/observations/receivers | USE Runtime | D — связанная человечески управляемая позиция, если она зарегистрирована |
@@ -320,7 +319,6 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 ## 8. Смысловая обработка: состояния и запреты
 
 | Состояние | Значение | Разрешённое действие |
-|---|---|---|
 | SOURCE | Оригинальное письменное свидетельство | Только чтение; не перезаписывать |
 | OBSERVATION | Машинная/человеческая находка | Прикрепить evidence, проверить, оспорить |
 | INTERPRETATION | Одна из интерпретаций | Сохранить контекст/основание/автора |
@@ -341,7 +339,6 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 ### P0 — собрать устройство
 
 | Задача | Архитектурный узел | Исполняемый результат | Приёмка |
-|---|---|---|---|
 | **USE-050** | D ↔ U | DisciplineGateway + cross-system links; source snapshot SHA совпадает; claims/evidence/context/contradictions/hypotheses/tests/observations связываются с USE run | Реальный end-to-end тест с настоящим peer checkout D; повторная доставка не создаёт дубликатов; D audit и обе хеш-цепочки валидны |
 | **USE-051** | R ↔ U/D | Read-only RUVSONCorpusAdapter, инвентарь файлов/версий/хешей, каталог смыслов, пять досье, OPE packages | Coverage manifest; не объявляет построчные аннотации там, где их нет; UNKNOWN/UNVERIFIED сохраняются; корпусные связи воспроизводимо разрешаются |
 | **USE-052** | H + U + D + R + P + A + N + V | Тонкий SemanticCoreCoordinator (composition root) собирает существующие адаптеры в один run() lifecycle | Реальный источник → CAS → D evidence → процессор → смысловые кандидаты → независимые измерения → human choice → receiver → witness; воспроизводимый run manifest и контрпримеры |
@@ -449,7 +446,6 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 Перед созданием нового аудитора/оракула сверяем конкретные существующие механизмы и их фактические границы.
 
 | Уже существующий механизм | Где находится | Что фактически делает | Граница / связь с Semantic Core |
-|---|---|---|---|
 | Немой свидетель, исполнитель | [rtynbirf/nemoy-svidetel/nemoy_witness.py](https://github.com/rtynbirf/nemoy-svidetel/blob/main/nemoy_witness.py) | Читает состояния factum/meta/noosetka, строит Findings и append-only witness ledger с SHA-цепью | Регистрация и целостность свидетельства не доказывают истинность Finding |
 | Генеалогия ветвей | [branch_reconciliation.py](https://github.com/rtynbirf/nemoy-svidetel/blob/main/branch_reconciliation.py) | Имеет `Branch.parent_ids`, `Branch.provenance`, MutationLab, IndependentChecker, detached statements и dossier | Текущий IndependentChecker — I1 procedural/hash check; повторный экземпляр того же движка не независимая реализация |
 | USE ↔ Nemoy adapter | [USE nemoy_svidetel.py](https://github.com/rtynbirf/polymath-multiagent/blob/main/projects/USE/prototype/integrations/nemoy_svidetel.py) | Сохраняет USE witness records и проверяет ledger/receipt связи | Интеграция уже существует; она удостоверяет целостность/связь записи в своей границе, не семантическую истину |
@@ -467,3 +463,45 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 - В [Nemoy PR #5](https://github.com/rtynbirf/nemoy-svidetel/pull/5) предложено дополнить уже существующие `Branch`/MutationLab/IndependentChecker аудитом lineage и оценкой n_eff по фактическим ошибкам. До merge и CI это **PROPOSED**, не main.
 
 Итого: сначала подключаем и расширяем эти органы. «Свидетель не оракул»: свидетель сохраняет и сводит; PID0 наблюдение/исполнение/первичный источник проверяет фактическое утверждение в заданной границе; PID1 сохраняет человеческий контекст, интерпретацию и выбор. Согласие панели моделей само по себе не подтверждает истину.
+## 14. Singulyar integration surface (node S)
+
+Singulyar is an active human-facing environment in the complete Semantic Core run, not simply a terminal receiver. It exposes real written works and multilingual variants, lyric fragments, available media-time anchors, audio/voice, multiple presentation modes, search and human interaction. The device must be bidirectional:
+
+- Semantic Core outputs evidence-backed alternatives, source/output provenance, fragment relations, contradictions, uncertainty and review prompts to Singulyar.
+- Singulyar returns explicit, permission-scoped human interaction events: selected context, chosen presentation, correction/adjudication, approval/rejection and available media-time anchors.
+- USE remains the lifecycle coordinator; D remains the existing Discipline engine; RUVSON owns its corpus; processors and evaluators retain their own models; Nemoy witnesses; Singulyar provides the living human experience and interaction boundary.
+
+**Do not assume the bridges exist just because both repositories exist.** The Singulyar Meaning Router has component tests for deterministic adapter selection and human preference, while the Singulyar Search architecture explicitly marks multimodality as not implemented in v1/v2. Crystal and EIR are candidate integration mechanisms pending exact contract and bridge tests. See §14 of `SEMANTIC_CORE_MISSION.md` for current evidence and the first end-to-end experiment.
+
+Target end-to-end view: original written text → translated alternatives → fragment/line links → available media-time context → semantic claims/relations → counterexamples and independent evaluator observations → explicit human adjudication → append-only Nemoy genealogy. Missing timing, alignment or semantic references remain UNKNOWN. Evaluator scores never choose a winner.
+
+
+## 15. Исполнительный контракт двунаправленного цикла Singulyar ↔ Semantic Core
+
+Исполняемое ТЗ, последовательность работ и фактический baseline зафиксированы отдельно:
+- SINGULYAR_SEMANTIC_CORE_TZ.md — требования, контракты ReviewPackage/HumanChoice, владение данными, security, acceptance и Definition of Done.
+- SINGULYAR_SEMANTIC_CORE_ROADMAP.md — зависимости USE-050/051/052 и новые USE-054/055/056, параллельные линии и release gates.
+- SINGULYAR_SEMANTIC_CORE_BASELINE.md — подтверждённые механизмы main, открытые PR и ограничения первого RUVSON пилота.
+
+### Новые proposed contracts
+
+- ReviewPackage: singulyar.review.request/1, направление U → S.
+- HumanChoice: singulyar.review.choice/1, направление S → U.
+- Эти имена и поля имеют статус PROPOSED до появления схем, adapters и contract tests. Не объявлять их существующими API.
+
+### Required end-to-end sequence
+
+1. Singulyar StartRun → USE durable receipt.
+2. USE source bytes/CAS/run ledger → verified RUVSON corpus refs.
+3. D context/evidence links + real processor alternatives + independent evaluator records.
+4. USE ReviewPackage → authenticated Singulyar human review.
+5. Singulyar HumanChoice → dedicated authenticated/idempotent USE decision ingress.
+6. USE → DisciplineGateway receipt; if unavailable, PENDING_D_SYNC.
+7. USE/Nemoy witness and ledger integrity → outbox delivery/readback into Singulyar.
+8. Replay/reconciliation verifies no duplicate logical source, candidate, review, choice or witness.
+
+### Non-negotiable boundary
+
+Existing USE-019/020/021/023 are verified main capabilities. They do not prove the reverse human-choice path, full coordinator or complete living cycle. USE-022 fixture audit does not prove arbitrary real-model semantic preservation. USE-050/051/052 remain open on main; USE-054/055/056 are the new tasks for HumanChoice ingress, ReviewPackage/live review and the real RUVSON pilot.
+
+A full integration verdict requires a real user action in a real Singulyar session, durable USE receipt, Discipline cross-link, Nemoy verification and replay. A PWA page load, translation callback, metric score or green unit test alone is insufficient.
