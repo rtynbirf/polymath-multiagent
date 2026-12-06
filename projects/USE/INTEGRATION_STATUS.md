@@ -199,3 +199,13 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
 - Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
 - Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
+
+## USE-050 — Discipline of Thinking gateway, first executable slice (PR #64)
+- Branch: `integration/discipline-thinking-gateway-2026-12-06`.
+- New adapter: `prototype/integrations/discipline_myshleniya.py`; it calls the existing peer `ThinkingModel.capture_source()`, not a replacement model or server.
+- Captures a decoded UTF-8 view in the existing Discipline EventStore while preserving USE's original byte SHA-256, declared encoding, decoder identity/version, decoded-text SHA-256, run ID and USE evidence ID.
+- Exact source retries reuse the existing Discipline source; changed bytes/decoding under the same run/evidence identity are rejected.
+- `link_use_evidence_to_claim()` links the captured source only to an already-existing Discipline claim. It does not create or promote a claim. The native `EVIDENCE_LINKED` event remains owned by Discipline; an additional append-only `USE_EVIDENCE_LINKED` event records the cross-system mapping and supports retry/reconciliation after a crash between the two writes.
+- Peer tests cover byte/hash preservation, non-UTF-8 decoding, retry idempotency, conflicting reuse, invalid encoding, linking to an existing claim, replay, changed link semantics and recovery when the native evidence event exists but the integration receipt does not.
+- CI peer job checks out pinned `disciplina-myshleniya@2eb2a7a1ea57ff065f1371fe58130387ff12370e`. The initial peer run on the source-capture slice passed; the expanded claim-link tests are awaiting a fresh user-triggered run after the latest branch update.
+- Boundary: this is source capture + explicit link to an existing position. It does not yet compose USE transformations with Discipline hypotheses/tests/observations, does not implement a full run coordinator, and does not connect the RUVSON corpus. Cross-store writes are reconciled, not globally atomic.
