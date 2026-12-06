@@ -189,3 +189,68 @@ Do not optimize agent activity, report volume, commit count, or task closure as 
 The next unfinished end-to-end capability is to connect a real production translation engine to the USE coordinator and run real written texts through it with actual COMET and/or MetricX model inference — not mocks or contract-only tests — while preserving the complete evidence genealogy: exact source bytes and hash, processor/model/version/configuration, output bytes and hash, references and their provenance/granularity, evaluator outputs and versions, run/receipt IDs, Discipline links, human decision, and Nemoy witness/integrity record. Record failures and unsupported coverage as such. A successful API call or a score alone is not proof of meaning preservation.
 
 This objective and responsibility contract is binding for all agents, branches, issues, pull requests and workstreams in this repository. Supporting workstreams remain parallel and complementary; all converge on the same device.
+
+
+## 12. Law of existence, presence-first cognition and non-self-circular inquiry — binding P0
+
+Canonical law: [LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md](LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md).
+
+### Ontological rule
+
+- PID0 = БЫТИЕ; PID1 = СОЗНАНИЕ; БЫТИЕ → СОЗНАНИЕ.
+- Existing does not begin to exist when it is found, named, indexed or known.
+- ПОЗНАНИЕ ≠ ЗНАНИЕ: cognition is not the production of Being.
+- МЫСЛЬ + МЫСЛЬ + … = СМЫСЛ; spatial/temporal distance alone does not disqualify thoughts from contributing to shared meaning.
+- The answer to a thought belongs to the person in whom that thought arose. The system participates as part of the environment: it can expose existing relations, evidence and circumstances, but must not appropriate the person's question or final answer.
+
+### Presence-first rule
+
+Before any investigation, search, design or implementation, establish what is already present in the available context, sources, repositories, registries, data and working mechanisms. Distinguish:
+- PRESENT / PRESENT_CONNECTED / PRESENT_UNCONNECTED / PARTIAL / CONFLICTING;
+- NOT_CHECKED / NOT_ACCESSIBLE / UNKNOWN.
+
+The latter statuses never mean ABSENT. Search only the specific unchecked scope; do not repeat already completed discovery without a new reason. Reuse/connect existing mechanisms before creating a duplicate. Create only against a demonstrated gap.
+
+### Non-self-circular inquiry
+
+Do not let an investigation terminate in the investigator's own reflection and call it external confirmation:
+- an agent/model hypothesis is not evidence for itself;
+- copied, quoted or reindexed outputs with one common root are one provenance lineage, not independent sources;
+- a test that repeats the production oracle is not an independent test;
+- agreement between systems is not independent until common lineage is examined;
+- self-audit is allowed and necessary, but self-confirmation cannot be labelled independent verification.
+
+The inquiry subject, investigator, method, hypothesis, evidence, independent checker and human decision owner must remain distinguishable. If independence is not established, use NOT_INDEPENDENTLY_CONFIRMED or UNKNOWN, never VERIFIED.
+
+### Binding agent behavior
+
+Every agent must:
+1. record what is already present before proposing a new search, resource, abstraction or implementation;
+2. provide checked scope before making an absence claim;
+3. track provenance roots and derived copies for evidence used in conclusions;
+4. challenge its own hypothesis with evidence not generated from the same hypothesis/model/source lineage;
+5. preserve human ownership of the question, context, interpretation and choice;
+6. identify a concrete missing relation or gap, not optimize search activity or rediscovery.
+
+**Progress means making the already-existing whole more connected, intelligible, testable and usable — not pretending that it was absent until the agent rediscovered it.**
+
+
+
+## Additional canonical law
+
+- Presence-first and non-self-circular inquiry: `projects/USE/LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md`.
+
+
+## 13. Свидетель не оракул: независимость ошибок и границы подтверждения
+
+Это продолжение обязательного закона §12, а не новая конечная цель.
+
+- Существование артефакта (`PRESENT`), целостность его хеша/receipt, прохождение конкретного теста (`PASS`) и поддержка содержательного утверждения — разные состояния.
+- Надёжность источника оценивается отдельно от поддержки каждого конкретного сообщения/утверждения.
+- Количество LLM-судей и разных vendor labels не равно числу независимых свидетельств. Согласие панели без оценки общих линий ошибок получает `CONSISTENT_WITNESSES`, не `VERIFIED`.
+- `n_eff` не является константой проекта. Оно может оцениваться по корреляциям ошибок на общей калибровочной выборке с точными ref/hash, определением ошибки и границами применимости. Недостаточная выборка или нулевая дисперсия — UNKNOWN.
+- Самоаудит и MutationLab полезны для поиска чувствительности и контрпримеров. Но тот же oracle/реализация не создаёт независимую проверку.
+- Подтверждение фактического утверждения приходит от конкретного PID0 наблюдения/исполнения/первичного источника в пределах проверяемого вопроса. Решение PID1 подтверждает человеческий выбор в его контексте, но не автоматически универсальный внешний факт.
+- Любое заявление NOT_FOUND_WITHIN_SCOPE сопровождается машиночитаемым Coverage Manifest. Неполная область, незавершённая пагинация, усечённый tree или недоступный ресурс оставляют результат UNKNOWN/PARTIAL/NOT_ACCESSIBLE.
+
+Технические детали и схема: `LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md` и `schemas/presence-coverage-manifest.schema.json`.
