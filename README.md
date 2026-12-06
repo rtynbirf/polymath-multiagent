@@ -75,6 +75,7 @@
 Первичная задача — соединить уже существующую [«Дисциплину мышления»](https://github.com/rtynbirf/disciplina-myshleniya) с USE, подключить проверенный семантический материал [RUVSON](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics) и собрать единый сквозной механизм. Реальные покрытия и границы данных проверяются, ничего не предполагается заранее.
 
 - [Каноническая миссия и приоритеты](projects/USE/SEMANTIC_CORE_MISSION.md)
+- [Закон наличия и незамыкания на себя](projects/USE/LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md) — не искать повторно существующее и не подтверждать себя собой
 - [Дисциплина мышления — исходный исполняемый механизм](https://github.com/rtynbirf/disciplina-myshleniya)
 - [RUVSON — тексты и существующие смысловые материалы](https://github.com/rtynbirf/ruvson/tree/main/glavy/ruvson-lyrics)
 - [Канонический свод](https://github.com/rtynbirf/edinyy-svod/blob/main/КОНСТИТУЦИЯ_ХОЗЯИНА_4.3.md)
