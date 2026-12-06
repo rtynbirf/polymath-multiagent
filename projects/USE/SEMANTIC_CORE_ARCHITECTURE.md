@@ -438,3 +438,34 @@ Singulyar is an active human-facing environment in the complete Semantic Core ru
 **Do not assume the bridges exist just because both repositories exist.** The Singulyar Meaning Router has component tests for deterministic adapter selection and human preference, while the Singulyar Search architecture explicitly marks multimodality as not implemented in v1/v2. Crystal and EIR are candidate integration mechanisms pending exact contract and bridge tests. See §14 of `SEMANTIC_CORE_MISSION.md` for current evidence and the first end-to-end experiment.
 
 Target end-to-end view: original written text → translated alternatives → fragment/line links → available media-time context → semantic claims/relations → counterexamples and independent evaluator observations → explicit human adjudication → append-only Nemoy genealogy. Missing timing, alignment or semantic references remain UNKNOWN. Evaluator scores never choose a winner.
+
+
+## 15. Исполнительный контракт двунаправленного цикла Singulyar ↔ Semantic Core
+
+Исполняемое ТЗ, последовательность работ и фактический baseline зафиксированы отдельно:
+- SINGULYAR_SEMANTIC_CORE_TZ.md — требования, контракты ReviewPackage/HumanChoice, владение данными, security, acceptance и Definition of Done.
+- SINGULYAR_SEMANTIC_CORE_ROADMAP.md — зависимости USE-050/051/052 и новые USE-054/055/056, параллельные линии и release gates.
+- SINGULYAR_SEMANTIC_CORE_BASELINE.md — подтверждённые механизмы main, открытые PR и ограничения первого RUVSON пилота.
+
+### Новые proposed contracts
+
+- ReviewPackage: singulyar.review.request/1, направление U → S.
+- HumanChoice: singulyar.review.choice/1, направление S → U.
+- Эти имена и поля имеют статус PROPOSED до появления схем, adapters и contract tests. Не объявлять их существующими API.
+
+### Required end-to-end sequence
+
+1. Singulyar StartRun → USE durable receipt.
+2. USE source bytes/CAS/run ledger → verified RUVSON corpus refs.
+3. D context/evidence links + real processor alternatives + independent evaluator records.
+4. USE ReviewPackage → authenticated Singulyar human review.
+5. Singulyar HumanChoice → dedicated authenticated/idempotent USE decision ingress.
+6. USE → DisciplineGateway receipt; if unavailable, PENDING_D_SYNC.
+7. USE/Nemoy witness and ledger integrity → outbox delivery/readback into Singulyar.
+8. Replay/reconciliation verifies no duplicate logical source, candidate, review, choice or witness.
+
+### Non-negotiable boundary
+
+Existing USE-019/020/021/023 are verified main capabilities. They do not prove the reverse human-choice path, full coordinator or complete living cycle. USE-022 fixture audit does not prove arbitrary real-model semantic preservation. USE-050/051/052 remain open on main; USE-054/055/056 are the new tasks for HumanChoice ingress, ReviewPackage/live review and the real RUVSON pilot.
+
+A full integration verdict requires a real user action in a real Singulyar session, durable USE receipt, Discipline cross-link, Nemoy verification and replay. A PWA page load, translation callback, metric score or green unit test alone is insufficient.
