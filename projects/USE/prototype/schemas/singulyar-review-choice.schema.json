@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rtynbirf/polymath-multiagent/blob/main/projects/USE/prototype/schemas/singulyar-review-choice.schema.json",
+  "title": "Singulyar human review choice",
+  "description": "Client envelope for one human review decision over one content-addressed review package revision (USE-054). The actor identity is never carried here: it is bound server-side from the authenticated host session. Edited text travels as bytes through the CAS and is deliberately not a schema field.",
+  "type": "object",
+  "required": [
+    "schema",
+    "package_sha256",
+    "revision",
+    "action"
+  ],
+  "properties": {
+    "schema": { "const": "singulyar.review.choice/1" },
+    "package_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "action": {
+      "enum": [
+        "APPROVE",
+        "REJECT",
+        "EDIT",
+        "DEFER",
+        "ESCALATE",
+        "COMMENT",
+        "REOPEN"
+      ]
+    },
+    "note": { "type": ["string", "null"], "maxLength": 2000 }
+  },
+  "additionalProperties": false
+}
