@@ -178,3 +178,31 @@ def test_coverage_manifest_rejects_global_absence_language() -> None:
     manifest = _valid_coverage_manifest()
     manifest["overall_status"] = "ABSENT"
     assert list(validator.iter_errors(manifest))
+
+def test_not_found_manifest_rejects_found_or_missing_result_evidence() -> None:
+    schema = json.loads(read(COVERAGE_SCHEMA))
+    validator = jsonschema.Draft202012Validator(schema)
+
+    contradictory = _valid_coverage_manifest()
+    contradictory["results"][0]["status"] = "FOUND"
+    assert list(validator.iter_errors(contradictory))
+
+    missing_results = _valid_coverage_manifest()
+    missing_results["results"] = []
+    assert list(validator.iter_errors(missing_results))
+
+    missing_evidence = _valid_coverage_manifest()
+    missing_evidence["results"][0]["evidence_ref"] = None
+    assert list(validator.iter_errors(missing_evidence))
+
+    partial = _valid_coverage_manifest()
+    partial["overall_status"] = "PARTIAL"
+    partial["results"].append({
+        "locator": "another query",
+        "status": "FOUND",
+        "evidence_ref": "found-object-ref",
+        "content_sha256": None,
+        "note": "A found item makes the aggregate result partial, not not-found.",
+    })
+    assert list(validator.iter_errors(partial))
+
