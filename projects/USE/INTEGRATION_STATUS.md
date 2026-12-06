@@ -207,5 +207,5 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - Song references 69/70 resolve to ASR transcripts and karaoke LRCs explicitly labelled NOT CLEAN. They are surfaced as ASR_TRANSCRIPT_NOT_CANONICAL, not silently added to the 68-track canonical registry.
 - Catalog units are exposed at song-reference granularity, not line-annotation granularity; semantic quality remains not independently assessed.
 - OPE-1 candidates retain UNKNOWN and direction UNDETERMINED.
-- Peer tests verify registry-pinned bytes, 69/70 ASR boundary, unit granularity and relation-candidate status. CI is pending on the updated workflow that checks out the pinned RUVSON snapshot.
+- Peer tests verify registry-pinned bytes, 69/70 ASR boundary, unit granularity and relation-candidate status. User-triggered peer workflow run `47667414942` SUCCESS on code/workflow commit `e066364c98de07ab81f31006fb75898afed31d67`; all 5 RUVSON tests passed and the full USE suite ran 300 tests, OK.
 - Boundary: the adapter resolves corpus records only; composition with DisciplineGateway, processor results and a shared SemanticRun remains open.
