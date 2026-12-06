@@ -214,3 +214,9 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - E2E contract test: real RUVSON song 1 transcript → pinned upstream Singulyar SINGULYAR-LINK 0.7.0 bridge API → validated `use.translation.result/1` → existing USE TransformationPipeline → derived evidence. The test injects a deterministic translator double; this verifies API/provenance wiring, not a live translation model or translation quality.
 - Pinned-peer CI run `47668927635` SUCCESS: 307 USE tests, OK; all 12 RUVSON tests passed, including exact retry, restart replay and Singulyar bridge E2E. USE integration run `47668927650` SUCCESS.
 - Remaining: real audio ingestion/ASR, live translation model execution, line-level alignment, independent semantic evaluation, run-level orchestration and reverse publication remain open. RUVSON is read-only.
+
+### USE-051 coverage-manifest extension
+- Added exact inventory of the five existing `сверка/*.json` song dossiers and their Markdown companions: path, SHA-256, song number, recorded audio/text counts, ASR-noise metrics, discrepancy counts and original verdict string.
+- OPE-1 now resolves all seven declared package files and checks each file's content SHA-256 against the package hash in `bridge_summary.json`. Quote-check records and their raw statuses are exposed without promoting `ABSENCE_VERIFIED` into a global absence claim.
+- The machine-readable `ruvson.coverage-manifest/1` keeps catalog units, 68 canonical registry tracks, 70 catalog song references, five song dossiers and seven OPE candidates as separate scopes. It reports the catalog/registry gap (69/70) and package/dossier integrity gaps explicitly.
+- Coverage-manifest peer test added; CI pending.
