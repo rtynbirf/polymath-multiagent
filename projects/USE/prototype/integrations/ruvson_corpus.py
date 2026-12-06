@@ -330,10 +330,21 @@ class RuvsonCorpusAdapter:
             for unit in self._units.values()
             for song in unit.get("songs", [])
         })
+        track_records = [self.resolve_song(number) for number in sorted(self._tracks)]
+        dossier_records = self.dossier_inventory()
+        package_records = self.relation_candidates()
+        file_statuses = [
+            record[key]["status"]
+            for record in track_records
+            for key in ("lrc", "source_text")
+        ]
+        package_statuses = [item["package"]["status"] for item in package_records]
         return {
+            "source_commit": self.source_commit,
             "catalog_version": self.catalog.get("meta", {}).get("version"),
             "catalog_sha256": self.catalog_sha256,
             "registry_sha256": self.registry_sha256,
+            "summary_sha256": self.summary_sha256,
             "semantic_unit_count": len(self._units),
             "class_count": len(self.catalog.get("classes", [])),
             "group_count": sum(len(item.get("groups", [])) for item in self.catalog.get("classes", [])),
@@ -344,10 +355,34 @@ class RuvsonCorpusAdapter:
                 number for number in referenced_songs
                 if self.resolve_song(number)["status"] == "UNKNOWN_WITHIN_SNAPSHOT"
             ],
-            "relation_candidate_count": len(self.bridge_summary.get("packages", [])),
+            "catalog_references_without_canonical_track": [
+                number for number in referenced_songs if number not in self._tracks
+            ],
+            "track_source_file_integrity": {
+                status: file_statuses.count(status)
+                for status in sorted(set(file_statuses))
+            },
+            "reconciliation_dossier_count": len(dossier_records),
+            "reconciliation_dossier_song_numbers": [
+                item["song_number"] for item in dossier_records
+            ],
+            "reconciliation_dossiers_without_markdown_pair": sum(
+                item["markdown"]["status"] != "PRESENT_AT_PINNED_COMMIT"
+                for item in dossier_records
+            ),
+            "relation_candidate_count": len(package_records),
             "relation_candidate_verdicts": sorted({
                 str(item.get("verifier_verdict", "UNKNOWN"))
-                for item in self.bridge_summary.get("packages", [])
+                for item in package_records
+            }),
+            "relation_candidate_file_integrity": {
+                status: package_statuses.count(status)
+                for status in sorted(set(package_statuses))
+            },
+            "quote_check_count": len(self.bridge_summary.get("quote_checks", [])),
+            "quote_check_statuses_as_recorded": sorted({
+                str(item.get("status", "UNKNOWN"))
+                for item in self.bridge_summary.get("quote_checks", [])
             }),
         }
 
