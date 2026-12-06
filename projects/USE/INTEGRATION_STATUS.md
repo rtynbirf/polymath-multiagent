@@ -199,3 +199,13 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - The document defines exact existing APIs, shared run_id/correlation links, artifact/receipt/corpus/evaluation contracts, source-hash equality, claim model mapping, durable outbox and reconciliation, and a 12-step end-to-end acceptance run.
 - Missing bridges are explicitly marked: DisciplineGateway (USE-050), RUVSONCorpusAdapter (USE-051), SemanticCoreCoordinator (USE-052), cross-system idempotency/mapping and RUVSON coverage reconciliation.
 - Architecture is defined; the runtime composition is NOT yet implemented. P0 task state remains OPEN until code/tests/CI demonstrate the connections.
+
+## USE-051 — RUVSON read-only corpus adapter (PR #65)
+- Pinned source snapshot: `rtynbirf/ruvson@d848e304890b01998585da0a293c9041bb4d0ea7`.
+- Adapter: `prototype/integrations/ruvson_corpus.py`; it reads existing files and never writes to the RUVSON repository.
+- Current snapshot inventory: catalog v2.2 has 70 semantic units / 10 classes / 33 groups; canonical LRC registry has 68 tracks; the catalog references 70 distinct song numbers; OPE-1 has 7 relation-candidate packages with UNKNOWN verifier verdicts.
+- Song references 69/70 resolve to ASR transcripts and karaoke LRCs explicitly labelled NOT CLEAN. They are surfaced as ASR_TRANSCRIPT_NOT_CANONICAL, not silently added to the 68-track canonical registry.
+- Catalog units are exposed at song-reference granularity, not line-annotation granularity; semantic quality remains not independently assessed.
+- OPE-1 candidates retain UNKNOWN and direction UNDETERMINED.
+- Peer tests verify registry-pinned bytes, 69/70 ASR boundary, unit granularity and relation-candidate status. CI is pending on the updated workflow that checks out the pinned RUVSON snapshot.
+- Boundary: the adapter resolves corpus records only; composition with DisciplineGateway, processor results and a shared SemanticRun remains open.
