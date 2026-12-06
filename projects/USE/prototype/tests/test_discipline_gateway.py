@@ -76,9 +76,9 @@ class DisciplineGatewayPeerTests(unittest.TestCase):
         source = self.model.state()["sources"][0]
         ref = source["context"]["integration_ref"]
         self.assertEqual(ref["source_byte_sha256"], hashlib.sha256(raw).hexdigest())
-        self.assertEqual(ref["decoded_text_sha256"], hashlib.sha256("Привет".encode("utf-8")).hexdigest())
+        self.assertEqual(ref["decoded_text_sha256"], hashlib.sha256("Привет".encode()).hexdigest())
         self.assertNotEqual(ref["source_byte_sha256"], ref["decoded_text_sha256"])
-        self.assertEqual(self.store.get_blob(source["blob_sha256"]), "Привет".encode("utf-8"))
+        self.assertEqual(self.store.get_blob(source["blob_sha256"]), "Привет".encode())
         self.assertEqual(result["status"], "CAPTURED")
 
     def test_unknown_encoding_fails_without_writing_an_event(self):
@@ -122,16 +122,16 @@ class DisciplineGatewayPeerTests(unittest.TestCase):
 
     def test_use_evidence_link_exact_retry_is_idempotent(self):
         captured, claim = self._captured_source_and_claim()
-        args = dict(
-            run_id="run-001",
-            use_evidence_id="ev-source-001",
-            discipline_source_id=captured["discipline_source_id"],
-            discipline_claim_id=claim["payload"]["claim_id"],
-            relation="supports",
-            dependency_group="source:ev-source-001",
-            method="USE source link",
-            conditions="same fixture",
-        )
+        args = {
+            "run_id": "run-001",
+            "use_evidence_id": "ev-source-001",
+            "discipline_source_id": captured["discipline_source_id"],
+            "discipline_claim_id": claim["payload"]["claim_id"],
+            "relation": "supports",
+            "dependency_group": "source:ev-source-001",
+            "method": "USE source link",
+            "conditions": "same fixture",
+        }
         first = self.gateway.link_use_evidence_to_claim(**args)
         count = len(self.store.events())
         second = self.gateway.link_use_evidence_to_claim(**args)
@@ -141,16 +141,16 @@ class DisciplineGatewayPeerTests(unittest.TestCase):
 
     def test_use_evidence_link_rejects_changed_semantics_for_same_identity(self):
         captured, claim = self._captured_source_and_claim()
-        args = dict(
-            run_id="run-001",
-            use_evidence_id="ev-source-001",
-            discipline_source_id=captured["discipline_source_id"],
-            discipline_claim_id=claim["payload"]["claim_id"],
-            relation="supports",
-            dependency_group="source:ev-source-001",
-            method="USE source link",
-            conditions="same fixture",
-        )
+        args = {
+            "run_id": "run-001",
+            "use_evidence_id": "ev-source-001",
+            "discipline_source_id": captured["discipline_source_id"],
+            "discipline_claim_id": claim["payload"]["claim_id"],
+            "relation": "supports",
+            "dependency_group": "source:ev-source-001",
+            "method": "USE source link",
+            "conditions": "same fixture",
+        }
         self.gateway.link_use_evidence_to_claim(**args)
         args["relation"] = "opposes"
         with self.assertRaises(DisciplineIdempotencyConflict):
