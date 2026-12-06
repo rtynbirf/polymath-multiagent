@@ -214,3 +214,62 @@ class RuvsonCorpusAdapter:
                 for item in self.bridge_summary.get("packages", [])
             }),
         }
+
+    def record_unit_observation(self, runtime: Any, unit_id: str) -> dict[str, Any]:
+        """Append a catalog lookup to USE as OBSERVATION_ONLY, never as a claim.
+
+        This records what the pinned RUVSON catalog says about a unit. It does
+        not assert that the unit applies to a particular song line or source.
+        A caller must establish any such mapping separately and explicitly.
+        """
+        unit = self.resolve_unit(unit_id)
+        if unit.get("status") != "CATALOG_ENTRY":
+            raise RuvsonCorpusError(f"unknown RUVSON semantic unit: {unit_id}")
+        if not callable(getattr(runtime, "add_observation", None)):
+            raise TypeError("runtime must expose USE.add_observation")
+        if not callable(getattr(runtime, "semantic_state", None)):
+            raise TypeError("runtime must expose USE.semantic_state")
+
+        payload = {
+            "kind": "RUVSON_CATALOG_UNIT",
+            "source_system": "RUVSON",
+            "source_ref": f"ruvson://semantic-catalog/{self.catalog_sha256}/{unit_id}",
+            "unit_id": unit_id,
+            "catalog_version": unit.get("catalog_version"),
+            "catalog_sha256": self.catalog_sha256,
+            "registry_sha256": self.registry_sha256,
+            "class_code": unit.get("class_code"),
+            "class_name": unit.get("class_name"),
+            "group_name": unit.get("group_name"),
+            "essence": unit.get("essence"),
+            "meaning": unit.get("meaning"),
+            "axes": unit.get("axes", []),
+            "song_references": unit.get("song_references", []),
+            "granularity": unit.get("granularity"),
+            "semantic_quality": unit.get("semantic_quality"),
+            "epistemic_status": "OBSERVATION_ONLY",
+            "promotion_requires_evidence": True,
+            "mapping_to_source": "NOT_ESTABLISHED",
+        }
+        spec_sha256 = _sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8"))
+        observation_id = _sha256(
+            f"{self.catalog_sha256}\\0{unit_id}".encode("utf-8")
+        )
+        payload["observation_id"] = observation_id
+        payload["spec_sha256"] = spec_sha256
+
+        runtime.semantic_state()
+        existing = next((
+            item for item in runtime.observations
+            if item.get("observation_id") == observation_id
+        ), None)
+        if existing is not None:
+            if existing.get("spec_sha256") != spec_sha256:
+                raise RuvsonCorpusError(
+                    "the same RUVSON catalog/unit identity already has a different observation"
+                )
+            return {"status": "REPLAYED", "observation": existing}
+        recorded = runtime.add_observation(payload)
+        return {"status": "RECORDED", "observation": recorded}
