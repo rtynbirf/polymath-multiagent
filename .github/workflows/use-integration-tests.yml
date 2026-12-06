@@ -27,6 +27,13 @@ jobs:
         run: git clone --depth 1 https://github.com/rtynbirf/runtime-protocol.git runtime-protocol
       - name: Checkout polymath-multiagent peer source
         run: git clone --depth 1 https://github.com/rtynbirf/polymath-multiagent.git polymath-peer
+      - name: Checkout RUVSON semantic corpus peer
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/ruvson.git ruvson-peer
+          git -C ruvson-peer sparse-checkout init --cone
+          git -C ruvson-peer sparse-checkout set glavy/ruvson-lyrics
+          git -C ruvson-peer fetch --depth 1 origin d848e304890b01998585da0a293c9041bb4d0ea7
+          git -C ruvson-peer checkout --detach FETCH_HEAD
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
@@ -56,6 +63,7 @@ jobs:
           USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel
           USE_RUNTIME_PROTOCOL_PATH: ${{ github.workspace }}/runtime-protocol
           USE_POLYMATH_PATH: ${{ github.workspace }}/polymath-peer
+          USE_RUVSON_PATH: ${{ github.workspace }}/ruvson-peer/glavy/ruvson-lyrics
           USE_VOICE_ATLAS_PATH: ${{ github.workspace }}/voice-atlas-llm
           USE_SINGULYAR_PATH: ${{ github.workspace }}/singulyar-peer
         run: python -m unittest discover -s tests -v
