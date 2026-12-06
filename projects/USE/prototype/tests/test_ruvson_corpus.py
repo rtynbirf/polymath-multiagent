@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from integrations.ruvson_corpus import RuvsonCorpusAdapter
+from use import USE
 
 ROOT = os.environ.get("USE_RUVSON_PATH")
 
@@ -53,6 +54,30 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
         self.assertEqual(len(candidates), 7)
         self.assertTrue(all(item["verifier_verdict"] == "UNKNOWN" for item in candidates))
         self.assertTrue(all(item["direction"] == "UNDETERMINED" for item in candidates))
+
+
+    def test_catalog_unit_enters_existing_use_ledger_as_observation_only(self):
+        runtime = USE()
+        result = self.adapter.record_unit_observation(runtime, "I-02")
+        self.assertEqual(result["status"], "RECORDED")
+        state = runtime.semantic_state()
+        self.assertEqual(len(state["observations"]), 1)
+        self.assertEqual(state["claims"], [])
+        observation = state["observations"][0]
+        self.assertEqual(observation["kind"], "RUVSON_CATALOG_UNIT")
+        self.assertEqual(observation["epistemic_status"], "OBSERVATION_ONLY")
+        self.assertTrue(observation["promotion_requires_evidence"])
+        self.assertEqual(observation["mapping_to_source"], "NOT_ESTABLISHED")
+        self.assertEqual(observation["granularity"], "song_level_reference_not_line_annotation")
+
+    def test_catalog_unit_observation_exact_retry_does_not_duplicate_ledger_entry(self):
+        runtime = USE()
+        first = self.adapter.record_unit_observation(runtime, "I-02")
+        event_count = len(runtime.ledger.events)
+        second = self.adapter.record_unit_observation(runtime, "I-02")
+        self.assertEqual(first["observation"]["observation_id"], second["observation"]["observation_id"])
+        self.assertEqual(second["status"], "REPLAYED")
+        self.assertEqual(len(runtime.ledger.events), event_count)
 
 
 if __name__ == "__main__":
