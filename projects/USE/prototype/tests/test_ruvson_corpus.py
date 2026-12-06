@@ -210,9 +210,13 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
         self.assertTrue(all(item["markdown"]["status"] == "PRESENT_AT_PINNED_COMMIT"
                             for item in manifest["reconciliation_dossiers"]))
         self.assertEqual(len(manifest["ope1"]["packages"]), 7)
-        self.assertTrue(all(item["package"]["status"] == "PRESENT_HASH_VERIFIED"
+        self.assertTrue(all(item["verifier_verdict"] == "UNKNOWN"
                             for item in manifest["ope1"]["packages"]))
-        self.assertEqual(manifest["coverage_gaps"]["ope_packages_without_hash_verified_file"], [])
+        self.assertTrue(all("INTEGRITY_VERIFIED_NO_SIGNATURE_TRUST_LAYER" in item["reason_codes"]
+                            for item in manifest["ope1"]["packages"]))
+        self.assertEqual(manifest["coverage_gaps"]["ope_packages_refuted_or_unverified"], [])
+        self.assertEqual(manifest["coverage_gaps"]["ope_lineage"]["status"], "VERIFIED")
+        self.assertTrue(all(item["package_file_sha256"] for item in manifest["ope1"]["packages"]))
         self.assertEqual(manifest["coverage_gaps"]["dossiers_without_markdown_pair"], [])
         self.assertEqual(manifest["coverage_gaps"]["catalog_song_numbers_without_canonical_registry_track"], [69, 70])
         self.assertEqual(
