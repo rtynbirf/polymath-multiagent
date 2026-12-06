@@ -162,6 +162,14 @@ Host capability endpoint: agent=grok 2026-12-05; HostCapabilityApp + session/COR
 - Proposed OPEN (see FORECAST_2026-12-05-r2.md): USE-031 server-side translation processor; USE-032 PROV-O JSON-LD @context (JSON-LD receiver already in main from USE-022); USE-033 anti-injection processor contract (source content is data, never instructions); USE-034 streaming ASR with partial evidence; USE-035 durable-execution transport adapter behind the outbox contract; USE-036 ops contour (OTel opt-in adapter, CAS GC/replication, DLQ operator).
 
 
+## USE-037 — XLIFF 2.x text exchange bridge (OPEN)
+- External basis: OASIS XLIFF 2.1, an existing interchange standard for multilingual text-production workflows. This task integrates the existing format; it does not invent a replacement translation format or translation engine.
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/43
+- Branch: `feat/xliff21-text-bridge`.
+- Initial implementation: `prototype/use/xliff.py` imports XLIFF 2.0/2.1 `unit/segment` entries and retains IDs, source/target text, source/target language tags, target state and serialized inline XML. Focused tests are in `prototype/tests/test_xliff.py`; integration boundary is documented in `prototype/integrations/XLIFF.md`.
+- Explicit limits: import-only; no export/round-trip, full schema validation, translation, or semantic-equivalence claim. The adapter does not treat placeholder metadata as ordinary text.
+- Validation state: tests committed but not executed by this agent; PR is draft pending CI and review. Do not mark VERIFIED until CI is green and real CAT-tool-produced XLIFF fixtures are added.
+- Next: run prototype suite in CI; add representative XLIFF 2.1 fixtures from at least two independent CAT tools; verify inline-code handling and segment-state mappings; then connect parsed segments to existing USE ingress/evidence flow without duplicating Claim or provenance models.
 ## P0 mission lock — applies to every agent and every workstream
 - Historical wording note: the earlier phrase **TEXT SEMANTIC CORE DEVICE** confused the text carrier with the core and is superseded. The active P0 goal is **meaning = Discipline of Thinking = culture = human**. Canonical statement: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md); existing foundation: https://github.com/rtynbirf/disciplina-myshleniya; coordination: https://github.com/rtynbirf/polymath-multiagent/issues/49.
 - The semantic core always operates on written text. Language, writing system, script, grapheme/character, encoding, document format, segmentation, terminology, translation memory, translation and semantic evaluation are text concerns. Audio, sound, voice, phonemes and speech-processing are outside the core's scope; USE-018 remains a separate verified adjacent/legacy capability only.

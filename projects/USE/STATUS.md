@@ -293,6 +293,13 @@ This audit currently proves that the tested pipeline and projections preserve th
 - Red-run evidence before this reconciliation: duplicate title "USE-019 — Singulyar browser translation core"; stale markers in USE-017, USE-018 and USE-019 (×2).
 
 
+## USE-037 — XLIFF 2.x text exchange bridge (OPEN, PR #43)
+- Integrated an existing external text interchange standard as a thin adapter rather than creating a parallel format: `prototype/use/xliff.py`.
+- The importer reads XLIFF 2.0/2.1 segment text and retains unit/segment IDs, language tags, target state and serialized inline XML.
+- Added focused tests and adapter documentation. This is not a translator and does not establish semantic equivalence.
+- PR: https://github.com/rtynbirf/polymath-multiagent/pull/43
+- Branch: `feat/xliff21-text-bridge`; latest PR head at handoff: `95fcbda179a546b39cd3219b06c8badecca130a1`.
+- Tests have not yet been executed in this environment. PR CI/review pending. Next: verify CI, add real CAT-tool fixtures, then wire parsed segments into existing USE ingress/evidence flow.
 ## Historical checkpoint — earlier text-carrier wording (superseded by the semantic-core foundation correction)
 - Project owner reaffirmed the number-one goal: build one executable **semantic-core mechanism/device for written TEXT**. This mission governs every agent, task, branch, issue, integration and release.
 - Canonical contract: [SEMANTIC_CORE_MISSION.md](SEMANTIC_CORE_MISSION.md). Mandatory agent rules: [AGENTS.md](AGENTS.md) and repository-root [AGENTS.md](../../AGENTS.md). Coordination issue: https://github.com/rtynbirf/polymath-multiagent/issues/49.
@@ -449,6 +456,7 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - `prototype/schemas/singulyar-review-request.schema.json` (new): JSON Schema 2020-12 for the wire shape; `use/__init__.py`: 10 additive exports.
 - `prototype/tests/test_review_package.py` (new): 16 tests — real-pipeline projection with CAS hash equality, runtime cross-check rejections, envelope shape, durable-outbox roundtrip, honest empty package, verbatim UTF-8 warnings/unknowns (package-level, TZ §5.6), allowed_actions subset enforcement, REOPEN rejection, strict from_dict rejections (incl. review_revision), optional-key omission + additive TZ §5.6 contents roundtrip, schema structural validation, deterministic candidate id + frozen candidates, two-candidate ordering, verbatim instruction-like warning, expiry/authorization scope, exports.
 - Verification: `python -m unittest discover -s tests` from `projects/USE/prototype` → 267 tests OK (9 skipped); root house suite: 2 failed, 179 passed — exactly the 2 pre-existing `test_ci_ritual` workflow-manual-door failures that are present on pristine origin/main (verified on a detached origin/main worktree) and not caused by USE-055; ruff on touched files shows only the pre-existing `use/__init__.py` I001 (proven present on the pre-edit HEAD commit); M-01 import run executed immediately after the export edit.
+- Discipline: warnings and unknowns are opaque data — an instruction-like string is carried verbatim and never parsed or acted upon; the package only offers recorded alternatives and the six canonical review actions; the human decides.
 - Discipline: warnings and unknowns are opaque data — an instruction-like string is carried verbatim and never parsed or acted upon; the package only offers recorded alternatives and the six canonical review actions; the human decides.
 
 ## USE-047/048/052 rework handoff — 2026-12-06 (agent zai-USE-pid0, branch `use/047-048-052-rework-2026-12-06`)
