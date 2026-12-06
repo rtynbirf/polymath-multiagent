@@ -7,7 +7,6 @@ import unittest
 
 from use.xliff import XLIFFError, parse_xliff
 
-
 XLIFF = """<?xml version="1.0"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0"
        version="2.1" srcLang="pt-BR" trgLang="ug">
