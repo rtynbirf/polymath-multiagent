@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -219,23 +221,121 @@ class RuvsonCorpusAdapter:
             })
         return records
 
+    def _verify_ope1_file(self, package_path: Path) -> dict[str, Any]:
+        """Run RUVSON's own pinned OPE-1 v0.1.3 fail-closed verifier."""
+        verifier_root = self.root / "docs" / "OPE1_RELATION_GENESIS_v0.1.3"
+        verifier = verifier_root / "src" / "verifier.py"
+        if not verifier.is_file():
+            return {
+                "verdict": "UNKNOWN",
+                "reason_codes": ["VERIFIER_NOT_FOUND_WITHIN_PINNED_SNAPSHOT"],
+                "version": "UNKNOWN",
+                "note": "The existing RUVSON verifier was not found; no local substitute was used.",
+            }
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(verifier), str(package_path)],
+                cwd=str(verifier_root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=15,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {
+                "verdict": "UNKNOWN",
+                "reason_codes": [f"VERIFIER_EXECUTION_UNAVAILABLE:{type(exc).__name__}"],
+                "version": "0.1.3",
+                "note": "Existing verifier could not be executed; no integrity pass is claimed.",
+            }
+        try:
+            result = json.loads(completed.stdout)
+        except json.JSONDecodeError:
+            return {
+                "verdict": "REFUTED" if completed.returncode != 0 else "UNKNOWN",
+                "reason_codes": ["VERIFIER_OUTPUT_NOT_VALID_JSON"],
+                "version": "0.1.3",
+                "note": completed.stderr[-1000:],
+            }
+        if completed.returncode != 0:
+            result = {
+                **result,
+                "verdict": "REFUTED",
+                "reason_codes": list(result.get("reason_codes", [])) + [
+                    f"VERIFIER_EXIT_CODE:{completed.returncode}"
+                ],
+            }
+        return result
+
+    def _ope_lineage_status(self, package_records: list[dict[str, Any]]) -> dict[str, Any]:
+        """Cross-check summary lineage links against each package's own previous hash."""
+        chain = self.bridge_summary.get("lineage_chain", [])
+        by_hash = {
+            item.get("declared_package_sha256"): item
+            for item in package_records
+        }
+        problems = []
+        previous = "genesis"
+        for index, link in enumerate(chain):
+            package_hash = link.get("package_sha256")
+            declared_previous = link.get("previous_package_sha256")
+            if declared_previous != previous:
+                problems.append(f"summary lineage link {index} previous hash mismatch")
+            package = by_hash.get(package_hash)
+            if package is None:
+                problems.append(f"summary lineage link {index} has no package record")
+            elif package.get("previous_package_sha256") != declared_previous:
+                problems.append(f"package {package.get('pool_record')} previous hash differs from summary lineage")
+            previous = package_hash
+        if len(chain) != len(package_records):
+            problems.append("summary lineage length differs from package inventory")
+        return {
+            "status": "VERIFIED" if not problems else "INTEGRATION_GAP",
+            "link_count": len(chain),
+            "problems": problems,
+        }
+
     def relation_candidates(self) -> list[dict[str, Any]]:
-        """Return OPE-1 candidates with actual package hash checks; never promote UNKNOWN."""
+        """Run the pinned OPE-1 verifier; keep UNKNOWN/UNDETERMINED as reported."""
         records = []
         for item in self.bridge_summary.get("packages", []):
-            declared = item.get("package_sha256")
-            expected = declared.removeprefix("sha256:") if isinstance(declared, str) else None
-            relative_path = f"data/ope1_bridge_v011/{item.get('file')}" if item.get("file") else None
-            package = self._file_record(relative_path, expected)
+            relative_path = (
+                f"data/ope1_bridge_v011/{item.get('file')}"
+                if item.get("file") else None
+            )
+            package_path = self._inside_root(relative_path) if relative_path else None
+            raw_sha = _sha256(package_path.read_bytes()) if package_path and package_path.is_file() else None
+            package_data = {}
+            if package_path and package_path.is_file():
+                try:
+                    package_data = self._load_json(package_path)
+                except RuvsonCorpusError:
+                    package_data = {}
+            verification = (
+                self._verify_ope1_file(package_path)
+                if package_path and package_path.is_file()
+                else {
+                    "verdict": "UNKNOWN",
+                    "reason_codes": ["PACKAGE_FILE_NOT_FOUND_WITHIN_SNAPSHOT"],
+                    "version": "0.1.3",
+                    "note": "No package file was available to verify.",
+                }
+            )
+            integrity = package_data.get("integrity", {}) if isinstance(package_data, dict) else {}
             records.append({
                 "pool_record": item.get("pool_record"),
                 "pair": item.get("pair"),
                 "package_file": item.get("file"),
-                "declared_package_sha256": declared,
-                "package": package,
-                "verifier_verdict": item.get("verifier_verdict", "UNKNOWN"),
-                "reason_codes": list(item.get("reason_codes", [])),
-                "state": item.get("state", "UNKNOWN"),
+                "package_file_sha256": raw_sha,
+                "declared_package_sha256": item.get("package_sha256"),
+                "previous_package_sha256": integrity.get("previous_package_sha256"),
+                "summary_verdict": item.get("verifier_verdict", "UNKNOWN"),
+                "verifier_verdict": verification.get("verdict", "UNKNOWN"),
+                "verifier_version": verification.get("version", "UNKNOWN"),
+                "reason_codes": list(verification.get("reason_codes", [])),
+                "verifier_note": verification.get("note"),
+                "lineage_state": item.get("state", "UNKNOWN"),
                 "direction": "UNDETERMINED",
             })
         return records
@@ -317,10 +417,12 @@ class RuvsonCorpusAdapter:
                     item["song_number"] for item in dossiers
                     if item["markdown"]["status"] != "PRESENT_AT_PINNED_COMMIT"
                 ],
-                "ope_packages_without_hash_verified_file": [
+                "ope_packages_refuted_or_unverified": [
                     item["pool_record"] for item in packages
-                    if item["package"]["status"] != "PRESENT_HASH_VERIFIED"
+                    if item["verifier_verdict"] != "UNKNOWN"
+                    or "INTEGRITY_VERIFIED_NO_SIGNATURE_TRUST_LAYER" not in item["reason_codes"]
                 ],
+                "ope_lineage": self._ope_lineage_status(packages),
             },
         }
 
