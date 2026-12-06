@@ -12,6 +12,7 @@ from .ingress import BrowserResultIngress, IngressError, make_singulyar_acceptor
 from .outbox import FileOutboxTransport
 from .outbox_worker import OutboxWorker
 from .processors import ProcessingReceipt, ProcessingResult, Processor, TransformationPipeline
+from .prov_context import CONTEXT_VERSION, MINIMAL_CONTEXT, PROV_O_CONTEXT
 from .receivers import (
     CloudEventsReceiver,
     JsonLdReceiver,
@@ -44,6 +45,9 @@ from .transport import (
 from .whisper import FasterWhisperProcessor
 
 __all__ = [
+    "CONTEXT_VERSION",
+    "MINIMAL_CONTEXT",
+    "PROV_O_CONTEXT",
     "USE",
     "BackendTranslation",
     "BinarySourceAdapter",
