@@ -26,6 +26,8 @@ from .receivers import (
     MarkdownReceiver,
     deliver_all,
 )
+from .qwen_asr import AsrBackend, AsrTranscription, Qwen3AsrProcessor, wer
+from .receivers import CloudEventsReceiver, JsonLdReceiver, JsonReceiver, MarkdownReceiver, deliver_all
 from .singulyar import SingulyarTranslationResultProcessor, SingulyarTranslationStatusError
 from .sources import (
     BinarySourceAdapter,
@@ -57,6 +59,8 @@ __all__ = [
     "DEFAULT_CONTROL_SURFACE",
     "USE",
     "BackendTranslation",
+    "AsrBackend",
+    "AsrTranscription",
     "BinarySourceAdapter",
     "BrowserResultIngress",
     "ChunkedSourceAdapter",
@@ -80,6 +84,7 @@ __all__ = [
     "ProcessingReceipt",
     "ProcessingResult",
     "Processor",
+    "Qwen3AsrProcessor",
     "RateLimiter",
     "ServerTranslationProcessor",
     "SignedSessionAuthenticator",
@@ -102,4 +107,5 @@ __all__ = [
     "to_cloudevent",
     "to_jsonld",
     "validate_cloudevent",
+    "wer",
 ]
