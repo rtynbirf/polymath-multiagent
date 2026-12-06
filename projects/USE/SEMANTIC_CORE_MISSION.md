@@ -222,3 +222,22 @@ The Singulyar view must make the evidence inspectable: original text, alternativ
 ### Acceptance boundary
 
 Singulyar is part of the end-to-end Semantic Core experience only when the bidirectional path is executable and tested. A UI screenshot, a router unit test, a song catalogue, a PWA load, a timestamp match or a COMET/MetricX score alone does not establish semantic preservation or full integration. Separate component readiness, bridge integration, semantic acceptance and production readiness.
+
+
+## 15. Engineering mandate: implement the living bidirectional Singulyar cycle
+
+The implementation-ready specification is [SINGULYAR_SEMANTIC_CORE_TZ.md](SINGULYAR_SEMANTIC_CORE_TZ.md); the execution sequence is [SINGULYAR_SEMANTIC_CORE_ROADMAP.md](SINGULYAR_SEMANTIC_CORE_ROADMAP.md); verified facts, main-vs-branch boundaries and the real pilot source are in [SINGULYAR_SEMANTIC_CORE_BASELINE.md](SINGULYAR_SEMANTIC_CORE_BASELINE.md).
+
+This is direct P0 execution of the one Semantic Core objective. Account cleanup, another catalogue or another architecture document is not a substitute.
+
+The target is a real two-way cycle:
+- Singulyar → USE: source/context and permitted human intent, with exact source evidence.
+- USE → Singulyar: provenance-backed alternatives, semantic audit findings, evaluator observations, counterexamples and UNKNOWN.
+- Singulyar → USE: explicit authenticated HumanChoice tied to a specific review revision and candidate hash.
+- USE → Discipline/Nemoy → Singulyar: durable decision mapping, genealogy/integrity and updated readback.
+
+Existing USE-019/020/021/023 are verified main capabilities; they are the starting point, not work to duplicate. USE-022 remains an in-progress fixture/field preservation audit and does not establish semantic equivalence for arbitrary real translations. USE-050/051/052 remain open on main. New P0 tasks USE-054/055/056 cover HumanChoice ingress, ReviewPackage/live review and the real RUVSON pilot.
+
+The first live candidate is RUVSON track #64 «Когда теряем (feat OutShadow)», songId rWpYxmFjm9g. Canonical source SHA-256: f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591. RUVSON registry marks its LRC as unsynced; Singulyar has a separate 59-unit line-level timing candidate from SRT lineage. That relation remains TIMING_CANDIDATE/UNKNOWN until exact edition/span reconciliation. The catalog's 157 subtitle variants are not gold translations.
+
+**DoD:** a real Singulyar session displays the ReviewPackage; a real human action returns via authenticated/idempotent ingress; Discipline records the cross-link; Nemoy verifies the genealogy; source bytes remain unchanged; replay creates no duplicates; independent semantic checks expose counterexamples; unknown gates remain explicitly UNKNOWN. No API success, mock UI, fixture-only test or COMET score alone can satisfy this definition.
