@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const peerRoot = process.argv[2];
 const sourceEvidenceId = process.argv[3];
+const sourceText = process.argv[4] ?? "hello world";
 if (!peerRoot || !sourceEvidenceId) {
   throw new Error("usage: node peer_singulyar_bridge.mjs <singulyar-checkout> <source-evidence-id>");
 }
@@ -33,7 +34,7 @@ try {
   const result = await bridge.handle({
     request_id: "peer-req-1",
     source_evidence_id: sourceEvidenceId,
-    text: "hello world",
+    text: sourceText,
     target_language: "es",
   });
   process.stdout.write(JSON.stringify(result));
