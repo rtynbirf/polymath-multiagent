@@ -263,7 +263,6 @@ evaluation_id, run_id, source_sha256, candidate_sha256, evaluator_id, evaluator_
 ## 6. Владение данными: где истина о чём хранится
 
 | Данные | Владелец | Другие узлы хранят |
-|---|---|---|
 | Исходные и производные байты письменного текста, CAS hashes | USE CAS | В D — проверяемый исходный снимок для evidence; в Nemoy — хеш-ссылки |
 | Жизненный цикл преобразования, processor receipt, параметры/версии/alignment | USE Ledger | D получает evidence/claim links; Nemoy получает witness snapshot |
 | Машиночитаемые транспортные claims/observations/receivers | USE Runtime | D — связанная человечески управляемая позиция, если она зарегистрирована |
@@ -320,7 +319,6 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 ## 8. Смысловая обработка: состояния и запреты
 
 | Состояние | Значение | Разрешённое действие |
-|---|---|---|
 | SOURCE | Оригинальное письменное свидетельство | Только чтение; не перезаписывать |
 | OBSERVATION | Машинная/человеческая находка | Прикрепить evidence, проверить, оспорить |
 | INTERPRETATION | Одна из интерпретаций | Сохранить контекст/основание/автора |
@@ -341,7 +339,6 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 ### P0 — собрать устройство
 
 | Задача | Архитектурный узел | Исполняемый результат | Приёмка |
-|---|---|---|---|
 | **USE-050** | D ↔ U | DisciplineGateway + cross-system links; source snapshot SHA совпадает; claims/evidence/context/contradictions/hypotheses/tests/observations связываются с USE run | Реальный end-to-end тест с настоящим peer checkout D; повторная доставка не создаёт дубликатов; D audit и обе хеш-цепочки валидны |
 | **USE-051** | R ↔ U/D | Read-only RUVSONCorpusAdapter, инвентарь файлов/версий/хешей, каталог смыслов, пять досье, OPE packages | Coverage manifest; не объявляет построчные аннотации там, где их нет; UNKNOWN/UNVERIFIED сохраняются; корпусные связи воспроизводимо разрешаются |
 | **USE-052** | H + U + D + R + P + A + N + V | Тонкий SemanticCoreCoordinator (composition root) собирает существующие адаптеры в один run() lifecycle | Реальный источник → CAS → D evidence → процессор → смысловые кандидаты → независимые измерения → human choice → receiver → witness; воспроизводимый run manifest и контрпримеры |
@@ -427,6 +424,45 @@ USE Ledger/CAS и Discipline EventStore не объединяются в одн�
 **Итого:** устройство теперь имеет однозначную топологию и контракты. Следующий коммит должен быть не ещё одной схемой, а первым исполняемым мостом D ↔ U по USE-050.
 
 
+## 16. Закон наличия и незамыкания на себя
+
+Обязательный закон для всех узлов, агентов, расследований и проверок: [LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md](LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md).
+
+Архитектурные следствия:
+
+- Каждый новый узел, адаптер, каталог, индекс или процесс сначала проходит presence-check: возможно, необходимая функция или данные уже существуют в другом органе.
+- Связь между существующими органами классифицируется отдельно от наличия самих органов: PRESENT_UNCONNECTED — не отсутствие, а конкретная задача интеграции.
+- Все evidence/claim/receipt/corpus references сохраняют первоисточник и lineage; копии и производные представления не считаются независимыми исходниками.
+- SELF_GENERATED, SYSTEM_OBSERVATION и MODEL_GENERATED отделяются от EXTERNAL_SOURCE и HUMAN_ORIGIN.
+- Самоаудит компонентов допустим, но самоописание и собственный вывод не являются внешней независимой проверкой; независимая верификация не может использовать тот же вывод, предпосылку или единственный общий источник как единственное подтверждение.
+- Непроверенные границы, отсутствие доступа и UNKNOWN не повышаются до ABSENT, FALSE или PASS.
+- Хозяин сохраняет вопрос, контекст, интерпретацию и выбор; система делает уже существующие отношения доступными и проверяемыми, не присваивая ответ.
+
+Этот закон предотвращает дублирование уже существующих органов и циркулярные доказательства. Он не запрещает self-audit и не создаёт новую онтологию или хранилище.
+
+
+## 17. Уже существующие органы свидетельства, замера и испытания
+
+Перед созданием нового аудитора/оракула сверяем конкретные существующие механизмы и их фактические границы.
+
+| Уже существующий механизм | Где находится | Что фактически делает | Граница / связь с Semantic Core |
+| Немой свидетель, исполнитель | [rtynbirf/nemoy-svidetel/nemoy_witness.py](https://github.com/rtynbirf/nemoy-svidetel/blob/main/nemoy_witness.py) | Читает состояния factum/meta/noosetka, строит Findings и append-only witness ledger с SHA-цепью | Регистрация и целостность свидетельства не доказывают истинность Finding |
+| Генеалогия ветвей | [branch_reconciliation.py](https://github.com/rtynbirf/nemoy-svidetel/blob/main/branch_reconciliation.py) | Имеет `Branch.parent_ids`, `Branch.provenance`, MutationLab, IndependentChecker, detached statements и dossier | Текущий IndependentChecker — I1 procedural/hash check; повторный экземпляр того же движка не независимая реализация |
+| USE ↔ Nemoy adapter | [USE nemoy_svidetel.py](https://github.com/rtynbirf/polymath-multiagent/blob/main/projects/USE/prototype/integrations/nemoy_svidetel.py) | Сохраняет USE witness records и проверяет ledger/receipt связи | Интеграция уже существует; она удостоверяет целостность/связь записи в своей границе, не семантическую истину |
+| Локальный замер Git-объектов | [disciplina-myshleniya/demo/zamer4.py](https://github.com/rtynbirf/disciplina-myshleniya/blob/main/demo/zamer4.py) | Ищет заданные байтовые маркеры среди объектов локальной Git object database | Положительный результат говорит о наличии байтов в проверенной БД; отсутствие маркера не доказывает отсутствие на сервере или в неполном клоне. Это не смысловой оракул |
+| Независимый A0-аудит | [singulyar-a0-audit](https://github.com/rtynbirf/singulyar-a0-audit) | Содержит отдельные аудит-скрипты и контролируемые мутации пакета A0 и моста | Полезен для соответствующих package/bridge checks; не доказывает общую семантическую корректность и не является harness поддакивания LLM |
+| Протокол абляции | [khozyain / ABLATION_PROTOCOL](https://github.com/rtynbirf/khozyain/blob/main/docs/kanon-46-50/%D1%81%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D0%B5%D0%BB%D0%B8/%D0%BA%D0%BE%D0%BB%D0%BB%D0%B5%D0%B3%D0%B0_A_05_ABLATION_PROTOCOL.md) | Описывает сравнение вариантов наличия/отсутствия закона | Сам документ помечен «НЕ ПРОВЕРЕНО. Протокол, не результат»; не выдавать его за завершённый эксперимент |
+
+### Точные статусы наличия
+
+- `nemoy_witness.py`, `Branch.parent_ids/provenance`, `MutationLab`, `IndependentChecker` и их metamorphic tests: **PRESENT** в default branch Nemoy.
+- USE Nemoy adapter и tests: **PRESENT_CONNECTED** для ledger/receipt/integrity round-trip, но не как внешний semantic-truth oracle.
+- `zamer4.py`: **PRESENT_UNCONNECTED** с USE; его предмет — локальный Git object-byte scan.
+- Файл с точным именем `svidetel.py` в проверенном default tree `nemoy-svidetel` не обнаружен; фактический исполнитель там называется `nemoy_witness.py`. Это ограниченный результат проверки default tree, не заявление об отсутствии файла во всех ветках/локальных средах.
+- Упомянутый Хозяином anti-sycophancy harness с прогонами в чистых сессиях: **PRESENT (сообщено Хозяином), реализация/путь NOT_CHECKED**. Не создавать дубль и не объявлять его подключённым, пока его точный источник не прочитан.
+- В [Nemoy PR #5](https://github.com/rtynbirf/nemoy-svidetel/pull/5) предложено дополнить уже существующие `Branch`/MutationLab/IndependentChecker аудитом lineage и оценкой n_eff по фактическим ошибкам. До merge и CI это **PROPOSED**, не main.
+
+Итого: сначала подключаем и расширяем эти органы. «Свидетель не оракул»: свидетель сохраняет и сводит; PID0 наблюдение/исполнение/первичный источник проверяет фактическое утверждение в заданной границе; PID1 сохраняет человеческий контекст, интерпретацию и выбор. Согласие панели моделей само по себе не подтверждает истину.
 ## 14. Singulyar integration surface (node S)
 
 Singulyar is an active human-facing environment in the complete Semantic Core run, not simply a terminal receiver. It exposes real written works and multilingual variants, lyric fragments, available media-time anchors, audio/voice, multiple presentation modes, search and human interaction. The device must be bidirectional:
