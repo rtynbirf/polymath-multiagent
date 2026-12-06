@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAW = ROOT / "projects" / "USE" / "LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md"
 AGENTS = ROOT / "AGENTS.md"
 MISSION = ROOT / "projects" / "USE" / "SEMANTIC_CORE_MISSION.md"
+ARCHITECTURE = ROOT / "projects" / "USE" / "SEMANTIC_CORE_ARCHITECTURE.md"
 README = ROOT / "README.md"
 
 
@@ -38,6 +39,13 @@ def test_semantic_core_mission_binds_the_law() -> None:
     assert "Presence-first rule" in mission
     assert "Non-self-circular inquiry" in mission
     assert "self-confirmation" in mission
+
+
+def test_architecture_binds_the_law_to_all_system_nodes() -> None:
+    architecture = read(ARCHITECTURE)
+    assert "LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md" in architecture
+    assert "PRESENT_UNCONNECTED" in architecture
+    assert "самоподтверждение" in architecture
 
 
 def test_readme_exposes_the_law_as_a_canonical_entry_point() -> None:
