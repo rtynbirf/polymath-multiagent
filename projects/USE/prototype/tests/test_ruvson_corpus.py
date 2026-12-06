@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from integrations.ruvson_corpus import RuvsonCorpusAdapter
-from use import USE
+from use import USE, ContentAddressedStore
 
 ROOT = os.environ.get("USE_RUVSON_PATH")
 
@@ -78,6 +78,54 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
         self.assertEqual(first["observation"]["observation_id"], second["observation"]["observation_id"])
         self.assertEqual(second["status"], "REPLAYED")
         self.assertEqual(len(runtime.ledger.events), event_count)
+
+
+    def test_canonical_song_sources_ingest_to_cas_and_link_catalog_units(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            result = self.adapter.ingest_song_sources(runtime, cas, 1)
+            self.assertEqual(result["status"], "RECORDED")
+            self.assertEqual(set(result["evidence_refs"]), {"source_text", "lrc"})
+            self.assertEqual(len(runtime.evidence), 2)
+            self.assertEqual(runtime.claims, {})
+            for role, evidence_id in result["evidence_refs"].items():
+                evidence = runtime.evidence[evidence_id]
+                raw = cas.get("sha256:" + evidence.content_hash)
+                record = result["song"]["source_text" if role == "source_text" else "lrc"]
+                self.assertEqual(__import__("hashlib").sha256(raw).hexdigest(), record["sha256"])
+                self.assertEqual(evidence.source_ref, f"ruvson://track/1/{role}")
+            observation = result["observation"]
+            self.assertEqual(observation["epistemic_status"], "OBSERVATION_ONLY")
+            self.assertEqual(observation["mapping_basis"], "catalog song-number reference")
+            self.assertEqual(observation["granularity"], "track_level_only_no_line_or_timestamp_alignment")
+            self.assertTrue(observation["unit_ids"])
+            self.assertEqual(set(observation["evidence_refs"].values()), set(result["evidence_refs"].values()))
+
+    def test_canonical_song_ingestion_exact_retry_reuses_evidence_and_observation(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            first = self.adapter.ingest_song_sources(runtime, cas, 1)
+            event_count = len(runtime.ledger.events)
+            second = self.adapter.ingest_song_sources(runtime, cas, 1)
+            self.assertEqual(second["status"], "REPLAYED")
+            self.assertEqual(second["evidence_refs"], first["evidence_refs"])
+            self.assertEqual(second["observation"]["observation_id"], first["observation"]["observation_id"])
+            self.assertEqual(len(runtime.ledger.events), event_count)
+            self.assertEqual(len(runtime.evidence), 2)
+            self.assertEqual(len(runtime.observations), 1)
+
+    def test_noncanonical_asr_song_cannot_be_ingested_as_clean_source(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(Exception, "not a canonical registry track"):
+                self.adapter.ingest_song_sources(USE(), ContentAddressedStore(Path(directory) / "cas"), 69)
 
 
 if __name__ == "__main__":
