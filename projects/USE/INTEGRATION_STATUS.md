@@ -217,6 +217,6 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 
 ### USE-051 coverage-manifest extension
 - Added exact inventory of the five existing `сверка/*.json` song dossiers and their Markdown companions: path, SHA-256, song number, recorded audio/text counts, ASR-noise metrics, discrepancy counts and original verdict string.
-- OPE-1 now resolves all seven declared package files and checks each file's content SHA-256 against the package hash in `bridge_summary.json`. Quote-check records and their raw statuses are exposed without promoting `ABSENCE_VERIFIED` into a global absence claim.
+- OPE-1 now resolves all seven package files, records each raw file SHA-256, and invokes RUVSON's existing pinned v0.1.3 verifier. That verifier recomputes the canonical package-body hash (excluding the integrity block), checks mandatory structure and previous-package hash, and returns UNKNOWN when integrity passes because signature trust and novelty confirmation are not implemented. The summary lineage chain is reconciled against each package's own previous hash. Quote-check records and raw statuses are exposed without promoting `ABSENCE_VERIFIED` into a global absence claim.
 - The machine-readable `ruvson.coverage-manifest/1` keeps catalog units, 68 canonical registry tracks, 70 catalog song references, five song dossiers and seven OPE candidates as separate scopes. It reports the catalog/registry gap (69/70) and package/dossier integrity gaps explicitly.
-- Coverage-manifest peer test added; CI pending.
+- Coverage-manifest peer test added. Initial raw-file-vs-canonical-hash assertion was invalid and has been replaced by the upstream verifier contract; the corrected run is pending.
