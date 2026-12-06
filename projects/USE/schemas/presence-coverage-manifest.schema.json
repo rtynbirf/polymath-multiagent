@@ -38,10 +38,22 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "locator", "revision"],
+        "required": [
+          "kind",
+          "locator",
+          "revision"
+        ],
         "properties": {
           "kind": {
-            "enum": ["git_repository", "filesystem", "api", "library", "website", "conversation_context", "other"]
+            "enum": [
+              "git_repository",
+              "filesystem",
+              "api",
+              "library",
+              "website",
+              "conversation_context",
+              "other"
+            ]
           },
           "locator": {
             "type": "string",
@@ -66,23 +78,36 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["include", "exclude", "description"],
+      "required": [
+        "include",
+        "exclude",
+        "description"
+      ],
       "properties": {
         "include": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "exclude": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "description": {
           "type": "string",
           "minLength": 1
         },
         "max_depth": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         }
       }
@@ -90,28 +115,60 @@
     "method": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tool", "tool_version", "operation"],
+      "required": [
+        "tool",
+        "tool_version",
+        "operation"
+      ],
       "properties": {
-        "tool": { "type": "string", "minLength": 1 },
-        "tool_version": { "type": "string", "minLength": 1 },
-        "operation": {
-          "enum": ["git_tree_walk", "git_object_scan", "code_search", "path_lookup", "api_query", "filesystem_walk", "semantic_search", "manual_review", "other"]
+        "tool": {
+          "type": "string",
+          "minLength": 1
         },
-        "api_version": { "type": ["string", "null"] }
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "enum": [
+            "git_tree_walk",
+            "git_object_scan",
+            "code_search",
+            "path_lookup",
+            "api_query",
+            "filesystem_walk",
+            "semantic_search",
+            "manual_review",
+            "other"
+          ]
+        },
+        "api_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "search": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["queries", "filters"],
+      "required": [
+        "queries",
+        "filters"
+      ],
       "properties": {
         "queries": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "filters": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -126,20 +183,35 @@
         "not_accessible"
       ],
       "properties": {
-        "scope_exhausted": { "type": "boolean" },
-        "pagination_complete": { "type": "boolean" },
-        "tree_truncated": { "type": "boolean" },
+        "scope_exhausted": {
+          "type": "boolean"
+        },
+        "pagination_complete": {
+          "type": "boolean"
+        },
+        "tree_truncated": {
+          "type": "boolean"
+        },
         "not_checked": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "not_accessible": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "known_exclusions": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -148,27 +220,60 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["locator", "status"],
+        "required": [
+          "locator",
+          "status"
+        ],
         "properties": {
-          "locator": { "type": "string", "minLength": 1 },
-          "status": {
-            "enum": ["FOUND", "NOT_FOUND_IN_SCOPE", "UNKNOWN", "NOT_ACCESSIBLE"]
+          "locator": {
+            "type": "string",
+            "minLength": 1
           },
-          "evidence_ref": { "type": ["string", "null"] },
+          "status": {
+            "enum": [
+              "FOUND",
+              "NOT_FOUND_IN_SCOPE",
+              "UNKNOWN",
+              "NOT_ACCESSIBLE"
+            ]
+          },
+          "evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "content_sha256": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^[a-fA-F0-9]{64}$"
           },
-          "note": { "type": ["string", "null"] }
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
     "overall_status": {
-      "enum": ["PRESENT", "PARTIAL", "NOT_FOUND_WITHIN_SCOPE", "NOT_ACCESSIBLE", "UNKNOWN"]
+      "enum": [
+        "PRESENT",
+        "PARTIAL",
+        "NOT_FOUND_WITHIN_SCOPE",
+        "NOT_ACCESSIBLE",
+        "UNKNOWN"
+      ]
     },
     "limitations": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "manifest_sha256": {
       "type": "string",
@@ -180,18 +285,49 @@
     {
       "if": {
         "properties": {
-          "overall_status": { "const": "NOT_FOUND_WITHIN_SCOPE" }
+          "overall_status": {
+            "const": "NOT_FOUND_WITHIN_SCOPE"
+          }
         }
       },
       "then": {
         "properties": {
           "completeness": {
             "properties": {
-              "scope_exhausted": { "const": true },
-              "pagination_complete": { "const": true },
-              "tree_truncated": { "const": false },
-              "not_checked": { "maxItems": 0 },
-              "not_accessible": { "maxItems": 0 }
+              "scope_exhausted": {
+                "const": true
+              },
+              "pagination_complete": {
+                "const": true
+              },
+              "tree_truncated": {
+                "const": false
+              },
+              "not_checked": {
+                "maxItems": 0
+              },
+              "not_accessible": {
+                "maxItems": 0
+              }
+            }
+          },
+          "results": {
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "const": "NOT_FOUND_IN_SCOPE"
+                },
+                "evidence_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "evidence_ref"
+              ]
             }
           }
         }
@@ -200,15 +336,23 @@
     {
       "if": {
         "properties": {
-          "overall_status": { "const": "PRESENT" }
+          "overall_status": {
+            "const": "PRESENT"
+          }
         }
       },
       "then": {
         "properties": {
           "results": {
             "contains": {
-              "properties": { "status": { "const": "FOUND" } },
-              "required": ["status"]
+              "properties": {
+                "status": {
+                  "const": "FOUND"
+                }
+              },
+              "required": [
+                "status"
+              ]
             }
           }
         }
