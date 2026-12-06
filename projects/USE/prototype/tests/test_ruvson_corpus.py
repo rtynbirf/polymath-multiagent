@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import os
+import json
+import subprocess
 import unittest
 from pathlib import Path
 
 from integrations.ruvson_corpus import RuvsonCorpusAdapter
-from use import USE, ContentAddressedStore
+from use import (USE, ContentAddressedStore, TransformationPipeline,
+                 SingulyarTranslationResultProcessor)
 
 ROOT = os.environ.get("USE_RUVSON_PATH")
 
@@ -127,6 +130,52 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(Exception, "not a canonical registry track"):
                 self.adapter.ingest_song_sources(USE(), ContentAddressedStore(Path(directory) / "cas"), 69)
 
+
+    def test_real_ruvson_track_flows_through_upstream_singulyar_bridge_into_use(self):
+        import tempfile
+
+        peer = os.environ.get("USE_SINGULYAR_PATH")
+        if not peer:
+            self.skipTest("Singulyar peer checkout is not configured in this run")
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = USE()
+            cas = ContentAddressedStore(Path(directory) / "cas")
+            ingested = self.adapter.ingest_song_sources(runtime, cas, 1)
+            source_id = ingested["evidence_refs"]["source_text"]
+            source = runtime.evidence[source_id]
+            source_bytes = cas.get("sha256:" + source.content_hash)
+            source_text = source_bytes.decode("utf-8")
+            script = Path(__file__).with_name("peer_singulyar_bridge.mjs")
+            completed = subprocess.run(
+                ["node", str(script), peer, source_id, source_text],
+                capture_output=True, text=True, timeout=30, check=True,
+            )
+            result = json.loads(completed.stdout)
+            processor = SingulyarTranslationResultProcessor(
+                result, expected_request_id="peer-req-1"
+            )
+            receipt = TransformationPipeline(runtime, cas).transform(
+                source_id, processor,
+                target_language="es",
+                target_media_type="text/plain",
+                context={
+                    "ruvson_song_number": 1,
+                    "ruvson_catalog_observation_id": ingested["observation"]["observation_id"],
+                },
+            )
+            output = runtime.evidence[receipt.output_evidence_id]
+            output_bytes = cas.get("sha256:" + output.content_hash)
+            self.assertEqual(output_bytes, b"translated:" + source_bytes)
+            self.assertEqual(cas.get("sha256:" + source.content_hash), source_bytes)
+            output_context = runtime.context[output.evidence_id]
+            self.assertEqual(output_context["derived_from"], source_id)
+            self.assertEqual(output_context["ruvson_song_number"], 1)
+            self.assertEqual(
+                output_context["ruvson_catalog_observation_id"],
+                ingested["observation"]["observation_id"],
+            )
+            self.assertEqual(len(runtime.semantic_state()["observations"]), 1)
+            self.assertEqual(runtime.semantic_state()["claims"], [])
 
 if __name__ == "__main__":
     unittest.main()
