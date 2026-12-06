@@ -1,15 +1,19 @@
 """Read-only integration tests against the pinned RUVSON corpus snapshot."""
 from __future__ import annotations
 
-import os
 import json
+import os
 import subprocess
 import unittest
 from pathlib import Path
 
 from integrations.ruvson_corpus import RuvsonCorpusAdapter
-from use import (USE, ContentAddressedStore, TransformationPipeline,
-                 SingulyarTranslationResultProcessor)
+from use import (
+    USE,
+    ContentAddressedStore,
+    SingulyarTranslationResultProcessor,
+    TransformationPipeline,
+)
 
 ROOT = os.environ.get("USE_RUVSON_PATH")
 
@@ -126,9 +130,10 @@ class RuvsonCorpusAdapterTests(unittest.TestCase):
     def test_noncanonical_asr_song_cannot_be_ingested_as_clean_source(self):
         import tempfile
 
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(Exception, "not a canonical registry track"):
-                self.adapter.ingest_song_sources(USE(), ContentAddressedStore(Path(directory) / "cas"), 69)
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(
+            Exception, "not a canonical registry track"
+        ):
+            self.adapter.ingest_song_sources(USE(), ContentAddressedStore(Path(directory) / "cas"), 69)
 
 
     def test_real_ruvson_track_flows_through_upstream_singulyar_bridge_into_use(self):

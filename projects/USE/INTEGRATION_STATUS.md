@@ -206,7 +206,7 @@ Do not confuse preservation of fields with preservation of meaning. Do not equat
 - No review action is performed by code: ACCEPT_CANDIDATE/EDIT_CANDIDATE/REJECT_CANDIDATE/REQUEST_ALTERNATIVE/MARK_AMBIGUOUS/DEFER stay with the human (REOPEN is not offered in the initial package); instruction-like warning strings are carried verbatim and never parsed or acted upon.
 - Implemented on branch `use/055-review-package-2026-12-06`; USE-055 is DONE in TASKS.md. Local verification: 267 tests OK (9 skipped) via `python -m unittest discover -s tests` in `projects/USE/prototype`.
 
-## USE-051/052 implementation evidence — RUVSON corpus bridge (PR #66)
+## USE-051/052 implementation evidence — RUVSON corpus bridge (PR #67)
 - Pinned source: `rtynbirf/ruvson@d848e304890b01998585da0a293c9041bb4d0ea7`.
 - Snapshot: semantic catalog v2.2 has 70 units / 10 classes / 33 groups; canonical LRC registry has 68 tracks; catalog references 70 song numbers; seven OPE-1 relation packages remain UNKNOWN with direction UNDETERMINED.
 - `RuvsonCorpusAdapter` verifies source-text and LRC bytes against registry SHA-256 pins. `ingest_song_sources()` ingests only canonical tracks into existing USE CAS through TextSourceAdapter, reuses evidence on retry/restart, and records the catalog's song-number mapping as an append-only `OBSERVATION_ONLY` record. It creates no claims and asserts no line/timestamp mapping or semantic truth.

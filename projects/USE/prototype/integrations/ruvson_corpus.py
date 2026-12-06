@@ -535,7 +535,7 @@ class RuvsonCorpusAdapter:
             payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8"))
         observation_id = _sha256(
-            f"{self.catalog_sha256}\\0{unit_id}".encode("utf-8")
+            f"{self.catalog_sha256}\\0{unit_id}".encode()
         )
         payload["observation_id"] = observation_id
         payload["spec_sha256"] = spec_sha256
@@ -637,7 +637,7 @@ class RuvsonCorpusAdapter:
             payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8"))
         observation_id = _sha256(
-            f"{self.registry_sha256}\\0{self.catalog_sha256}\\0{song_number}".encode("utf-8")
+            f"{self.registry_sha256}\\0{self.catalog_sha256}\\0{song_number}".encode()
         )
         payload["observation_id"] = observation_id
         payload["spec_sha256"] = spec_sha256
