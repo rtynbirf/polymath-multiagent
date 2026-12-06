@@ -464,3 +464,18 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - The coordinator call-sites were rewritten to the merged APIs: source capture via `DisciplineGateway.capture_use_source`, evidence linking via `link_use_evidence_to_claim` restricted to claim ids explicitly supplied per run (`discipline_claim_ids`; the machine never creates claims or positions), and the RUVSON slice via `resolve_song` → `ingest_song_sources` (canonical tracks only) → `resolve_unit`/`record_unit_observation` (OBSERVATION_ONLY). Unused claim bindings fail closed. The run lifecycle, ledger event kinds and decision/receiver/witness injection are unchanged from the kept PR slice.
 - Local verification (sandbox, no peer checkouts): 20 focused tests OK across the three modules; full USE suite 384 OK (31 skipped peer-gated); ruff clean on `use/resources.py`, `use/evaluators.py`, `use/coordinator.py`, the three test modules and `use/__init__.py` (additive exports + RUF022 canonical `__all__` ordering); M-01 import check run immediately after the export edit. TASKS.md rows USE-047/048/052 are DONE with this local evidence; VERIFIED only after PR CI is green.
 - Next executable action: review/merge the rework branch; the USE-056 live pilot can then compose the coordinator with the real Discipline/RUVSON peers.
+
+---
+
+
+
+## 2026-12-06 · USE-056 claim and source-contract slice
+
+- Agent: ChatGPT GPT-6 / Polymath coordinator.
+- Branch: use/056-track64-source-contract-2026-12-06.
+- Scope claimed: establish a reproducible source-provenance contract for RUVSON #64 and Singulyar page ·32. This is the first slice of USE-056, not a claim that the live bidirectional pilot is complete.
+- Canonical source: RUVSON peer pinned at d848e304890b01998585da0a293c9041bb4d0ea7; manifest entry n=64, songId rWpYxmFjm9g, title “Когда теряем (feat OutShadow)”, source SHA-256 f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591.
+- Singulyar peer pinned at 53024d7bb1c2053705bfeb41f9f6d2f85cb9d487; page32 song object has the same songId and 48 lyric lines. Ordered normalized line comparison against the canonical source is exact 48/48.
+- Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
+- Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
+- Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
