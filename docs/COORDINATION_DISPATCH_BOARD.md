@@ -110,3 +110,23 @@ INTEGRATION
 ## Граница автоматизации
 
 GitHub Issues сами по себе не запускают coding agents. Для автоматического запуска нужны реальные доступные исполнители (GitHub Actions/self-hosted runner/agent service), credentials с минимальными правами и безопасная модель подтверждения действий. Пока такой исполнитель не подключён и не проверен, эта ведомость обеспечивает ручную/внешнюю диспетчеризацию и приёмку, но не изображает автономное выполнение.
+
+
+## Координаторский аудит 2026-12-07 (проверено по GitHub)
+
+### Состояние этого репозитория
+- README и AGENTS.md прочитаны; целевой документ — `projects/USE/SEMANTIC_CORE_ARCHITECTURE.md`, миссия — `projects/USE/SEMANTIC_CORE_MISSION.md`, обязательный закон исследования — `projects/USE/LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY.md`.
+- Уже существующие исполняемые части: `polymath/cli.py`, `PolymathOrchestrator`, PID1, Automaton, supervisor, MCP и dashboard. Не создавать параллельный оркестратор, пока не проведён аудит их текущих интерфейсов.
+- CI workflow `.github/workflows/ci.yml` запускает ruff и pytest на Python 3.10–3.13.
+- Ветка документации: `coordination/live-dispatch-board-2026-12-07`; PR #74: https://github.com/rtynbirf/polymath-multiagent/pull/74; head на момент проверки: `a92ef1aec716fe344f14828d3b38edf09e8ba39f`.
+- У PR #74 `mergeable=true`; по pull_request event для указанного head в момент запроса workflow runs не возвращены. Отдельно обнаружен push run #47781498848 для USE integration tests со статусом FAILURE; jobs endpoint вернул пустой список, поэтому причина не установлена. Не выдавать его за успешную проверку и не приписывать автоматически PR #74.
+
+### Блокер: конкурирующие append-only ветви #70 и #71
+
+Оба PR изменяют `AGENTS.md`, `dm/ledger.jsonl`, `dm/state.json` от одного base SHA `1e3d9607788c6ccf52f94afc43f0327795e1af9b`. В обоих ledger patches добавляется событие `n=293` с одинаковым `prev=cec79183baa05096067eeab89aede2c4d4d7e0fe3ca49ed9d04b8b3e0f185244`, но с разными payload/hash/timestamp. Это не обычный текстовый конфликт: две независимые ветви append-only genealogy расходятся от одного предшественника. PR #70 содержит короткий вариант закона; PR #71 — развёрнутый. Нельзя сливать оба как есть и нельзя вручную перезаписывать ledger/state. Сначала сохранить один канонический текст AGENTS.md, затем штатным механизмом genealogy переиграть/пересоздать события последовательно, проверить цепочку и state verifier. До этого оба PR — BLOCKED для merge.
+
+PR #74 также получил автоматически добавленную запись в `dm/ledger.jsonl`/ `dm/state.json` после обновления ветки. Перед merge проверить genealogy и синхронизировать её с main штатным механизмом, не удаляя append-only свидетельства.
+
+### Статус исполнения экосистемы
+
+89 repo-specific issues и центральный issue #73 существуют. Это зарегистрированные поручения, не подтверждение запущенных агентов. Для каждого репозитория пока не зафиксированы assignee/heartbeat/branch/commit в едином реестре. До появления таких доказательств состояние исполнителей — `NOT_CONFIRMED`, а не `IN_PROGRESS`.
