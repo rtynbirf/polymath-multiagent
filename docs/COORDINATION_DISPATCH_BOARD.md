@@ -130,3 +130,34 @@ PR #74 также получил автоматически добавленну
 ### Статус исполнения экосистемы
 
 89 repo-specific issues и центральный issue #73 существуют. Это зарегистрированные поручения, не подтверждение запущенных агентов. Для каждого репозитория пока не зафиксированы assignee/heartbeat/branch/commit в едином реестре. До появления таких доказательств состояние исполнителей — `NOT_CONFIRMED`, а не `IN_PROGRESS`.
+
+
+## Инкремент V1: бейджи и реестр 88 — фактический результат 2026-12-07
+
+### Посажено в default branches
+
+Все семь репозиториев теперь имеют committed `noo/badge.json` со схемой ровно `schemaVersion=1`, `label=ноо`, `message=WIRE`. Каждый файл перечитан после merge из default branch; blob SHA у одинаковых JSON-байтов: `f61b0430ecc3eaf700b12046963b8e44b9a8a7fe`.
+
+| Репозиторий | PR | Merge commit |
+|---|---:|---|
+| factum | #6 | `bbcd7f37647cdae2bad9999a0f8b224321d42002` |
+| noosetka | #5 | `fd5aca619545e2f7e79c53b7add08d7b25302889` |
+| disciplina-myshleniya | #8 | `98abcf3fb90a0ec892300d17d58767c464ce3ffd` |
+| genesis-v05 | #8 | `4215e206be53d9533a7e0b149285b5cfdc45ab40` |
+| lex-domus | #6 | `b2a1d2e319e878ed52d321659b1301b232f442cf` |
+| meta | #6 | `b5d6f0607369169491c79f55059d7cde10f9d0bb` |
+| nemoy-svidetel | #8 | `3efedb72569816491c9645916301fe7d831d86a3` |
+
+У пяти PR, где автомат добавил `dm/ledger.jsonl` и `dm/state.json`, проверены последовательность `n`, непрерывность `prev → h` и соответствие state head последнему событию. В двух остальных PR менялся только badge.
+
+### Реестр
+
+PR [singulyar #132](https://github.com/rtynbirf/singulyar/pull/132) смёржен в `rumu`, merge commit `a209782ef20c1aff377139650a01f0a644adc1a0`. Повторное чтение и JSON parse подтверждают `миры.length = 88`, обновлено `2026-12-07`, семь новых имён уникальны. `universal-agent` сохранён с `архив: true`.
+
+### НООСЕТКА: код и документация
+
+PR [noosetka #5](https://github.com/rtynbirf/noosetka/pull/5) также обновил README и CLI docstring с 81 на 88. Код `load_registry()` сортирует и обрабатывает список динамически; сетка рендерится от `len(results)`, жёсткого лимита 81 в логике промера не обнаружено.
+
+**Оставшийся незавершённый шаг:** `noo/snapshot.json` на main пока содержит старый снимок от `2026-12-07T08:37:09Z` с 81 миром (79 LIVE, 1 READY, 1 SEALED). Последний успешный scheduled run #47782016442 был до merge реестра. После merge бейджей и реестра требуется новый запуск workflow `noosetka` (workflow_dispatch либо следующий cron) и проверка нового snapshot, SVG, HTML и Pages deployment. Доступный GitHub connector не предоставляет запуск workflow_dispatch; не заявлять, что счётчики 88 уже опубликованы.
+
+Проверки после merge: PR merge commits зафиксированы; у noosetka push workflow `pentad` run #47786211977 — success, Pages build #47786230935 — success. Эти проверки не заменяют измерительный workflow `noosetka`; его последний успешный run пока старый.
