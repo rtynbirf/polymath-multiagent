@@ -479,3 +479,53 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
 - Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
+
+
+## USE-056 — deployable HumanChoice service slice — 2026-12-08
+
+- PR: [#78](https://github.com/rtynbirf/polymath-multiagent/pull/78), branch `feat/use056-track64-peer-harness`.
+- Runtime entrypoint: `prototype/use/review_service.py` exports `use.review_service:app` for Gunicorn. Startup requires real Discipline and Nemoy checkout paths, persistent SQLite/JSONL paths, and an HTTPS Singulyar base URL. Startup fails closed if peer files or the Discipline event-store integrity check are missing/invalid.
+- Deployment package: `projects/USE/deploy/Dockerfile`, `compose.yml`, `.env.example`, `README.md`. The service binds to loopback, uses a persistent Docker volume for the three stores, runs one Gunicorn worker/four threads, and documents TLS reverse-proxy requirements. The existing peer repositories are mounted read-only; Nemoy's existing writer is pointed at its persistent volume path.
+- Health/readiness: `GET /healthz` checks the real Discipline EventStore hash chain.
+- Singulyar authentication: confirmed against actual `rtynbirf/singulyar/server/server.mjs`: bearer middleware authenticates `GET /api/me` and returns `user.id`; token map is process-local with a 12-hour TTL. The WSGI authenticator uses this endpoint and derives actor identity from its response. A Singulyar server restart invalidates active bearer tokens, requiring re-authentication.
+- ReviewPackage delivery seam: `ReviewPackageRegistry.register_package()` now atomically persists the validated canonical package body and digest; authenticated `GET /v1/review-packages/<sha256>` returns it only after hash verification. `use.review_package_cli` registers a package from a file in the local service DB without adding an unauthenticated admin HTTP endpoint.
+- Tests: USE integration run 48040568770 SUCCESS — 412 tests, 5 skipped. Peer integration run 48040568734 SUCCESS — 414 tests, 1 skipped. Both are green on code commit `5f49b72a942db646b4accd70b37f8badc3e6f62e`. Current PR HEAD `7917ca48ed6311a6d3ccfb09f946dcfa772f710b` is one automated Pentad commit ahead, changing only `dm/ledger.jsonl` and `dm/state.json`; the tested code is unchanged.
+- Not deployed: no target host/cluster, DNS, TLS reverse proxy, persistent-volume operator or deployment credentials are configured in this repository/session. Docker Compose package is ready for host-side deployment but no live service is claimed.
+- Critical contract blocker before UI: current `singulyar.review.choice/1` implementation/schema still accepts the older compact envelope (`package_sha256`, `revision`, APPROVE/REJECT/EDIT/DEFER/ESCALATE/COMMENT/REOPEN). Canonical TZ §6.2 requires `choice_id`, `review_id`, `review_revision`, `run_id`, source and candidate IDs/hashes, canonical action vocabulary (ACCEPT_CANDIDATE/EDIT_CANDIDATE/REJECT_CANDIDATE/REQUEST_ALTERNATIVE/MARK_AMBIGUOUS/DEFER), actor_ref, context_refs, idempotency_key and occurred_at. Do not ship a real Singulyar UI against the compact schema or silently map away lineage. Reconcile this wire contract first, then add the review surface to the authenticated Singulyar identity page.
+- USE-056 remains IN_PROGRESS; `UNSYNCED` remains unchanged. No real human decision or deployed cross-service roundtrip is claimed.
+- Next executable actions: (1) reconcile schema/receipt storage to TZ §6.2 with candidate/source binding and canonical action semantics; (2) add a real review panel using the existing Singulyar identity/session object and the authenticated package GET route; (3) deploy Compose on an actual host behind HTTPS; (4) complete a real person's decision and verify Discipline/Nemoy readback after restart.
+
+
+## USE-056 — canonical HumanChoice contract validator — 2026-12-08
+
+- Added `prototype/use/human_choice_contract.py`, a strict, side-effect-free validator for the exact SING-USE-001 TZ §6.2 event fields and six canonical actions.
+- Validation binds `actor_ref` to the authenticated session identity supplied by the caller; checks review_id/revision/run_id; checks source evidence ID + SHA-256; checks candidate ID + SHA-256 against the immutable ReviewPackage; enforces package allowed_actions; requires offset-aware `occurred_at`; validates context_refs and idempotency_key; requires separately registered edited-text evidence for EDIT_CANDIDATE.
+- Added five positive/negative tests covering package binding, source/candidate hash substitution, review/run/revision/actor mismatch, naive timestamps, missing idempotency and edit-evidence rules.
+- USE integration CI at commit `11997ff6f4f2c99788b33aa141570dfad8ed0549`: **417 tests passed**. Peer integration is still running at time of this update.
+- **Important boundary:** this is the canonical contract validator, not yet wired into `ReviewDecisionIngress.submit()`, durable choice receipt, Discipline gateway or Singulyar UI. The older compact ingress remains active; do not claim the end-to-end wire contract is reconciled until canonical events are persisted/replayed without dropping fields.
+- Singulyar UI inspection confirmed the real ·19 identity module holds the bearer token in memory and exposes `СЕРВЕР.api()`, `getToken()`, and `кто()`; login uses device ECDSA challenge/verify. A real review panel must call that existing session API and must not persist the token to localStorage.
+- No deployment host, DNS/TLS endpoint, persistent volume target or deployment credentials are present; deployment and a real human action cannot be truthfully claimed from this repository state.
+
+
+## USE-056 — canonical HumanChoice durable ingress — 2026-12-08
+
+- Added `ReviewDecisionIngress.submit_human_choice()`: validates the complete TZ §6.2 event against the immutable ReviewPackage and binds `actor_ref` to the authenticated Singulyar `/api/me` identity (`person:<user_id>`).
+- Persists the caller's exact `choice_id`, idempotency key, canonical event bytes/hash, review/revision/run lineage and peer sync states in SQLite WAL with `synchronous=FULL` before downstream calls. Duplicate exact choice IDs replay; changed payload under the same ID conflicts; a reused idempotency key under another choice ID conflicts. Ambiguous review_id→package resolution fails closed.
+- Added authenticated WSGI routes `POST /v1/human-choices` and `GET /v1/human-choices/<choice_id>`; GET performs readback by exact choice ID.
+- Extended `HumanChoiceDisciplineNemoyGateway` to preserve the canonical event and action vocabulary without legacy APPROVE/EDIT remapping. Discipline's `USE_HUMAN_REVIEW_DECISION` event carries the same `choice_id`; Nemoy witness is emitted only after the Discipline append and carries that same ID plus the Discipline event identity. The durable receipt marks peer states only after both acknowledgements; failures remain retryable and `retry_pending_human_choices()` replays the original event.
+- Added an integration test that uses a real ReviewPackage builder + CAS, authenticated WSGI POST, Discipline store, Nemoy witness callback, fresh ingress object simulating USE restart, authenticated GET readback, and exact retry. It asserts the same `choice_id` across USE/Discipline/Nemoy and no duplicate peer append on replay.
+- CI on current code HEAD `4c24ce5d98f36e76333c167ebafd98f81c98d437`: USE integration **418 tests passed**; peer integration **420 tests passed**; Pentad and DOM automation green.
+- Scope boundary: this proves the canonical durable ingress and peer-adapter roundtrip in CI fixtures, not a live production deployment or an actual human using a deployed Singulyar session. No host/TLS/persistent-volume deployment was executed. `UNSYNCED` remains unchanged until live deployment and restart/replay against the running three systems are completed.
+
+
+## USE-056 — Singulyar live-session authentication adapter (2026-12-08)
+
+- Inspected the existing `rtynbirf/singulyar` source before adding a second identity mechanism.
+- Found the real authenticated host path in `СИНГУЛЯР_19_ЧЕЛОВЕК.html`: ECDSA challenge/signature/verify, in-memory bearer token, then authenticated `GET /api/me`. The server implements these routes in `server/server.mjs`.
+- Found that Door 53 v1.0 is a separate standalone P2P bundle; its `index.html` and `СИНГУЛЯР_53_СВЯЗЬ_ЧЕЛОВЕКА.html` do not call the auth API, `/api/me`, or send Authorization. Correct integration point is the existing Door 19 authenticated UI/session, not an independent Door 53 login.
+- Added `integrations/singulyar_session_auth.py`: forwards the incoming Bearer token to Singulyar `/api/me`; derives user identity only from the upstream authenticated response; derives a one-way session correlation hash without persisting the token; enforces HTTPS except loopback; fails closed on upstream auth failure/outage/invalid identity.
+- Added six tests for identity derivation, missing/malformed credentials, upstream 401, upstream outage, non-loopback HTTP rejection and malformed identity response.
+- Existing Singulyar deployment boundary: server README labels production deployment UNKNOWN; token and live session Maps are process-memory state and restart invalidates bearer sessions/live collaboration sessions. Re-authentication is possible; continuity across restart is not established.
+- No production host, HTTPS proxy, persistent volume, service supervisor or runtime credentials were configured in this work. Live WSGI deployment and human action remain OPEN. `UNSYNCED` unchanged.
+
+- CI on code HEAD `fa001e33ac1c91f79cac77c1c0370802a694b26c`: USE integration **424 tests passed**; peer integration **426 tests passed**; Pentad **success**; DOM automation **success**. The six new Singulyar session adapter tests are included in both suites. Live translation/COMET and PR aggregate checks were still running at the time of this status update.

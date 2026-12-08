@@ -259,6 +259,15 @@ class ReviewPackageRegistry:
                 )
                 """
             )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS review_package_payloads (
+                    package_sha256 TEXT PRIMARY KEY REFERENCES review_packages(package_sha256),
+                    payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL
+                )
+                """
+            )
 
     def _connect(self):
         db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
@@ -303,6 +312,60 @@ class ReviewPackageRegistry:
         finally:
             db.close()
         return {"package_sha256": sha, "revision": revision, "status": "open"}
+
+    def register_package(self, package: dict) -> dict:
+        """Atomically register and persist one immutable, canonical ReviewPackage."""
+        from .review_package import ReviewPackage
+
+        validated = ReviewPackage.from_dict(package).to_dict()
+        payload_json = json.dumps(validated, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        payload_bytes = payload_json.encode("utf-8")
+        sha = hashlib.sha256(payload_bytes).hexdigest()
+        revision = validated["review_revision"]
+        now = time.time()
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "INSERT INTO review_packages"
+                "(package_sha256,revision,status,registered_at,updated_at,terminal_choice_id)"
+                " VALUES(?,?,?,?,?,NULL)",
+                (sha, revision, "open", now, now),
+            )
+            db.execute(
+                "INSERT INTO review_package_payloads(package_sha256,payload_json,payload_sha256) VALUES(?,?,?)",
+                (sha, payload_json, sha),
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            raise ReviewChoiceError(409, "PACKAGE_EXISTS", "review package is already registered") from None
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        return {"package_sha256": sha, "revision": revision, "status": "open"}
+
+    def get_package(self, package_sha256: str) -> dict | None:
+        """Return a verified immutable package body addressed by its canonical hash."""
+        sha = self.validate_sha256(package_sha256)
+        db = self._connect()
+        try:
+            row = db.execute(
+                "SELECT payload_json,payload_sha256 FROM review_package_payloads WHERE package_sha256=?",
+                (sha,),
+            ).fetchone()
+            if row is None:
+                return None
+            raw = row["payload_json"].encode("utf-8")
+            actual = hashlib.sha256(raw).hexdigest()
+            if actual != sha or row["payload_sha256"] != sha:
+                raise ReviewChoiceError(500, "PACKAGE_INTEGRITY_FAILED", "stored review package hash mismatch")
+            from .review_package import ReviewPackage
+            return ReviewPackage.from_dict(json.loads(raw.decode("utf-8"))).to_dict()
+        finally:
+            db.close()
 
     def fetch(self, db: sqlite3.Connection, package_sha256: str) -> sqlite3.Row | None:
         return db.execute(
@@ -441,6 +504,25 @@ class ReviewDecisionIngress:
             db.execute(
                 "CREATE INDEX IF NOT EXISTS idx_receipts_package"
                 " ON review_receipts(package_sha256, revision)"
+            )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS human_choice_receipts (
+                    choice_id TEXT PRIMARY KEY,
+                    idempotency_key TEXT NOT NULL UNIQUE,
+                    payload_sha256 TEXT NOT NULL,
+                    review_id TEXT NOT NULL,
+                    review_revision INTEGER NOT NULL,
+                    run_id TEXT NOT NULL,
+                    actor_ref TEXT NOT NULL,
+                    event_json BLOB NOT NULL,
+                    discipline_status TEXT NOT NULL,
+                    discipline_ref TEXT,
+                    nemoy_status TEXT NOT NULL,
+                    nemoy_ref TEXT,
+                    received_at REAL NOT NULL
+                )
+                """
             )
 
     def _connect(self):
@@ -752,6 +834,220 @@ class ReviewDecisionIngress:
             "d_sync_status": receipt.d_sync_status,
             "receipt": receipt.to_dict(),
         }
+
+    def submit_human_choice(
+        self, headers: dict[str, str], envelope: dict
+    ) -> tuple[int, dict[str, str], dict[str, Any]]:
+        """Durably accept a canonical TZ §6.2 HumanChoice without lossy legacy mapping.
+
+        The exact caller-supplied choice_id is the primary key and is forwarded
+        unchanged to the Discipline gateway. The authenticated session supplies
+        actor_ref; client actor fields are never trusted. Nemoy remains explicitly
+        NOT_CONFIGURED until a real witness adapter is injected.
+        """
+        from .human_choice_contract import validate_human_choice, HumanChoiceContractError
+
+        normalized = {str(k).lower(): str(v) for k, v in headers.items()}
+        session = self._authenticate(normalized)
+        actor_ref = f"person:{session['user_id']}"
+        if not isinstance(envelope, dict):
+            raise ReviewChoiceError(422, "INVALID_ENVELOPE", "HumanChoice must be a JSON object")
+        try:
+            # Resolve the immutable package by the canonical content hash and
+            # validate all review/source/candidate lineage before persistence.
+            review_id = envelope.get("review_id")
+            package_matches = []
+            db = self._connect()
+            try:
+                rows = db.execute(
+                    "SELECT package_sha256 FROM review_package_payloads ORDER BY package_sha256"
+                ).fetchall()
+                for row in rows:
+                    candidate = self.registry.get_package(row["package_sha256"])
+                    if candidate and candidate.get("review_id") == review_id:
+                        package_matches.append((row["package_sha256"], candidate))
+            finally:
+                db.close()
+            if not package_matches:
+                raise ReviewChoiceError(404, "REVIEW_PACKAGE_UNKNOWN",
+                                        "no immutable ReviewPackage matches review_id")
+            if len(package_matches) != 1:
+                raise ReviewChoiceError(409, "REVIEW_PACKAGE_AMBIGUOUS",
+                                        "review_id resolves to multiple immutable packages")
+            package_sha, package = package_matches[0]
+            event = validate_human_choice(
+                envelope, package, authenticated_actor_ref=actor_ref
+            )
+        except HumanChoiceContractError as exc:
+            raise ReviewChoiceError(422, "HUMAN_CHOICE_INVALID", str(exc)) from None
+
+        body = canonical(event)
+        payload_sha = hashlib.sha256(body).hexdigest()
+        now = self.clock()
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute(
+                "SELECT payload_sha256,event_json,discipline_status,discipline_ref,"
+                "nemoy_status,nemoy_ref FROM human_choice_receipts WHERE choice_id=?",
+                (event["choice_id"],),
+            ).fetchone()
+            if existing is None:
+                idem = db.execute(
+                    "SELECT choice_id FROM human_choice_receipts WHERE idempotency_key=?",
+                    (event["idempotency_key"],),
+                ).fetchone()
+                if idem is not None:
+                    raise ReviewChoiceError(409, "IDEMPOTENCY_CONFLICT",
+                                            "idempotency_key already belongs to another choice_id")
+                discipline_status = D_SYNC_PENDING if self.discipline_gateway else D_SYNC_NOT_CONFIGURED
+                receipt = {
+                    "choice_id": event["choice_id"],
+                    "event": event,
+                    "package_sha256": package_sha,
+                    "payload_sha256": payload_sha,
+                    "actor_ref": actor_ref,
+                    "discipline_status": discipline_status,
+                    "discipline_ref": None,
+                    "nemoy_status": "PENDING" if self.discipline_gateway else "NOT_CONFIGURED",
+                    "nemoy_ref": None,
+                    "received_at": now,
+                }
+                db.execute(
+                    "INSERT INTO human_choice_receipts"
+                    "(choice_id,idempotency_key,payload_sha256,review_id,review_revision,run_id,"
+                    "actor_ref,event_json,discipline_status,discipline_ref,nemoy_status,nemoy_ref,received_at)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (event["choice_id"], event["idempotency_key"], payload_sha,
+                     event["review_id"], event["review_revision"], event["run_id"],
+                     actor_ref, canonical(receipt), discipline_status, None,
+                     "PENDING" if self.discipline_gateway else "NOT_CONFIGURED", None, now),
+                )
+                db.commit()
+                status = 202
+                replayed = False
+            else:
+                if not hmac.compare_digest(existing["payload_sha256"], payload_sha):
+                    raise ReviewChoiceError(409, "CHOICE_ID_CONFLICT",
+                                            "choice_id already exists with different canonical event bytes")
+                receipt = json.loads(bytes(existing["event_json"]).decode("utf-8"))
+                db.commit()
+                status = 200
+                replayed = True
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+        # Delivery is deliberately after the durable write. A crash or peer
+        # outage leaves the same choice_id in a retryable receipt.
+        if self.discipline_gateway and receipt["discipline_status"] != D_SYNC_SYNCED:
+            try:
+                result = self.discipline_gateway(dict(receipt))
+                ref = (result.get("discipline_ref") or result.get("external_ref")
+                       if isinstance(result, dict) else result)
+                if not isinstance(ref, str) or not ref:
+                    raise RuntimeError("Discipline gateway returned no durable reference")
+                witness = result.get("nemoy_witness") if isinstance(result, dict) else None
+                if not isinstance(witness, dict):
+                    raise RuntimeError("Nemoy witness receipt missing; cross-system sync remains pending")
+            except Exception:
+                pass
+            else:
+                db = self._connect()
+                try:
+                    db.execute("BEGIN IMMEDIATE")
+                    stored = db.execute(
+                        "SELECT event_json FROM human_choice_receipts WHERE choice_id=?",
+                        (event["choice_id"],),
+                    ).fetchone()
+                    latest = json.loads(bytes(stored["event_json"]).decode("utf-8"))
+                    latest["discipline_status"] = D_SYNC_SYNCED
+                    latest["discipline_ref"] = ref
+                    latest["nemoy_status"] = "WITNESSED"
+                    latest["nemoy_ref"] = witness.get("witness_id") or witness.get("finding_id") or event["choice_id"]
+                    db.execute(
+                        "UPDATE human_choice_receipts SET discipline_status=?,discipline_ref=?,"
+                        "nemoy_status=?,nemoy_ref=?,event_json=? WHERE choice_id=?",
+                        (D_SYNC_SYNCED, ref, "WITNESSED", latest["nemoy_ref"],
+                         canonical(latest), event["choice_id"]),
+                    )
+                    db.commit()
+                    receipt = latest
+                except Exception:
+                    db.rollback()
+                    raise
+                finally:
+                    db.close()
+
+        return status, {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-review-replayed": "true" if replayed else "false",
+        }, {"status": "replayed" if replayed else "accepted", "receipt": receipt}
+
+    def retry_pending_human_choices(self) -> dict[str, int]:
+        """Retry canonical Discipline→Nemoy delivery using the original choice_id."""
+        if self.discipline_gateway is None:
+            return {"attempted": 0, "synced": 0, "still_pending": 0}
+        db = self._connect()
+        try:
+            rows = db.execute(
+                "SELECT choice_id,event_json FROM human_choice_receipts "
+                "WHERE discipline_status=? OR nemoy_status='PENDING' ORDER BY received_at",
+                (D_SYNC_PENDING,),
+            ).fetchall()
+        finally:
+            db.close()
+        synced = 0
+        for row in rows:
+            receipt = json.loads(bytes(row["event_json"]).decode("utf-8"))
+            try:
+                result = self.discipline_gateway(receipt)
+                ref = result.get("discipline_ref") if isinstance(result, dict) else None
+                witness = result.get("nemoy_witness") if isinstance(result, dict) else None
+                if not isinstance(ref, str) or not ref or not isinstance(witness, dict):
+                    raise RuntimeError("peer gateway did not confirm both Discipline and Nemoy")
+            except Exception:
+                continue
+            receipt["discipline_status"] = D_SYNC_SYNCED
+            receipt["discipline_ref"] = ref
+            receipt["nemoy_status"] = "WITNESSED"
+            receipt["nemoy_ref"] = witness.get("witness_id") or witness.get("finding_id") or row["choice_id"]
+            db = self._connect()
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute(
+                    "UPDATE human_choice_receipts SET discipline_status=?,discipline_ref=?,"
+                    "nemoy_status=?,nemoy_ref=?,event_json=? WHERE choice_id=?",
+                    (D_SYNC_SYNCED, ref, "WITNESSED", receipt["nemoy_ref"],
+                     canonical(receipt), row["choice_id"]),
+                )
+                db.commit()
+                synced += 1
+            except Exception:
+                db.rollback()
+                raise
+            finally:
+                db.close()
+        return {"attempted": len(rows), "synced": synced, "still_pending": len(rows) - synced}
+
+    def replay_human_choice(self, headers: dict[str, str], choice_id: str) -> dict:
+        """Authenticated readback of one canonical choice after process restart."""
+        self._authenticate({str(k).lower(): str(v) for k, v in headers.items()})
+        if not isinstance(choice_id, str) or not choice_id:
+            raise ReviewChoiceError(422, "CHOICE_ID_INVALID", "choice_id is required")
+        db = self._connect()
+        try:
+            row = db.execute(
+                "SELECT event_json FROM human_choice_receipts WHERE choice_id=?", (choice_id,)
+            ).fetchone()
+        finally:
+            db.close()
+        if row is None:
+            raise ReviewChoiceError(404, "CHOICE_NOT_RECORDED", "choice_id is not present")
+        return json.loads(bytes(row["event_json"]).decode("utf-8"))
 
     def replay(self, headers: dict[str, str], body: bytes) -> tuple[int, dict[str, str], dict[str, Any]]:
         """Read-only recovery view of the stored decision for one exact payload.

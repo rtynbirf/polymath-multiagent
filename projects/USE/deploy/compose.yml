@@ -1,0 +1,41 @@
+services:
+  use-human-review:
+    build:
+      context: ../../..
+      dockerfile: projects/USE/deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      USE_DISCIPLINE_PATH: /peers/discipline
+      USE_NEMOY_PATH: /peers/nemoy
+      USE_DISCIPLINE_DB: /var/lib/use/discipline.sqlite
+      USE_NEMOY_LEDGER: /var/lib/use/WITNESS_LEDGER.jsonl
+      USE_REVIEW_DB: /var/lib/use/review.sqlite
+      SINGULYAR_BASE_URL: ${SINGULYAR_BASE_URL:?Set the HTTPS base URL of the live Singulyar service}
+    volumes:
+      # Long bind syntax avoids Windows drive-letter parsing ambiguity.
+      - type: bind
+        source: ${USE_DISCIPLINE_CHECKOUT:?Set path to disciplina-myshleniya checkout}
+        target: /peers/discipline
+        read_only: true
+      - type: bind
+        source: ${USE_NEMOY_CHECKOUT:?Set path to nemoy-svidetel checkout}
+        target: /peers/nemoy
+        read_only: true
+      - type: volume
+        source: use-human-review-data
+        target: /var/lib/use
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).read()"
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  use-human-review-data:

@@ -203,7 +203,23 @@ def append_to_nemoy(semantic_state, run_id, timestamp, nemoy_module=None, checke
     if checker is None:
         checker_type = importlib.import_module("branch_reconciliation").IndependentChecker
         checker = checker_type()
-    appended = nemoy_module.append_to_ledger(finding_record_dgf(semantic_state, run_id, timestamp))
+    candidate = finding_record_dgf(semantic_state, run_id, timestamp)
+    # The upstream writer is append-only but not idempotent. Reconcile by
+    # stable finding_id and canonical statement hash before appending.
+    reader = getattr(nemoy_module, "read_ledger", None)
+    existing = reader() if callable(reader) else []
+    matches = [item for item in existing if item.get("finding_id") == run_id]
+    if matches:
+        prior = matches[-1]
+        prior_hash = ((prior.get("detached_statement") or {}).get("statement") or {}).get("statement_hash")
+        candidate_hash = candidate["detached_statement"]["statement"]["statement_hash"]
+        prior_observation = _canonical_hash(prior.get("observation", {}))
+        candidate_observation = _canonical_hash(candidate.get("observation", {}))
+        if prior_hash != candidate_hash or prior_observation != candidate_observation:
+            raise RuntimeError("Nemoy finding_id already exists with different decision content")
+        appended = prior
+    else:
+        appended = nemoy_module.append_to_ledger(candidate)
     chain_ok, count, message = nemoy_module.verify_ledger()
     if not chain_ok:
         raise RuntimeError(f"Nemoy ledger verification failed: {message}")

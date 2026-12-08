@@ -216,3 +216,78 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - USE-031 (zai-USE-pid0 session, branch `use/031-server-translation-2026-12-06`, 2026-12-06): implemented `use/translation_server.py` (`ServerTranslationProcessor`, `TranslationBackend` protocol, `BackendTranslation`) behind the USE-017 Processor contract; exported from the package; 12 tests in `tests/test_server_translation.py` (pipeline/CAS provenance, loss report on missing alignment, QE-metrics passthrough, same-language/unchanged-text declaration, failure recording without derived evidence, non-UTF-8 rejection, instruction-like source travels as data, strict_evidence claim on translation output, deterministic EN→ES golden pair). Local: 263 tests OK (9 skipped peer-gated); ruff 0 new findings on touched files. No MT engine bundled; backend identity recorded in derived evidence. Register row stays IN_PROGRESS until PR CI is green; real QE on own control pairs remains the open quality gate.
 
 - Proposed OPEN (see FORECAST_2026-12-05-r2.md): USE-031 server-side translation processor (claimed 2026-12-06, see above); USE-032 PROV-O JSON-LD @context (JSON-LD receiver already in main from USE-022); USE-033 anti-injection processor contract (source content is data, never instructions; boundary already documented in `use/translation_server.py`); USE-034 streaming ASR with partial evidence; USE-035 durable-execution transport adapter behind the outbox contract; USE-036 ops contour (OTel opt-in adapter, CAS GC/replication, DLQ operator).
+
+
+## USE-056 continuation — deployment and live HumanChoice blockers (2026-12-08)
+
+**State remains IN_PROGRESS.** PR #78, branch `feat/use056-track64-peer-harness`.
+
+- Added deployable WSGI entrypoint `prototype/use/review_service.py` and Docker Compose packaging under `projects/USE/deploy/`. The service loads the actual Discipline `EventStore/ThinkingModel` and Nemoy peer from mounted read-only checkouts; durable ledgers are stored in the persistent service volume.
+- Added authenticated `GET /v1/review-packages/<sha256>` with canonical package hash verification and atomic local `ReviewPackageRegistry.register_package()`. Added local-only `python -m use.review_package_cli <package.json>` for package registration; no unauthenticated admin route.
+- Verified actual Singulyar bearer contract in `rtynbirf/singulyar/server/server.mjs`: `GET /api/me` returns the authenticated user identity after bearer validation. Tokens are held in process memory with a 12-hour TTL and are invalidated by server restart.
+- CI on code commit `5f49b72a942db646b4accd70b37f8badc3e6f62e`: USE suite 412 tests OK (5 skipped); peer suite 414 tests OK (1 skipped). Current PR HEAD `7917ca48ed6311a6d3ccfb09f946dcfa772f710b` adds only automated Pentad ledger/state records after the tested code.
+- **Deployment not executed:** no actual host, DNS/TLS reverse proxy, persistent volume target or deploy credentials are configured. Compose and host instructions are prepared, not represented as a live deployment.
+- **Human UI blocked by a real schema mismatch:** current compact ingress `singulyar.review.choice/1` schema does not match canonical TZ §6.2. The TZ requires review/run/source/candidate lineage, actor_ref, context_refs, idempotency_key, occurred_at and the six canonical actions. The current schema uses package_sha256/revision and a different action vocabulary. Do not connect a real UI until this is reconciled without dropping lineage.
+- Next: reconcile choice contract and receipt persistence; add the review panel to the existing Singulyar authenticated identity surface; deploy the container on a real host; execute one actual human decision and verify cross-service restart/readback/replay. 
+
+
+## USE-056 — canonical HumanChoice validation slice (2026-12-08)
+
+- [x] Add strict TZ §6.2 field/action validator with review/run/revision/source/candidate lineage, authenticated actor binding, idempotency key and offset-aware timestamp checks.
+- [x] Add negative tests for source/candidate hash substitution, mismatched review/run/revision/actor, missing idempotency and invalid timestamps; EDIT requires a separate evidence reference.
+- [x] USE integration suite green at `11997ff6f4f2c99788b33aa141570dfad8ed0549`: 417 tests passed.
+- [ ] Wire this canonical envelope into the durable ingress/receipt and replay path. The old compact ingress remains active until this is done.
+- [ ] Adapt the Discipline gateway and Nemoy witness to preserve the canonical fields and same choice_id without action remapping or lineage loss.
+- [ ] Add review UI to Singulyar ·19 using its in-memory authenticated `СЕРВЕР.api()` session; no token in browser storage.
+- [ ] Deploy on a configured HTTPS host with persistent volumes; execute a real human choice and verify readback after restarting USE, Discipline and Nemoy.
+- [ ] Re-run CI on the final integrated HEAD and only then reassess `UNSYNCED`.
+
+
+
+## USE-056 — canonical HumanChoice durable ingress (2026-12-08)
+
+- [x] Wire TZ §6.2 validation into a distinct canonical ingress method; preserve the full event without mapping to the legacy action vocabulary.
+- [x] Persist exact caller-supplied `choice_id`, idempotency key, canonical payload hash, authenticated actor, review/revision/run/source/candidate lineage and sync states in durable SQLite WAL before peer side effects.
+- [x] Add authenticated WSGI POST `/v1/human-choices` and GET `/v1/human-choices/<choice_id>` readback.
+- [x] Forward the same `choice_id` and canonical action/lineage to Discipline; append a Nemoy witness linked to the Discipline event identity; keep failed peer delivery retryable.
+- [x] Add integration proof: actual ReviewPackageBuilder/CAS, WSGI route, Discipline EventStore, Nemoy witness callback, restart-style readback and idempotent retry.
+- [x] CI on code HEAD `4c24ce5d98f36e76333c167ebafd98f81c98d437`: USE 418 passed; peer 420 passed; Pentad + DOM green.
+- [ ] Deploy USE service behind HTTPS with persistent storage on an actual host.
+- [ ] Add/verify the review panel inside the live Singulyar authenticated session and submit a decision made by a real person.
+- [ ] Restart the running USE, Discipline and Nemoy services; verify same choice_id and hash-chain/witness readback from each live store.
+- [ ] Re-run CI on final deployed/integrated HEAD; only then reassess `UNSYNCED`.
+
+
+## USE-056 — Singulyar authenticated-session bridge (2026-12-08)
+
+- [x] Inspect the existing Singulyar Door 19 auth flow and /api/me contract before creating any identity mechanism.
+- [x] Add USE SingulyarSessionAuthenticator: authenticate each incoming Bearer token against live Singulyar /api/me; actor identity is derived only from that response; never persist the bearer token; HTTPS required off loopback.
+- [x] Add positive and negative adapter tests (identity, missing/malformed bearer, expired/denied session, upstream outage, invalid identity, insecure non-loopback HTTP).
+- [x] Establish actual integration point: Door 19 owns the existing authenticated session; Door 53 v1.0 is a standalone P2P UI with no auth/API integration and must not create a second identity flow.
+- [ ] Embed HumanChoice review panel in Door 19's authenticated session and submit to USE with the same in-memory bearer token. No token in localStorage, URL, logs or review payload.
+- [ ] Configure and deploy USE WSGI + Discipline/Nemoy peer adapters on a real HTTPS host with persistent volumes, process supervision, backups and health monitoring.
+- [ ] Execute a real human decision; prove choice_id and event hash in the three live durable stores.
+- [ ] Restart all three services, re-authenticate the Singulyar user if its in-memory token was invalidated, then verify readback/replay and witness integrity.
+- [ ] Re-run CI on final integrated HEAD; only then reassess UNSYNCED.
+
+## USE-056 — Door 19 HumanChoice UI/relay source integration (2026-12-08)
+
+- [x] Created companion Singulyar PR #149: `rtynbirf/singulyar` — embedded HumanChoice panel in existing authenticated Door 19 UI.
+- [x] Added authenticated same-origin `POST /api/human-choice` relay; Singulyar validates the existing bearer first and forwards the unchanged JSON body + bearer to configured `USE_REVIEW_DECISIONS_URL`.
+- [x] Added HTTPS enforcement (except loopback), 256 KiB request bound, 64 KiB response bound, 10 s timeout, fail-closed missing endpoint, and documentation.
+- [x] Added static conformance test for the UI/session/relay wiring.
+- [ ] Run Singulyar Node test suite against PR #149. Existing PR conformance workflow only targets branch `rumu`, while PR #149 currently targets `main`; no workflow run was returned for its head. Local clone execution was unavailable in this environment, so test result remains NOT_CHECKED.
+- [ ] Set `USE_REVIEW_DECISIONS_URL` to the real USE WSGI endpoint. `use.review_service:app` already composes the WSGI service; required peer paths, persistent DB paths and HTTPS Singulyar base URL still need deployment configuration.
+- [ ] Execute a real human decision and verify the same `choice_id` in USE, Discipline and Nemoy durable stores; restart/replay all services.
+- [ ] Keep `UNSYNCED` until the above runtime evidence exists.
+
+## USE-056 — WSGI deployment preparation (2026-12-08)
+
+- [x] Inspected the actual `use.review_service:app` composition root. It requires real Discipline and Nemoy checkout paths, three persistent store paths, and an HTTPS Singulyar origin; it fails fast when any are absent.
+- [x] Confirmed the live route contract: `POST /v1/review-decisions`; the Singulyar relay target path matches it.
+- [x] Added `projects/USE/deploy/USE-056-live-deployment.md` with checkout, persistent-volume, service, TLS, backup/restore and acceptance requirements.
+- [ ] Provisioned host/DNS/TLS/service supervisor and persistent volume — no such deployment target or credentials are available in this execution.
+- [ ] Install/pin real Discipline and Nemoy peer checkouts on the host; boot `use.review_service:app`; verify `/healthz`.
+- [ ] Register a real ReviewPackage, perform a real Door 19 decision, and verify identical `choice_id` across USE/Discipline/Nemoy.
+- [ ] Restart all three systems and verify durable readback/replay and ledger integrity.
+- [ ] Keep `UNSYNCED`; do not infer production readiness from local/CI tests.
