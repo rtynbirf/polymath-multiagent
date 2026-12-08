@@ -45,6 +45,76 @@ class HumanChoiceDisciplineNemoyGateway:
         return None
 
     def __call__(self, receipt: dict) -> dict:
+        # Canonical TZ §6.2 path. Keep the HumanChoice envelope intact and
+        # never translate its action vocabulary into the legacy APPROVE/EDIT set.
+        canonical_event = receipt.get("event") if isinstance(receipt, dict) else None
+        if isinstance(canonical_event, dict):
+            choice_id = canonical_event.get("choice_id")
+            if not isinstance(choice_id, str) or not choice_id:
+                raise HumanChoiceGatewayError("canonical event requires choice_id")
+            actor_ref = canonical_event.get("actor_ref")
+            if not isinstance(actor_ref, str) or not actor_ref.startswith("person:"):
+                raise HumanChoiceGatewayError("canonical event must carry authenticated person actor_ref")
+            decision_hash = _canonical_hash(canonical_event)
+            event = self._find(choice_id)
+            payload = {
+                "choice_id": choice_id,
+                "schema": canonical_event.get("schema"),
+                "review_id": canonical_event.get("review_id"),
+                "review_revision": canonical_event.get("review_revision"),
+                "run_id": canonical_event.get("run_id"),
+                "source_evidence_id": canonical_event.get("source_evidence_id"),
+                "source_sha256": canonical_event.get("source_sha256"),
+                "candidate_id": canonical_event.get("candidate_id"),
+                "candidate_sha256": canonical_event.get("candidate_sha256"),
+                "action": canonical_event.get("action"),
+                "actor_ref": actor_ref,
+                "context_refs": canonical_event.get("context_refs"),
+                "rationale": canonical_event.get("rationale"),
+                "idempotency_key": canonical_event.get("idempotency_key"),
+                "occurred_at": canonical_event.get("occurred_at"),
+                "decision_sha256": decision_hash,
+                "origin": "USE/CanonicalHumanChoiceIngress",
+                "human_action_is_not_model_inference": True,
+            }
+            if event is None:
+                event = self.model.store.append("USE_HUMAN_REVIEW_DECISION", payload)
+            elif event.get("payload", {}).get("decision_sha256") != decision_hash:
+                raise HumanChoiceGatewayError("choice_id already exists with different canonical event content")
+            if self.nemoy_append is not None:
+                witness = self.nemoy_append({
+                    "choice_id": choice_id,
+                    "decision_sha256": decision_hash,
+                    "discipline_event_id": event.get("event_id"),
+                    "discipline_event_hash": event.get("hash"),
+                    "actor_ref": actor_ref,
+                    "action": canonical_event.get("action"),
+                    "review_id": canonical_event.get("review_id"),
+                    "review_revision": canonical_event.get("review_revision"),
+                    "run_id": canonical_event.get("run_id"),
+                    "truth_attested": False,
+                }, choice_id)
+            else:
+                from integrations.nemoy_svidetel import append_to_nemoy, _utc_now
+                state = self.model.state()
+                witness = append_to_nemoy({
+                    **state,
+                    "choice_id": choice_id,
+                    "human_choice": canonical_event,
+                    "discipline_event_id": event.get("event_id"),
+                    "discipline_event_hash": event.get("hash"),
+                    "ledger_head": event.get("hash") or state.get("ledger_head"),
+                }, choice_id, _utc_now())
+            if not isinstance(witness, dict) or witness.get("truth_attested") is True:
+                raise HumanChoiceGatewayError("Nemoy witness missing or incorrectly truth-attested")
+            return {
+                "choice_id": choice_id,
+                "discipline_ref": f"discipline-event:{event.get('event_id')}",
+                "discipline_event_id": event.get("event_id"),
+                "discipline_event_hash": event.get("hash"),
+                "nemoy_witness": witness,
+            }
+
         choice_id = receipt.get("choice_id")
         if not isinstance(choice_id, str) or not choice_id:
             raise HumanChoiceGatewayError("receipt requires choice_id")
