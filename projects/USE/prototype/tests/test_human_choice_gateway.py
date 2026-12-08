@@ -79,12 +79,18 @@ class RealPeerHumanChoiceGatewayTests(unittest.TestCase):
         self.assertTrue(first["discipline_event_id"])
         self.assertTrue(first["nemoy_witness"]["ledger"]["valid"])
         self.assertTrue(first["nemoy_witness"]["independent_statement_check"]["hash_ok"])
-        second = HumanChoiceDisciplineNemoyGateway(self.model)(receipt)
+        # Restart the real Discipline EventStore and rehydrate the peer model.
+        self.store.close()
+        from thinking_engine.store import EventStore
+        restarted_store = EventStore(Path(self.temp.name) / "discipline.db")
+        restarted_model = ThinkingModel(restarted_store)
+        second = HumanChoiceDisciplineNemoyGateway(restarted_model)(receipt)
         self.assertEqual(first["discipline_event_id"], second["discipline_event_id"])
-        self.assertEqual(len([e for e in self.model.store.events()
+        self.assertEqual(len([e for e in restarted_model.store.events()
                               if e.get("kind") == "USE_HUMAN_REVIEW_DECISION"]), 1)
         self.assertEqual(len(self.nemoy.read_ledger()), 1)
         self.assertEqual(self.nemoy.read_ledger()[0]["finding_id"], receipt["choice_id"])
+        restarted_store.close()
 
 
 class HumanChoiceGatewayTests(unittest.TestCase):
