@@ -21,6 +21,9 @@ from use import (
     ContentAddressedStore,
     ProcessingResult,
     SemanticCoreCoordinator,
+    ReviewPackageBuilder,
+    FileOutboxTransport,
+    deliver_review_package,
 )
 
 DISCIPLINE = os.environ.get("USE_DISCIPLINE_PATH")
@@ -145,6 +148,49 @@ class Track64PeerHarnessTests(unittest.TestCase):
                 )
                 self.assertEqual(result.discipline_link["status"], "CAPTURED")
                 self.assertEqual(result.discipline_link["source_byte_sha256"], TRACK64_SHA256)
+
+                # Build a real review projection from a recorded USE pipeline receipt.
+                review_receipt = coordinator.pipeline.transform(
+                    result.source_evidence_id,
+                    IdentityProcessor(),
+                    target_language="ru",
+                    context={"timing_status": "UNSYNCED", "translation_claim": False},
+                )
+                builder = ReviewPackageBuilder(runtime)
+                builder.candidate_from_receipt(review_receipt)
+                package = builder.build(
+                    review_id="USE-056-track64-peer-review",
+                    run_id="USE-056-track64-peer-harness",
+                    review_revision=1,
+                    evaluation_records=list(result.evaluations),
+                    authorization_scope="test-only; no human decision implied",
+                )
+                wire_package = package.to_dict()
+                self.assertEqual(wire_package["source"]["sha256"], TRACK64_SHA256)
+                self.assertEqual(wire_package["candidates"][0]["sha256"], TRACK64_SHA256)
+                self.assertEqual(wire_package["run_id"], "USE-056-track64-peer-harness")
+
+                sent_events = []
+                outbox_path = Path(home) / "review-outbox.jsonl"
+                outbox = FileOutboxTransport(
+                    outbox_path,
+                    sender=lambda event: sent_events.append(event) or "test-ack",
+                )
+                event_id = deliver_review_package(outbox, package)
+                self.assertEqual(len(outbox.pending), 1)
+                outcome = outbox.drain(now=1_000_000_000.0)
+                self.assertEqual(outcome[0]["status"], "delivered")
+                self.assertEqual(sent_events[0]["id"], event_id)
+                self.assertEqual(sent_events[0]["data"], wire_package)
+
+                # Re-open the durable ledger and prove delivery state survives restart.
+                reopened = FileOutboxTransport(outbox_path, sender=lambda event: "unexpected")
+                self.assertEqual(reopened.pending, [])
+                self.assertEqual(reopened.dlq, [])
+                self.assertEqual(
+                    [entry["kind"] for entry in reopened.ledger.reload()],
+                    ["outbox.enqueued", "outbox.attempted", "outbox.delivered"],
+                )
             finally:
                 store.close()
 
