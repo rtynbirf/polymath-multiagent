@@ -280,3 +280,14 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - [ ] Set `USE_REVIEW_DECISIONS_URL` to the real USE WSGI endpoint. `use.review_service:app` already composes the WSGI service; required peer paths, persistent DB paths and HTTPS Singulyar base URL still need deployment configuration.
 - [ ] Execute a real human decision and verify the same `choice_id` in USE, Discipline and Nemoy durable stores; restart/replay all services.
 - [ ] Keep `UNSYNCED` until the above runtime evidence exists.
+
+## USE-056 — WSGI deployment preparation (2026-12-08)
+
+- [x] Inspected the actual `use.review_service:app` composition root. It requires real Discipline and Nemoy checkout paths, three persistent store paths, and an HTTPS Singulyar origin; it fails fast when any are absent.
+- [x] Confirmed the live route contract: `POST /v1/review-decisions`; the Singulyar relay target path matches it.
+- [x] Added `projects/USE/deploy/USE-056-live-deployment.md` with checkout, persistent-volume, service, TLS, backup/restore and acceptance requirements.
+- [ ] Provisioned host/DNS/TLS/service supervisor and persistent volume — no such deployment target or credentials are available in this execution.
+- [ ] Install/pin real Discipline and Nemoy peer checkouts on the host; boot `use.review_service:app`; verify `/healthz`.
+- [ ] Register a real ReviewPackage, perform a real Door 19 decision, and verify identical `choice_id` across USE/Discipline/Nemoy.
+- [ ] Restart all three systems and verify durable readback/replay and ledger integrity.
+- [ ] Keep `UNSYNCED`; do not infer production readiness from local/CI tests.
