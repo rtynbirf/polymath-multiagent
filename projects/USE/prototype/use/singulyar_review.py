@@ -80,6 +80,31 @@ class SingulyarReviewWSGI:
                 response_headers = {"content-type": "application/json", "cache-control": "no-store"}
                 payload = {"status": "rejected", "error": {"code": exc.code, "message": exc.message}}
             return wsgi_respond(status, response_headers, payload, start_response)
+        package_prefix = "/v1/review-packages/"
+        if method == "GET" and path.startswith(package_prefix):
+            package_sha = path[len(package_prefix):]
+            try:
+                self.ingress._authenticate(headers)
+                package = self.ingress.registry.get_package(package_sha)
+                if package is None:
+                    status, payload = 404, {"status": "not_found"}
+                else:
+                    status, payload = 200, {
+                        "status": "found",
+                        "package_sha256": package_sha,
+                        "package": package,
+                    }
+            except ReviewChoiceError as exc:
+                status, payload = exc.status, {
+                    "status": "rejected",
+                    "error": {"code": exc.code, "message": exc.message},
+                }
+            return wsgi_respond(
+                status,
+                {"content-type": "application/json", "cache-control": "no-store"},
+                payload,
+                start_response,
+            )
         prefix = self.route + "/"
         if method == "GET" and path.startswith(prefix):
             package_sha = path[len(prefix):]
