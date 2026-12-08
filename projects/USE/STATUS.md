@@ -527,3 +527,5 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Added six tests for identity derivation, missing/malformed credentials, upstream 401, upstream outage, non-loopback HTTP rejection and malformed identity response.
 - Existing Singulyar deployment boundary: server README labels production deployment UNKNOWN; token and live session Maps are process-memory state and restart invalidates bearer sessions/live collaboration sessions. Re-authentication is possible; continuity across restart is not established.
 - No production host, HTTPS proxy, persistent volume, service supervisor or runtime credentials were configured in this work. Live WSGI deployment and human action remain OPEN. `UNSYNCED` unchanged.
+
+- CI on code HEAD `fa001e33ac1c91f79cac77c1c0370802a694b26c`: USE integration **424 tests passed**; peer integration **426 tests passed**; Pentad **success**; DOM automation **success**. The six new Singulyar session adapter tests are included in both suites. Live translation/COMET and PR aggregate checks were still running at the time of this status update.
