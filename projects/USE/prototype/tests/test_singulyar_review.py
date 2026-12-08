@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from use.review_choice import ReviewDecisionIngress, ReviewPackageRegistry
-from use.singulyar_review import SingulyarBearerAuthenticator, SingulyarReviewWSGI
+from use.singulyar_review import SingulyarBearerAuthenticator, SingulyarReviewWSGI, build_human_review_app
 
 
 class FakeResponse:
@@ -33,6 +33,54 @@ class SingulyarReviewTests(unittest.TestCase):
         self.assertEqual(session["user_id"], "person-42")
         self.assertEqual(calls[0][0], "https://singulyar.example/api/me")
         self.assertEqual(calls[0][1], "Bearer real-session-token")
+
+
+    def test_composed_app_syncs_choice_to_discipline_and_nemoy(self):
+        class Store:
+            def __init__(self): self.items = []
+            def events(self): return list(self.items)
+            def append(self, kind, payload):
+                event = {"event_id": f"discipline-{len(self.items)+1}", "kind": kind,
+                         "payload": payload, "hash": "c" * 64}
+                self.items.append(event)
+                return event
+        class Model:
+            def __init__(self): self.store = Store()
+            def state(self):
+                return {"ledger_head": "c" * 64, "claims": [], "evidence_count": 0, "conflicts": []}
+        with tempfile.TemporaryDirectory() as tmp:
+            witnesses = []
+            def nemoy_append(snapshot, finding_id):
+                witness = {"finding_id": finding_id, "observation": snapshot, "truth_attested": False}
+                witnesses.append(witness)
+                return {"record": witness, "truth_attested": False}
+            app = build_human_review_app(
+                database=str(Path(tmp) / "review.sqlite"),
+                singulyar_base_url="https://singulyar.example",
+                thinking_model=Model(), nemoy_append=nemoy_append,
+            )
+            app.ingress.session_authenticator = type("Auth", (), {
+                "authenticate": lambda self, headers: {"user_id": "person-42", "session_id": "session-42"}
+            })()
+            package_sha = "d" * 64
+            app.ingress.registry.register(package_sha, revision=2)
+            envelope = {"schema": "singulyar.review.choice/1", "package_sha256": package_sha,
+                        "revision": 2, "action": "APPROVE", "note": "Human reviewed"}
+            raw = json.dumps(envelope, separators=(",", ":")).encode()
+            environ = {"REQUEST_METHOD": "POST", "PATH_INFO": "/v1/review-decisions",
+                       "CONTENT_LENGTH": str(len(raw)), "wsgi.input": io.BytesIO(raw),
+                       "HTTP_AUTHORIZATION": "Bearer session"}
+            captured = {}
+            def start_response(status, headers): captured["status"] = status
+            result = json.loads(b"".join(app(environ, start_response)))
+            self.assertTrue(captured["status"].startswith("202"))
+            self.assertEqual(result["receipt"]["d_sync_status"], "SYNCED")
+            self.assertTrue(result["receipt"]["discipline_ref"].startswith("discipline-event:"))
+            events = app.ingress.discipline_gateway.model.store.events()
+            self.assertEqual(events[0]["kind"], "USE_HUMAN_REVIEW_DECISION")
+            self.assertEqual(events[0]["payload"]["choice_id"], result["receipt"]["choice_id"])
+            self.assertEqual(witnesses[0]["finding_id"], result["receipt"]["choice_id"])
+            self.assertEqual(witnesses[0]["observation"]["discipline_event_id"], events[0]["event_id"])
 
     def test_wsgi_post_persists_human_choice_and_get_reads_it_back(self):
         with tempfile.TemporaryDirectory() as tmp:
