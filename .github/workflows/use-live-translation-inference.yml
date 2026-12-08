@@ -37,16 +37,27 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --no-cache-dir torch==2.6.0+cpu --extra-index-url https://download.pytorch.org/whl/cpu
           python -m pip install --no-cache-dir "argostranslate==1.11.0" "unbabel-comet>=2.2,<3"
-      - name: Checkout RUVSON written-text corpus
-        run: git clone --depth 1 https://github.com/rtynbirf/ruvson-lyrics.git ruvson-lyrics
-      - name: Checkout Discipline of Thinking peer
-        run: git clone --depth 1 https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-myshleniya
-      - name: Checkout Nemoy Svidetel peer
-        run: git clone --depth 1 https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
+      - name: Checkout pinned RUVSON written-text corpus
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/ruvson-lyrics.git ruvson-lyrics
+          git -C ruvson-lyrics fetch --depth 1 origin 5334178d6cead4038eaa9e90c0b534595cb4a3c7
+          git -C ruvson-lyrics checkout --detach FETCH_HEAD
+      - name: Checkout pinned Discipline of Thinking peer
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-myshleniya
+          git -C disciplina-myshleniya fetch --depth 1 origin 28f353e9c98ea493529e25e3af18902d39c0e299
+          git -C disciplina-myshleniya checkout --detach FETCH_HEAD
+      - name: Checkout pinned Nemoy Svidetel peer
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
+          git -C nemoy-svidetel fetch --depth 1 origin 3dc3f524fafbe35f20ecdfe093f216fda16aa2f5
+          git -C nemoy-svidetel checkout --detach FETCH_HEAD
       - name: Run real Argos translation + COMET-QE + D/R/N genealogy
         working-directory: projects/USE/prototype
         env:
           USE_LIVE_MT_INFERENCE: "1"
+          USE_LIVE_SONG_NUMBER: "64"
+          USE_RUVSON_REF: "5334178d6cead4038eaa9e90c0b534595cb4a3c7"
           USE_RUVSON_CATALOGUE_PATH: ${{ github.workspace }}/ruvson-lyrics/data/RUVSON_vse_smysly.json
           USE_DISCIPLINE_PATH: ${{ github.workspace }}/disciplina-myshleniya
           USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel

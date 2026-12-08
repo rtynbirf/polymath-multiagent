@@ -18,7 +18,7 @@ RUVSON registered written source (track 2, clean TXT)
   receiver delivery gate + Nemoy witness and independent chain/statement verification
 ```
 
-The test uses the real RUVSON file `download/02_Цени_моменты_ЧИСТОВИК.txt`, not a hand-written fixture. The registry source-text SHA-256 is checked before the run. The Argos model package is selected by exact language pair and package version; its downloaded bytes are SHA-256 fingerprinted and the digest is embedded in the backend identity. A second real engine, Helsinki-NLP OPUS-MT, is loaded from an immutable Hugging Face revision with a fingerprint of the exact model snapshot. Both outputs are evaluated by the same real COMET checkpoint. The two engines are not auto-ranked or auto-selected.
+The workflow now runs against RUVSON track 64 (`rWpYxmFjm9g`), whose registered source is `download/64_Когда_теряем_feat_OutShadow_ЧИСТОВИК.txt` with SHA-256 `f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591`. The test remains parameterizable through `USE_LIVE_SONG_NUMBER` (default 2 for local reproduction). The registry source-text SHA-256 is checked before the run. The Argos model package is selected by exact language pair and package version; its downloaded bytes are SHA-256 fingerprinted and the digest is embedded in the backend identity. A second real engine, Helsinki-NLP OPUS-MT, is loaded from an immutable Hugging Face revision with a fingerprint of the exact model snapshot. Both outputs are evaluated by the same real COMET checkpoint. The two engines are not auto-ranked or auto-selected.
 
 ## Implemented
 
@@ -82,3 +82,8 @@ The manifest records:
 - Selected reference-free QE model card and Apache-2.0 license: https://huggingface.co/Unbabel/wmt20-comet-qe-da
 
 **Technical integration acceptance:** VERIFIED for two local ru→en engines and two actual COMET inferences on the same immutable source. Both workflows succeeded; both artifacts were downloaded; source/output/model hashes were checked; Discipline verification and the 12-record Nemoy chain plus independent statement hash check succeeded. The comparison explicitly held OPUS-MT for human review and did not auto-select an engine. **Semantic-quality acceptance remains OPEN:** COMET scores are not truth verdicts, both outputs contain different counterexamples, RUVSON line-level alignment is UNKNOWN, Argos package licensing is UNKNOWN, and no production human session/UI exists.
+
+
+## USE-056 track 64 continuation (2026-12-08)
+
+The live workflow now selects `USE_LIVE_SONG_NUMBER=64` and pins the exact RUVSON lyrics (`5334178d6cead4038eaa9e90c0b534595cb4a3c7`), Discipline (`28f353e9c98ea493529e25e3af18902d39c0e299`) and Nemoy (`3dc3f524fafbe35f20ecdfe093f216fda16aa2f5`) peer commits. The test asserts the canonical track-64 source SHA-256 before running both real translation backends and COMET inference. The old registry-file SHA pin is removed because the immutable peer commit plus per-track source/LRC hashes are the reproducible provenance boundary; the adapter still verifies the exact registered track assets. This run's test-harness choice is not a production human session. ReviewPackage/HumanChoice live roundtrip and independent semantic mutation audit remain outstanding.
