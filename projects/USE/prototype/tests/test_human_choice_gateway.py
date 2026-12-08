@@ -48,12 +48,13 @@ class RealPeerHumanChoiceGatewayTests(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(Path(DISCIPLINE_PEER).resolve()))
         sys.path.insert(0, str(Path(NEMOY_PEER).resolve()))
-        from thinking_engine.model import ThinkingModel
+        from thinking_engine.model import ThinkingModel as PeerThinkingModel
         from thinking_engine.store import EventStore
         import nemoy_witness
         self.temp = tempfile.TemporaryDirectory()
         self.store = EventStore(Path(self.temp.name) / "discipline.db")
-        self.model = ThinkingModel(self.store)
+        self.peer_model_cls = PeerThinkingModel
+        self.model = self.peer_model_cls(self.store)
         self.nemoy = nemoy_witness
         self.old_ledger_path = nemoy_witness.LEDGER_PATH
         nemoy_witness.LEDGER_PATH = Path(self.temp.name) / "WITNESS_LEDGER.jsonl"
@@ -83,14 +84,14 @@ class RealPeerHumanChoiceGatewayTests(unittest.TestCase):
         self.store.close()
         from thinking_engine.store import EventStore
         restarted_store = EventStore(Path(self.temp.name) / "discipline.db")
-        restarted_model = ThinkingModel(restarted_store)
+        self.store = restarted_store
+        restarted_model = self.peer_model_cls(restarted_store)
         second = HumanChoiceDisciplineNemoyGateway(restarted_model)(receipt)
         self.assertEqual(first["discipline_event_id"], second["discipline_event_id"])
         self.assertEqual(len([e for e in restarted_model.store.events()
                               if e.get("kind") == "USE_HUMAN_REVIEW_DECISION"]), 1)
         self.assertEqual(len(self.nemoy.read_ledger()), 1)
         self.assertEqual(self.nemoy.read_ledger()[0]["finding_id"], receipt["choice_id"])
-        restarted_store.close()
 
 
 class HumanChoiceGatewayTests(unittest.TestCase):
