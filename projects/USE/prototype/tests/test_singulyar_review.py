@@ -82,6 +82,43 @@ class SingulyarReviewTests(unittest.TestCase):
             self.assertEqual(witnesses[0]["finding_id"], result["receipt"]["choice_id"])
             self.assertEqual(witnesses[0]["observation"]["discipline_event_id"], events[0]["event_id"])
 
+
+    def test_authenticated_review_package_readback_verifies_canonical_payload_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = str(Path(tmp) / "review.sqlite")
+            registry = ReviewPackageRegistry(db)
+            package = {
+                "schema": "singulyar.review.request/1",
+                "review_id": "review-live-64",
+                "review_revision": 1,
+                "run_id": "run-track64",
+                "source": {"evidence_id": "source-64", "sha256": "a" * 64},
+                "candidates": [],
+                "allowed_actions": ["DEFER"],
+            }
+            registered = registry.register_package(package)
+            class Auth:
+                def authenticate(self, headers):
+                    if headers.get("authorization") != "Bearer live":
+                        from use.ingress import IngressError
+                        raise IngressError(401, "AUTH_DENIED", "bad token")
+                    return {"user_id": "singulyar-person", "session_id": "session-live"}
+            app = SingulyarReviewWSGI(ReviewDecisionIngress(db, Auth(), registry))
+            captured = {}
+            def start_response(status, headers): captured["status"] = status
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": "/v1/review-packages/" + registered["package_sha256"],
+                "CONTENT_LENGTH": "0",
+                "wsgi.input": io.BytesIO(b""),
+                "HTTP_AUTHORIZATION": "Bearer live",
+            }
+            result = json.loads(b"".join(app(environ, start_response)))
+            self.assertEqual(captured["status"], "200 OK")
+            self.assertEqual(result["package_sha256"], registered["package_sha256"])
+            self.assertEqual(result["package"], package)
+            self.assertIsNone(registry.get_package("b" * 64))
+
     def test_wsgi_post_persists_human_choice_and_get_reads_it_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = str(Path(tmp) / "review.sqlite")
