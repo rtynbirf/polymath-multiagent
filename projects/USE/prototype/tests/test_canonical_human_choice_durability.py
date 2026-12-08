@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 from use import ContentAddressedStore, ProcessingResult, ReviewPackageBuilder, TextSourceAdapter, TransformationPipeline, USE
 from use.review_choice import ReviewDecisionIngress, ReviewPackageRegistry
 from integrations.human_choice_gateway import HumanChoiceDisciplineNemoyGateway
+from use.singulyar_review import SingulyarReviewWSGI
 
 
 class Upper:
@@ -78,10 +80,17 @@ class CanonicalHumanChoiceDurabilityTests(unittest.TestCase):
                 "idempotency_key": "idempotency-choice-64-001",
                 "occurred_at": "2026-12-08T11:00:00+00:00",
             }
-            status, headers, accepted = ingress.submit_human_choice(
-                {"authorization": "Bearer singulyar-session"}, event
-            )
-            self.assertEqual(status, 202)
+            app = SingulyarReviewWSGI(ingress)
+            raw = json.dumps(event, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            environ = {
+                "REQUEST_METHOD": "POST", "PATH_INFO": "/v1/human-choices",
+                "CONTENT_LENGTH": str(len(raw)), "wsgi.input": io.BytesIO(raw),
+                "HTTP_AUTHORIZATION": "Bearer singulyar-session",
+            }
+            response_meta = {}
+            def start_response(status, headers): response_meta["status"] = status
+            accepted = json.loads(b"".join(app(environ, start_response)))
+            self.assertTrue(response_meta["status"].startswith("202"))
             receipt = accepted["receipt"]
             self.assertEqual(receipt["choice_id"], event["choice_id"])
             self.assertEqual(receipt["discipline_status"], "SYNCED")
@@ -95,9 +104,17 @@ class CanonicalHumanChoiceDurabilityTests(unittest.TestCase):
             # A fresh ingress object simulates USE process restart; readback and
             # exact retry retain the caller's choice_id and do not append again.
             restarted = ReviewDecisionIngress(database, Auth(), registry, discipline_gateway=gateway)
-            stored = restarted.replay_human_choice(
-                {"authorization": "Bearer singulyar-session"}, event["choice_id"]
-            )
+            restarted_app = SingulyarReviewWSGI(restarted)
+            read_environ = {
+                "REQUEST_METHOD": "GET", "PATH_INFO": "/v1/human-choices/" + event["choice_id"],
+                "CONTENT_LENGTH": "0", "wsgi.input": io.BytesIO(b""),
+                "HTTP_AUTHORIZATION": "Bearer singulyar-session",
+            }
+            read_meta = {}
+            def read_start(status, headers): read_meta["status"] = status
+            readback = json.loads(b"".join(restarted_app(read_environ, read_start)))
+            self.assertTrue(read_meta["status"].startswith("200"))
+            stored = readback["receipt"]
             self.assertEqual(stored["choice_id"], event["choice_id"])
             self.assertEqual(stored["event"], event)
             replay_status, replay_headers, replay = restarted.submit_human_choice(
