@@ -947,6 +947,9 @@ class ReviewDecisionIngress:
                        if isinstance(result, dict) else result)
                 if not isinstance(ref, str) or not ref:
                     raise RuntimeError("Discipline gateway returned no durable reference")
+                witness = result.get("nemoy_witness") if isinstance(result, dict) else None
+                if not isinstance(witness, dict):
+                    raise RuntimeError("Nemoy witness receipt missing; cross-system sync remains pending")
             except Exception:
                 pass
             else:
@@ -960,10 +963,13 @@ class ReviewDecisionIngress:
                     latest = json.loads(bytes(stored["event_json"]).decode("utf-8"))
                     latest["discipline_status"] = D_SYNC_SYNCED
                     latest["discipline_ref"] = ref
+                    latest["nemoy_status"] = "WITNESSED"
+                    latest["nemoy_ref"] = witness.get("witness_id") or witness.get("finding_id") or event["choice_id"]
                     db.execute(
-                        "UPDATE human_choice_receipts SET discipline_status=?,discipline_ref=?,event_json=? "
-                        "WHERE choice_id=?",
-                        (D_SYNC_SYNCED, ref, canonical(latest), event["choice_id"]),
+                        "UPDATE human_choice_receipts SET discipline_status=?,discipline_ref=?,"
+                        "nemoy_status=?,nemoy_ref=?,event_json=? WHERE choice_id=?",
+                        (D_SYNC_SYNCED, ref, "WITNESSED", latest["nemoy_ref"],
+                         canonical(latest), event["choice_id"]),
                     )
                     db.commit()
                     receipt = latest
