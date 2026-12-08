@@ -229,3 +229,16 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - **Deployment not executed:** no actual host, DNS/TLS reverse proxy, persistent volume target or deploy credentials are configured. Compose and host instructions are prepared, not represented as a live deployment.
 - **Human UI blocked by a real schema mismatch:** current compact ingress `singulyar.review.choice/1` schema does not match canonical TZ §6.2. The TZ requires review/run/source/candidate lineage, actor_ref, context_refs, idempotency_key, occurred_at and the six canonical actions. The current schema uses package_sha256/revision and a different action vocabulary. Do not connect a real UI until this is reconciled without dropping lineage.
 - Next: reconcile choice contract and receipt persistence; add the review panel to the existing Singulyar authenticated identity surface; deploy the container on a real host; execute one actual human decision and verify cross-service restart/readback/replay. 
+
+
+## USE-056 — canonical HumanChoice validation slice (2026-12-08)
+
+- [x] Add strict TZ §6.2 field/action validator with review/run/revision/source/candidate lineage, authenticated actor binding, idempotency key and offset-aware timestamp checks.
+- [x] Add negative tests for source/candidate hash substitution, mismatched review/run/revision/actor, missing idempotency and invalid timestamps; EDIT requires a separate evidence reference.
+- [x] USE integration suite green at `11997ff6f4f2c99788b33aa141570dfad8ed0549`: 417 tests passed.
+- [ ] Wire this canonical envelope into the durable ingress/receipt and replay path. The old compact ingress remains active until this is done.
+- [ ] Adapt the Discipline gateway and Nemoy witness to preserve the canonical fields and same choice_id without action remapping or lineage loss.
+- [ ] Add review UI to Singulyar ·19 using its in-memory authenticated `СЕРВЕР.api()` session; no token in browser storage.
+- [ ] Deploy on a configured HTTPS host with persistent volumes; execute a real human choice and verify readback after restarting USE, Discipline and Nemoy.
+- [ ] Re-run CI on the final integrated HEAD and only then reassess `UNSYNCED`.
+
