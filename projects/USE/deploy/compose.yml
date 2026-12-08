@@ -12,9 +12,18 @@ services:
       USE_REVIEW_DB: /var/lib/use/review.sqlite
       SINGULYAR_BASE_URL: ${SINGULYAR_BASE_URL:?Set the HTTPS base URL of the live Singulyar service}
     volumes:
-      - ${USE_DISCIPLINE_CHECKOUT:?Set path to disciplina-myshleniya checkout}:/peers/discipline:ro
-      - ${USE_NEMOY_CHECKOUT:?Set path to nemoy-svidetel checkout}:/peers/nemoy:ro
-      - use-human-review-data:/var/lib/use
+      # Long bind syntax avoids Windows drive-letter parsing ambiguity.
+      - type: bind
+        source: ${USE_DISCIPLINE_CHECKOUT:?Set path to disciplina-myshleniya checkout}
+        target: /peers/discipline
+        read_only: true
+      - type: bind
+        source: ${USE_NEMOY_CHECKOUT:?Set path to nemoy-svidetel checkout}
+        target: /peers/nemoy
+        read_only: true
+      - type: volume
+        source: use-human-review-data
+        target: /var/lib/use
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
