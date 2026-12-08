@@ -257,3 +257,15 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - [ ] Restart the running USE, Discipline and Nemoy services; verify same choice_id and hash-chain/witness readback from each live store.
 - [ ] Re-run CI on final deployed/integrated HEAD; only then reassess `UNSYNCED`.
 
+
+## USE-056 — Singulyar authenticated-session bridge (2026-12-08)
+
+- [x] Inspect the existing Singulyar Door 19 auth flow and /api/me contract before creating any identity mechanism.
+- [x] Add USE SingulyarSessionAuthenticator: authenticate each incoming Bearer token against live Singulyar /api/me; actor identity is derived only from that response; never persist the bearer token; HTTPS required off loopback.
+- [x] Add positive and negative adapter tests (identity, missing/malformed bearer, expired/denied session, upstream outage, invalid identity, insecure non-loopback HTTP).
+- [x] Establish actual integration point: Door 19 owns the existing authenticated session; Door 53 v1.0 is a standalone P2P UI with no auth/API integration and must not create a second identity flow.
+- [ ] Embed HumanChoice review panel in Door 19's authenticated session and submit to USE with the same in-memory bearer token. No token in localStorage, URL, logs or review payload.
+- [ ] Configure and deploy USE WSGI + Discipline/Nemoy peer adapters on a real HTTPS host with persistent volumes, process supervision, backups and health monitoring.
+- [ ] Execute a real human decision; prove choice_id and event hash in the three live durable stores.
+- [ ] Restart all three services, re-authenticate the Singulyar user if its in-memory token was invalidated, then verify readback/replay and witness integrity.
+- [ ] Re-run CI on final integrated HEAD; only then reassess UNSYNCED.
