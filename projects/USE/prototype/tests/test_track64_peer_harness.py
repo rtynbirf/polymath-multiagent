@@ -96,7 +96,6 @@ class Track64PeerHarnessTests(unittest.TestCase):
                     cas,
                     discipline_gateway=gateway,
                     corpus=adapter,
-                    processors=None if False else None,
                     evaluators=[IndependentHashEvaluator()],
                     decision=lambda packet: {
                         "decision": "accept",
