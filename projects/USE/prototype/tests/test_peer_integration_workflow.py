@@ -18,7 +18,7 @@ class PeerIntegrationWorkflowContract(unittest.TestCase):
         ]
         self.assertEqual(len(lines), 1, "duplicate YAML env keys silently override one another")
         self.assertIn("github.workspace }}/disciplina-peer", lines[0])
-        self.assertIn("git -C disciplina-peer fetch --depth 1 origin 28f353e9c98ea493529e25e3af18902d39c0e299", self.workflow)
+        self.assertIn("git -C disciplina-peer fetch --depth 1 origin 2eb2a7a1ea57ff065f1371fe58130387ff12370e", self.workflow)
 
     def test_ruvson_catalogue_comes_from_the_pinned_canonical_checkout(self):
         self.assertIn(
