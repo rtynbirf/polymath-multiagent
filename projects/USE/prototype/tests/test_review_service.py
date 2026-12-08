@@ -28,7 +28,7 @@ class ReviewServiceEntrypointTests(unittest.TestCase):
             }
             with patch.dict(os.environ, env, clear=False):
                 module = importlib.import_module("use.review_service")
-                application = module.build_from_environment()
+                application = module.app
 
             captured = {}
             def start_response(status, headers):
