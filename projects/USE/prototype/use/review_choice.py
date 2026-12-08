@@ -259,6 +259,15 @@ class ReviewPackageRegistry:
                 )
                 """
             )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS review_package_payloads (
+                    package_sha256 TEXT PRIMARY KEY REFERENCES review_packages(package_sha256),
+                    payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL
+                )
+                """
+            )
 
     def _connect(self):
         db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
@@ -303,6 +312,60 @@ class ReviewPackageRegistry:
         finally:
             db.close()
         return {"package_sha256": sha, "revision": revision, "status": "open"}
+
+    def register_package(self, package: dict) -> dict:
+        """Atomically register and persist one immutable, canonical ReviewPackage."""
+        from .review_package import ReviewPackage
+
+        validated = ReviewPackage.from_dict(package).to_dict()
+        payload_json = json.dumps(validated, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        payload_bytes = payload_json.encode("utf-8")
+        sha = hashlib.sha256(payload_bytes).hexdigest()
+        revision = validated["review_revision"]
+        now = time.time()
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "INSERT INTO review_packages"
+                "(package_sha256,revision,status,registered_at,updated_at,terminal_choice_id)"
+                " VALUES(?,?,?,?,?,NULL)",
+                (sha, revision, "open", now, now),
+            )
+            db.execute(
+                "INSERT INTO review_package_payloads(package_sha256,payload_json,payload_sha256) VALUES(?,?,?)",
+                (sha, payload_json, sha),
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            raise ReviewChoiceError(409, "PACKAGE_EXISTS", "review package is already registered") from None
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        return {"package_sha256": sha, "revision": revision, "status": "open"}
+
+    def get_package(self, package_sha256: str) -> dict | None:
+        """Return a verified immutable package body addressed by its canonical hash."""
+        sha = self.validate_sha256(package_sha256)
+        db = self._connect()
+        try:
+            row = db.execute(
+                "SELECT payload_json,payload_sha256 FROM review_package_payloads WHERE package_sha256=?",
+                (sha,),
+            ).fetchone()
+            if row is None:
+                return None
+            raw = row["payload_json"].encode("utf-8")
+            actual = hashlib.sha256(raw).hexdigest()
+            if actual != sha or row["payload_sha256"] != sha:
+                raise ReviewChoiceError(500, "PACKAGE_INTEGRITY_FAILED", "stored review package hash mismatch")
+            from .review_package import ReviewPackage
+            return ReviewPackage.from_dict(json.loads(raw.decode("utf-8"))).to_dict()
+        finally:
+            db.close()
 
     def fetch(self, db: sqlite3.Connection, package_sha256: str) -> sqlite3.Row | None:
         return db.execute(
