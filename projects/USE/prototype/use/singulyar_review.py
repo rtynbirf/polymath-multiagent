@@ -15,7 +15,8 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 from .ingress import IngressError, wsgi_read_body, wsgi_request_headers, wsgi_respond
-from .review_choice import ReviewChoiceError, ReviewDecisionIngress
+from .review_choice import ReviewChoiceError, ReviewDecisionIngress, ReviewPackageRegistry
+from integrations.human_choice_gateway import HumanChoiceDisciplineNemoyGateway
 
 
 class SingulyarBearerAuthenticator:
@@ -94,3 +95,33 @@ class SingulyarReviewWSGI:
                 status, payload = exc.status, {"status": "rejected", "error": {"code": exc.code, "message": exc.message}}
             return wsgi_respond(status, {"content-type": "application/json", "cache-control": "no-store"}, payload, start_response)
         return wsgi_respond(404, {"content-type": "application/json"}, {"error": "not_found"}, start_response)
+
+
+
+def build_human_review_app(
+    *,
+    database: str,
+    singulyar_base_url: str,
+    thinking_model: Any,
+    nemoy_append: Callable[[dict, str], dict] | None = None,
+) -> SingulyarReviewWSGI:
+    """Compose the deployable WSGI application with real peer adapters.
+
+    The caller supplies the existing Discipline ThinkingModel instance. In
+    production, omit nemoy_append so the adapter resolves the installed
+    nemoy-svidetel peer and performs its real append + verification path.
+    """
+    if not isinstance(database, str) or not database:
+        raise ValueError("database path is required")
+    registry = ReviewPackageRegistry(database)
+    authenticator = SingulyarBearerAuthenticator(singulyar_base_url)
+    decision_gateway = HumanChoiceDisciplineNemoyGateway(
+        thinking_model, nemoy_append=nemoy_append
+    )
+    ingress = ReviewDecisionIngress(
+        database,
+        authenticator,
+        registry,
+        discipline_gateway=decision_gateway,
+    )
+    return SingulyarReviewWSGI(ingress)
