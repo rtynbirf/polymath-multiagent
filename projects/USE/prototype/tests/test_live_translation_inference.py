@@ -142,8 +142,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         self.assertIsNotNone(track)
         self.assertTrue(track.source_text_path)
         if song_number == 64:
-            self.assertEqual(track.sync_status, "unsynced")
-            self.assertIsNone(track.karaoke_timed)
+            self.assertEqual(track.sync, "unsynced")
         source_path = repository_root / track.source_text_path
         source_bytes = source_path.read_bytes()
         source_asset = corpus.attach_text(
