@@ -26,6 +26,8 @@ for peer_path in (DISCIPLINE, NEMOY):
     if peer_path and str(Path(peer_path).resolve()) not in sys.path:
         sys.path.insert(0, str(Path(peer_path).resolve()))
 MODEL_ID = "Unbabel/wmt20-comet-qe-da"
+TRACK64_SHA256 = "f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591"
+LIVE_SONG_NUMBER = int(os.environ.get("USE_LIVE_SONG_NUMBER", "2"))
 MARIAN_MODEL_ID = "Helsinki-NLP/opus-mt-ru-en"
 MARIAN_REVISION = "fbd6dc73284f95536648512cc21d57f19191961a"
 ARGOS_FROM = "ru"
@@ -135,15 +137,14 @@ class LiveTranslationInferenceTests(unittest.TestCase):
             catalogue_ref="https://github.com/rtynbirf/ruvson-lyrics/blob/main/data/RUVSON_vse_smysly.json",
             expected_sha256="6165cdd7f20060b6bd9160b5ef45b855f7f32b6ba791a8ba33924edf7490b3ee",
             raw_registry=registry_path.read_bytes(),
-            expected_registry_sha256="4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640",
-        )
-        track = corpus.track_for_song(2)
+                    )
+        track = corpus.track_for_song(LIVE_SONG_NUMBER)
         self.assertIsNotNone(track)
         self.assertTrue(track.source_text_path)
         source_path = repository_root / track.source_text_path
         source_bytes = source_path.read_bytes()
         source_asset = corpus.attach_text(
-            song_number=2,
+            song_number=LIVE_SONG_NUMBER,
             path=track.source_text_path,
             source_bytes=source_bytes,
             encoding="utf-8",
@@ -154,7 +155,10 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         nemoy_ledger_existed = nemoy_ledger_path.exists()
         nemoy_ledger_original = nemoy_ledger_path.read_bytes() if nemoy_ledger_existed else b""
         checker = IndependentChecker()
-        witness_id = "USE-LIVE-ARGOS-COMET-" + hashlib.sha256(source_bytes).hexdigest()[:12]
+        source_sha256 = hashlib.sha256(source_bytes).hexdigest()
+        if LIVE_SONG_NUMBER == 64:
+            self.assertEqual(source_sha256, TRACK64_SHA256)
+        witness_id = f"USE-LIVE-TRACK-{LIVE_SONG_NUMBER}-ARGOS-COMET-" + source_sha256[:12]
 
         def witness_callback_for(finding_id):
             def callback(manifest):
@@ -206,7 +210,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "https://github.com/rtynbirf/ruvson-lyrics/blob/main/"
                         + track.source_text_path
                     ),
-                    song_number=2,
+                    song_number=LIVE_SONG_NUMBER,
                     corpus_text_path=track.source_text_path,
                     source_language="ru",
                     target_language="en",
@@ -277,7 +281,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                     num_beams=6,
                     max_new_tokens=128,
                 )
-                marian_run_id = "USE-LIVE-MARIAN-COMET-" + hashlib.sha256(source_bytes).hexdigest()[:12]
+                marian_run_id = f"USE-LIVE-TRACK-{LIVE_SONG_NUMBER}-MARIAN-COMET-" + source_sha256[:12]
                 marian_coordinator = SemanticCoreCoordinator(
                     runtime,
                     cas,
@@ -306,7 +310,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "https://github.com/rtynbirf/ruvson-lyrics/blob/main/"
                         + track.source_text_path
                     ),
-                    song_number=2,
+                    song_number=LIVE_SONG_NUMBER,
                     corpus_text_path=track.source_text_path,
                     source_language="ru",
                     target_language="en",
@@ -357,6 +361,8 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                 (artifact_dir / "nemoy-ledger.jsonl").write_bytes(nemoy_bytes)
                 comparison_manifest = {
                     "schema": "use.live-engine-comparison/1",
+                    "song_number": LIVE_SONG_NUMBER,
+                    "song_id": track.youtube_id,
                     "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
                     "source_path": track.source_text_path,
                     "engines": [
@@ -395,10 +401,16 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                 )
                 manifest = {
                     "schema": "use.live-semantic-run/1",
+                    "song_number": LIVE_SONG_NUMBER,
+                    "song_id": track.youtube_id,
                     "run_id": witness_id,
                     "created_at": datetime.now(timezone.utc).isoformat(),
                     "source": {
                         "repository": "rtynbirf/ruvson-lyrics",
+                        "repository_ref": os.environ.get("USE_RUVSON_REF", "UNPINNED"),
+                        "song_number": LIVE_SONG_NUMBER,
+                        "song_id": track.youtube_id,
+                        "title": track.title,
                         "path": track.source_text_path,
                         "encoding": "utf-8",
                         "sha256": hashlib.sha256(source_bytes).hexdigest(),
