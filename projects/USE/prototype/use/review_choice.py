@@ -907,7 +907,7 @@ class ReviewDecisionIngress:
                     "actor_ref": actor_ref,
                     "discipline_status": discipline_status,
                     "discipline_ref": None,
-                    "nemoy_status": "NOT_CONFIGURED",
+                    "nemoy_status": "PENDING" if self.discipline_gateway else "NOT_CONFIGURED",
                     "nemoy_ref": None,
                     "received_at": now,
                 }
@@ -919,7 +919,7 @@ class ReviewDecisionIngress:
                     (event["choice_id"], event["idempotency_key"], payload_sha,
                      event["review_id"], event["review_revision"], event["run_id"],
                      actor_ref, canonical(receipt), discipline_status, None,
-                     "NOT_CONFIGURED", None, now),
+                     "PENDING" if self.discipline_gateway else "NOT_CONFIGURED", None, now),
                 )
                 db.commit()
                 status = 202
@@ -984,6 +984,52 @@ class ReviewDecisionIngress:
             "cache-control": "no-store",
             "x-review-replayed": "true" if replayed else "false",
         }, {"status": "replayed" if replayed else "accepted", "receipt": receipt}
+
+    def retry_pending_human_choices(self) -> dict[str, int]:
+        """Retry canonical Discipline→Nemoy delivery using the original choice_id."""
+        if self.discipline_gateway is None:
+            return {"attempted": 0, "synced": 0, "still_pending": 0}
+        db = self._connect()
+        try:
+            rows = db.execute(
+                "SELECT choice_id,event_json FROM human_choice_receipts "
+                "WHERE discipline_status=? OR nemoy_status='PENDING' ORDER BY received_at",
+                (D_SYNC_PENDING,),
+            ).fetchall()
+        finally:
+            db.close()
+        synced = 0
+        for row in rows:
+            receipt = json.loads(bytes(row["event_json"]).decode("utf-8"))
+            try:
+                result = self.discipline_gateway(receipt)
+                ref = result.get("discipline_ref") if isinstance(result, dict) else None
+                witness = result.get("nemoy_witness") if isinstance(result, dict) else None
+                if not isinstance(ref, str) or not ref or not isinstance(witness, dict):
+                    raise RuntimeError("peer gateway did not confirm both Discipline and Nemoy")
+            except Exception:
+                continue
+            receipt["discipline_status"] = D_SYNC_SYNCED
+            receipt["discipline_ref"] = ref
+            receipt["nemoy_status"] = "WITNESSED"
+            receipt["nemoy_ref"] = witness.get("witness_id") or witness.get("finding_id") or row["choice_id"]
+            db = self._connect()
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute(
+                    "UPDATE human_choice_receipts SET discipline_status=?,discipline_ref=?,"
+                    "nemoy_status=?,nemoy_ref=?,event_json=? WHERE choice_id=?",
+                    (D_SYNC_SYNCED, ref, "WITNESSED", receipt["nemoy_ref"],
+                     canonical(receipt), row["choice_id"]),
+                )
+                db.commit()
+                synced += 1
+            except Exception:
+                db.rollback()
+                raise
+            finally:
+                db.close()
+        return {"attempted": len(rows), "synced": synced, "still_pending": len(rows) - synced}
 
     def replay_human_choice(self, headers: dict[str, str], choice_id: str) -> dict:
         """Authenticated readback of one canonical choice after process restart."""
