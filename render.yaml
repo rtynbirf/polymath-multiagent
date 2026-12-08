@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: use-056-review
+    runtime: docker
+    plan: standard
+    region: frankfurt
+    branch: feat/use056-track64-peer-harness
+    dockerContext: .
+    dockerfilePath: ./projects/USE/deploy/Dockerfile
+    healthCheckPath: /healthz
+    numInstances: 1
+    disk:
+      name: use056-durable
+      mountPath: /var/lib/use056
+      sizeGB: 10
+    envVars:
+      - key: PYTHONPATH
+        value: /app/prototype:/peers/discipline:/peers/nemoy
+      - key: USE_DISCIPLINE_PATH
+        value: /peers/discipline
+      - key: USE_NEMOY_PATH
+        value: /peers/nemoy
+      - key: USE_DISCIPLINE_DB
+        value: /var/lib/use056/discipline/events.sqlite3
+      - key: USE_NEMOY_LEDGER
+        value: /var/lib/use056/nemoy/WITNESS_LEDGER.jsonl
+      - key: USE_REVIEW_DB
+        value: /var/lib/use056/review/review.sqlite3
+      - key: SINGULYAR_BASE_URL
+        sync: false
