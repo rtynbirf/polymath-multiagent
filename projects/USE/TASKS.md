@@ -269,3 +269,14 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - [ ] Execute a real human decision; prove choice_id and event hash in the three live durable stores.
 - [ ] Restart all three services, re-authenticate the Singulyar user if its in-memory token was invalidated, then verify readback/replay and witness integrity.
 - [ ] Re-run CI on final integrated HEAD; only then reassess UNSYNCED.
+
+## USE-056 — Door 19 HumanChoice UI/relay source integration (2026-12-08)
+
+- [x] Created companion Singulyar PR #149: `rtynbirf/singulyar` — embedded HumanChoice panel in existing authenticated Door 19 UI.
+- [x] Added authenticated same-origin `POST /api/human-choice` relay; Singulyar validates the existing bearer first and forwards the unchanged JSON body + bearer to configured `USE_REVIEW_DECISIONS_URL`.
+- [x] Added HTTPS enforcement (except loopback), 256 KiB request bound, 64 KiB response bound, 10 s timeout, fail-closed missing endpoint, and documentation.
+- [x] Added static conformance test for the UI/session/relay wiring.
+- [ ] Run Singulyar Node test suite against PR #149. Existing PR conformance workflow only targets branch `rumu`, while PR #149 currently targets `main`; no workflow run was returned for its head. Local clone execution was unavailable in this environment, so test result remains NOT_CHECKED.
+- [ ] Set `USE_REVIEW_DECISIONS_URL` to the real USE WSGI endpoint. `use.review_service:app` already composes the WSGI service; required peer paths, persistent DB paths and HTTPS Singulyar base URL still need deployment configuration.
+- [ ] Execute a real human decision and verify the same `choice_id` in USE, Discipline and Nemoy durable stores; restart/replay all services.
+- [ ] Keep `UNSYNCED` until the above runtime evidence exists.
