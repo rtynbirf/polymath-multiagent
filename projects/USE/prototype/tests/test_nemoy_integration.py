@@ -201,6 +201,37 @@ class UpstreamConnection(unittest.TestCase):
         self.assertEqual(m2["prev_hash"], u2["prev_hash"])
 
 
+class HumanChoiceNemoyIdempotency(unittest.TestCase):
+    def test_exact_choice_replay_reuses_existing_witness_and_changed_choice_conflicts(self):
+        class Peer:
+            def __init__(self): self.records = []
+            def read_ledger(self): return list(self.records)
+            def append_to_ledger(self, record):
+                saved = dict(record)
+                self.records.append(saved)
+                return saved
+            def verify_ledger(self): return True, len(self.records), "chain intact"
+        class Checker:
+            def verify_statement(self, statement):
+                return {"valid_structure": True, "hash_ok": True}
+        peer = Peer()
+        semantic = {
+            "ledger_head": "a" * 64, "claims": [], "evidence_count": 0, "conflicts": [],
+            "choice_id": "choice-unique", "decision_sha256": "b" * 64,
+            "discipline_event_id": "discipline-event-1",
+        }
+        first = append_to_nemoy(semantic, "choice-unique", "2026-12-08T10:00:00Z",
+                                nemoy_module=peer, checker=Checker())
+        second = append_to_nemoy(semantic, "choice-unique", "2026-12-08T10:05:00Z",
+                                 nemoy_module=peer, checker=Checker())
+        self.assertEqual(len(peer.records), 1)
+        self.assertEqual(first["record"]["finding_id"], second["record"]["finding_id"])
+        changed = {**semantic, "decision_sha256": "c" * 64}
+        with self.assertRaisesRegex(RuntimeError, "different decision content"):
+            append_to_nemoy(changed, "choice-unique", "2026-12-08T10:10:00Z",
+                            nemoy_module=peer, checker=Checker())
+
+
 class ReplayEquivalence(unittest.TestCase):
     def test_replay_reproduces_semantic_state(self):
         u = build_runtime()
