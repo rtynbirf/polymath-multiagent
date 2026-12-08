@@ -69,6 +69,34 @@ class SingulyarReviewWSGI:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
         headers = wsgi_request_headers(environ)
+        if path == "/v1/human-choices" and method == "POST":
+            body, error = wsgi_read_body(environ, self.max_body_bytes)
+            if error is not None:
+                return wsgi_respond(*error, start_response)
+            try:
+                envelope = json.loads(body.decode("utf-8"))
+                status, response_headers, payload = self.ingress.submit_human_choice(headers, envelope)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                status, response_headers, payload = 400, {"content-type": "application/json", "cache-control": "no-store"}, {
+                    "status": "rejected", "error": {"code": "JSON_INVALID", "message": "body must be valid UTF-8 JSON"}
+                }
+            except ReviewChoiceError as exc:
+                status, response_headers, payload = exc.status, {"content-type": "application/json", "cache-control": "no-store"}, {
+                    "status": "rejected", "error": {"code": exc.code, "message": exc.message}
+                }
+            return wsgi_respond(status, response_headers, payload, start_response)
+        human_choice_prefix = "/v1/human-choices/"
+        if method == "GET" and path.startswith(human_choice_prefix):
+            choice_id = path[len(human_choice_prefix):]
+            try:
+                receipt = self.ingress.replay_human_choice(headers, choice_id)
+                status, payload = 200, {"status": "found", "receipt": receipt}
+            except ReviewChoiceError as exc:
+                status, payload = exc.status, {
+                    "status": "rejected", "error": {"code": exc.code, "message": exc.message}
+                }
+            return wsgi_respond(status, {"content-type": "application/json", "cache-control": "no-store"},
+                                payload, start_response)
         if path == self.route and method == "POST":
             body, error = wsgi_read_body(environ, self.max_body_bytes)
             if error is not None:
