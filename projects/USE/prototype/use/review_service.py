@@ -14,8 +14,6 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Callable
-
 from .singulyar_review import build_human_review_app
 
 
@@ -64,11 +62,12 @@ def build_from_environment():
         raise RuntimeError(f"Discipline EventStore integrity check failed: {verification}")
     model = ThinkingModel(store)
 
-    return build_human_review_app(
+    application = build_human_review_app(
         database=str(review_db),
         singulyar_base_url=singulyar_url,
         thinking_model=model,
     )
+    return HealthCheckedWSGI(application, discipline_store=store)
 
 
 class HealthCheckedWSGI:
