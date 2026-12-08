@@ -16,6 +16,7 @@ from integrations import witness_ledger
 from integrations.nemoy_svidetel import (
     append_snapshot,
     append_to_existing_ledger,
+    append_to_nemoy,
     finding_record,
     resolve_backend,
 )
