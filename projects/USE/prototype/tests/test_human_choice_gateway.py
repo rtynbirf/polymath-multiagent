@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +36,55 @@ class ThinkingModel:
     def state(self):
         events = self.store.events()
         return {"ledger_head": events[-1]["hash"] if events else None, "claims": [], "evidence_count": 0, "conflicts": []}
+
+
+
+DISCIPLINE_PEER = os.environ.get("USE_DISCIPLINE_PATH")
+NEMOY_PEER = os.environ.get("USE_NEMOY_PATH")
+
+
+@unittest.skipUnless(DISCIPLINE_PEER and NEMOY_PEER, "real Discipline and Nemoy peers not configured")
+class RealPeerHumanChoiceGatewayTests(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(Path(DISCIPLINE_PEER).resolve()))
+        sys.path.insert(0, str(Path(NEMOY_PEER).resolve()))
+        from thinking_engine.model import ThinkingModel
+        from thinking_engine.store import EventStore
+        import nemoy_witness
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = EventStore(Path(self.temp.name) / "discipline.db")
+        self.model = ThinkingModel(self.store)
+        self.nemoy = nemoy_witness
+        self.old_ledger_path = nemoy_witness.LEDGER_PATH
+        nemoy_witness.LEDGER_PATH = Path(self.temp.name) / "WITNESS_LEDGER.jsonl"
+
+    def tearDown(self):
+        self.nemoy.LEDGER_PATH = self.old_ledger_path
+        self.store.close()
+        self.temp.cleanup()
+
+    def test_real_discipline_event_and_real_nemoy_witness_survive_replay(self):
+        receipt = {
+            "choice_id": "real-peer-choice-64",
+            "package_sha256": "e" * 64,
+            "revision": 1,
+            "action": "APPROVE",
+            "actor": "human:peer-test-user",
+            "payload_sha256": "f" * 64,
+            "edited_text_sha256": None,
+            "received_at": 1765000000.0,
+            "d_sync_status": "PENDING_D_SYNC",
+        }
+        first = HumanChoiceDisciplineNemoyGateway(self.model)(receipt)
+        self.assertTrue(first["discipline_event_id"])
+        self.assertTrue(first["nemoy_witness"]["ledger"]["valid"])
+        self.assertTrue(first["nemoy_witness"]["independent_statement_check"]["hash_ok"])
+        second = HumanChoiceDisciplineNemoyGateway(self.model)(receipt)
+        self.assertEqual(first["discipline_event_id"], second["discipline_event_id"])
+        self.assertEqual(len([e for e in self.model.store.events()
+                              if e.get("kind") == "USE_HUMAN_REVIEW_DECISION"]), 1)
+        self.assertEqual(len(self.nemoy.read_ledger()), 1)
+        self.assertEqual(self.nemoy.read_ledger()[0]["finding_id"], receipt["choice_id"])
 
 
 class HumanChoiceGatewayTests(unittest.TestCase):
