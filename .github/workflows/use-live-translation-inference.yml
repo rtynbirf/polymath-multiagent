@@ -54,7 +54,7 @@ jobs:
           ARGOS_DEVICE_TYPE: cpu
         run: python -m unittest discover -s tests -p test_live_translation_inference.py -v
       - name: Preserve live run evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: use-live-translation-comet-evidence
           path: live-run-artifact/
