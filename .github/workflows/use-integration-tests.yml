@@ -22,24 +22,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Checkout RUVSON lyrics corpus peer
-        run: git clone --depth 1 https://github.com/rtynbirf/ruvson-lyrics.git ruvson-lyrics
-      - name: Checkout Discipline of Thinking peer
-        run: git clone --depth 1 https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-myshleniya
       - name: Checkout Nemoy Svidetel peer
         run: git clone --depth 1 https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
       - name: Checkout runtime-protocol peer
         run: git clone --depth 1 https://github.com/rtynbirf/runtime-protocol.git runtime-protocol
       - name: Checkout polymath-multiagent peer source
         run: git clone --depth 1 https://github.com/rtynbirf/polymath-multiagent.git polymath-peer
-      - name: Checkout RUVSON semantic corpus peer
+      - name: Checkout pinned RUVSON semantic corpus peer
         run: |
           git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/ruvson.git ruvson-peer
           git -C ruvson-peer sparse-checkout init --cone
           git -C ruvson-peer sparse-checkout set glavy/ruvson-lyrics
           git -C ruvson-peer fetch --depth 1 origin d848e304890b01998585da0a293c9041bb4d0ea7
           git -C ruvson-peer checkout --detach FETCH_HEAD
-      - name: Checkout Discipline of Thinking peer
+      - name: Checkout pinned Discipline of Thinking peer
         run: |
           git clone --depth 1 --filter=blob:none --no-checkout https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-peer
           git -C disciplina-peer sparse-checkout init --cone
@@ -72,8 +68,7 @@ jobs:
       - name: Run USE unit and repository integration tests
         working-directory: projects/USE/prototype
         env:
-          USE_RUVSON_CATALOGUE_PATH: ${{ github.workspace }}/ruvson-lyrics/data/RUVSON_vse_smysly.json
-          USE_DISCIPLINE_PATH: ${{ github.workspace }}/disciplina-myshleniya
+          USE_RUVSON_CATALOGUE_PATH: ${{ github.workspace }}/ruvson-peer/glavy/ruvson-lyrics/data/RUVSON_vse_smysly.json
           USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel
           USE_RUNTIME_PROTOCOL_PATH: ${{ github.workspace }}/runtime-protocol
           USE_POLYMATH_PATH: ${{ github.workspace }}/polymath-peer
