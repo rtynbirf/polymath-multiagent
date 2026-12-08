@@ -516,3 +516,14 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Added an integration test that uses a real ReviewPackage builder + CAS, authenticated WSGI POST, Discipline store, Nemoy witness callback, fresh ingress object simulating USE restart, authenticated GET readback, and exact retry. It asserts the same `choice_id` across USE/Discipline/Nemoy and no duplicate peer append on replay.
 - CI on current code HEAD `4c24ce5d98f36e76333c167ebafd98f81c98d437`: USE integration **418 tests passed**; peer integration **420 tests passed**; Pentad and DOM automation green.
 - Scope boundary: this proves the canonical durable ingress and peer-adapter roundtrip in CI fixtures, not a live production deployment or an actual human using a deployed Singulyar session. No host/TLS/persistent-volume deployment was executed. `UNSYNCED` remains unchanged until live deployment and restart/replay against the running three systems are completed.
+
+
+## USE-056 — Singulyar live-session authentication adapter (2026-12-08)
+
+- Inspected the existing `rtynbirf/singulyar` source before adding a second identity mechanism.
+- Found the real authenticated host path in `СИНГУЛЯР_19_ЧЕЛОВЕК.html`: ECDSA challenge/signature/verify, in-memory bearer token, then authenticated `GET /api/me`. The server implements these routes in `server/server.mjs`.
+- Found that Door 53 v1.0 is a separate standalone P2P bundle; its `index.html` and `СИНГУЛЯР_53_СВЯЗЬ_ЧЕЛОВЕКА.html` do not call the auth API, `/api/me`, or send Authorization. Correct integration point is the existing Door 19 authenticated UI/session, not an independent Door 53 login.
+- Added `integrations/singulyar_session_auth.py`: forwards the incoming Bearer token to Singulyar `/api/me`; derives user identity only from the upstream authenticated response; derives a one-way session correlation hash without persisting the token; enforces HTTPS except loopback; fails closed on upstream auth failure/outage/invalid identity.
+- Added six tests for identity derivation, missing/malformed credentials, upstream 401, upstream outage, non-loopback HTTP rejection and malformed identity response.
+- Existing Singulyar deployment boundary: server README labels production deployment UNKNOWN; token and live session Maps are process-memory state and restart invalidates bearer sessions/live collaboration sessions. Re-authentication is possible; continuity across restart is not established.
+- No production host, HTTPS proxy, persistent volume, service supervisor or runtime credentials were configured in this work. Live WSGI deployment and human action remain OPEN. `UNSYNCED` unchanged.
