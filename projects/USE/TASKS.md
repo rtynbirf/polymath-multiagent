@@ -242,3 +242,18 @@ Hierarchy: semantic core (meaning/discipline/culture/human) → Discipline of Th
 - [ ] Deploy on a configured HTTPS host with persistent volumes; execute a real human choice and verify readback after restarting USE, Discipline and Nemoy.
 - [ ] Re-run CI on the final integrated HEAD and only then reassess `UNSYNCED`.
 
+
+
+## USE-056 — canonical HumanChoice durable ingress (2026-12-08)
+
+- [x] Wire TZ §6.2 validation into a distinct canonical ingress method; preserve the full event without mapping to the legacy action vocabulary.
+- [x] Persist exact caller-supplied `choice_id`, idempotency key, canonical payload hash, authenticated actor, review/revision/run/source/candidate lineage and sync states in durable SQLite WAL before peer side effects.
+- [x] Add authenticated WSGI POST `/v1/human-choices` and GET `/v1/human-choices/<choice_id>` readback.
+- [x] Forward the same `choice_id` and canonical action/lineage to Discipline; append a Nemoy witness linked to the Discipline event identity; keep failed peer delivery retryable.
+- [x] Add integration proof: actual ReviewPackageBuilder/CAS, WSGI route, Discipline EventStore, Nemoy witness callback, restart-style readback and idempotent retry.
+- [x] CI on code HEAD `4c24ce5d98f36e76333c167ebafd98f81c98d437`: USE 418 passed; peer 420 passed; Pentad + DOM green.
+- [ ] Deploy USE service behind HTTPS with persistent storage on an actual host.
+- [ ] Add/verify the review panel inside the live Singulyar authenticated session and submit a decision made by a real person.
+- [ ] Restart the running USE, Discipline and Nemoy services; verify same choice_id and hash-chain/witness readback from each live store.
+- [ ] Re-run CI on final deployed/integrated HEAD; only then reassess `UNSYNCED`.
+
