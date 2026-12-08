@@ -27,6 +27,7 @@ for peer_path in (DISCIPLINE, NEMOY):
         sys.path.insert(0, str(Path(peer_path).resolve()))
 MODEL_ID = "Unbabel/wmt20-comet-qe-da"
 TRACK64_SHA256 = "f4de2cb47f4f6d1cd7cee011c6a1dd6d111cd87f68d4ea1f35a058801a4ae591"
+TRACK64_YOUTUBE_ID = "rWpYxmFjm9g"
 LIVE_SONG_NUMBER = int(os.environ.get("USE_LIVE_SONG_NUMBER", "2"))
 MARIAN_MODEL_ID = "Helsinki-NLP/opus-mt-ru-en"
 MARIAN_REVISION = "fbd6dc73284f95536648512cc21d57f19191961a"
@@ -156,6 +157,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
         nemoy_ledger_original = nemoy_ledger_path.read_bytes() if nemoy_ledger_existed else b""
         checker = IndependentChecker()
         source_sha256 = hashlib.sha256(source_bytes).hexdigest()
+        song_id = TRACK64_YOUTUBE_ID if LIVE_SONG_NUMBER == 64 else None
         if LIVE_SONG_NUMBER == 64:
             self.assertEqual(source_sha256, TRACK64_SHA256)
         witness_id = f"USE-LIVE-TRACK-{LIVE_SONG_NUMBER}-ARGOS-COMET-" + source_sha256[:12]
@@ -362,7 +364,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                 comparison_manifest = {
                     "schema": "use.live-engine-comparison/1",
                     "song_number": LIVE_SONG_NUMBER,
-                    "song_id": track.youtube_id,
+                    "song_id": song_id,
                     "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
                     "source_path": track.source_text_path,
                     "engines": [
@@ -402,14 +404,14 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                 manifest = {
                     "schema": "use.live-semantic-run/1",
                     "song_number": LIVE_SONG_NUMBER,
-                    "song_id": track.youtube_id,
+                    "song_id": song_id,
                     "run_id": witness_id,
                     "created_at": datetime.now(timezone.utc).isoformat(),
                     "source": {
                         "repository": "rtynbirf/ruvson-lyrics",
                         "repository_ref": os.environ.get("USE_RUVSON_REF", "UNPINNED"),
                         "song_number": LIVE_SONG_NUMBER,
-                        "song_id": track.youtube_id,
+                        "song_id": song_id,
                         "title": track.title,
                         "path": track.source_text_path,
                         "encoding": "utf-8",
