@@ -14,7 +14,7 @@ import urllib.request
 from typing import Any, Callable
 from urllib.parse import quote
 
-from .ingress import wsgi_read_body, wsgi_request_headers, wsgi_respond
+from .ingress import IngressError, wsgi_read_body, wsgi_request_headers, wsgi_respond
 from .review_choice import ReviewChoiceError, ReviewDecisionIngress
 
 
@@ -29,7 +29,7 @@ class SingulyarBearerAuthenticator:
     def authenticate(self, headers: dict[str, str]) -> dict[str, str]:
         authorization = headers.get("authorization", "")
         if not authorization.lower().startswith("bearer ") or not authorization[7:].strip():
-            raise ReviewChoiceError(401, "AUTH_REQUIRED", "Singulyar bearer token required")
+            raise IngressError(401, "AUTH_REQUIRED", "Singulyar bearer token required")
         request = urllib.request.Request(
             self.base_url + "/api/me",
             headers={"Authorization": authorization, "Accept": "application/json"},
@@ -38,18 +38,18 @@ class SingulyarBearerAuthenticator:
         try:
             with self.opener(request, timeout=self.timeout) as response:
                 if response.status != 200:
-                    raise ReviewChoiceError(401, "AUTH_DENIED", "Singulyar rejected the session")
+                    raise IngressError(401, "AUTH_DENIED", "Singulyar rejected the session")
                 payload = json.loads(response.read().decode("utf-8"))
         except ReviewChoiceError:
             raise
         except urllib.error.HTTPError:
             raise ReviewChoiceError(401, "AUTH_DENIED", "Singulyar rejected the session") from None
         except Exception as exc:
-            raise ReviewChoiceError(503, "AUTH_UNAVAILABLE", f"Singulyar session check failed: {type(exc).__name__}") from exc
+            raise IngressError(503, "AUTH_UNAVAILABLE", f"Singulyar session check failed: {type(exc).__name__}") from exc
         user = payload.get("user") if isinstance(payload, dict) else None
         user_id = user.get("id") if isinstance(user, dict) else None
         if not isinstance(user_id, str) or not user_id:
-            raise ReviewChoiceError(401, "AUTH_IDENTITY_MISSING", "Singulyar response has no user identity")
+            raise IngressError(401, "AUTH_IDENTITY_MISSING", "Singulyar response has no user identity")
         return {"user_id": user_id, "session_id": "singulyar:" + user_id}
 
 
