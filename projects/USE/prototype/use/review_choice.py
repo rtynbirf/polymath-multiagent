@@ -856,7 +856,7 @@ class ReviewDecisionIngress:
             # Resolve the immutable package by the canonical content hash and
             # validate all review/source/candidate lineage before persistence.
             review_id = envelope.get("review_id")
-            package_row = None
+            package_matches = []
             db = self._connect()
             try:
                 rows = db.execute(
@@ -865,14 +865,16 @@ class ReviewDecisionIngress:
                 for row in rows:
                     candidate = self.registry.get_package(row["package_sha256"])
                     if candidate and candidate.get("review_id") == review_id:
-                        package_row = (row["package_sha256"], candidate)
-                        break
+                        package_matches.append((row["package_sha256"], candidate))
             finally:
                 db.close()
-            if package_row is None:
+            if not package_matches:
                 raise ReviewChoiceError(404, "REVIEW_PACKAGE_UNKNOWN",
                                         "no immutable ReviewPackage matches review_id")
-            package_sha, package = package_row
+            if len(package_matches) != 1:
+                raise ReviewChoiceError(409, "REVIEW_PACKAGE_AMBIGUOUS",
+                                        "review_id resolves to multiple immutable packages")
+            package_sha, package = package_matches[0]
             event = validate_human_choice(
                 envelope, package, authenticated_actor_ref=actor_ref
             )
