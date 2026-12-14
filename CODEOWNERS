@@ -1,0 +1,3 @@
+# CODEOWNERS тела «polymath-multiagent» — владельцы обязательны к ревью
+*       @rtynbirf
+/.github/  @rtynbirf
