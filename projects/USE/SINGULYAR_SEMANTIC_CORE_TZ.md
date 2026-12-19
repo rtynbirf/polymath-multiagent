@@ -262,7 +262,11 @@ Schema name: singulyar.review.request/1
     "REQUEST_ALTERNATIVE",
     "MARK_AMBIGUOUS",
     "DEFER"
-  ]
+  ],
+  "authorization": {
+    "schema": "singulyar.review.authorization/1",
+    "reviewer_subjects": ["authenticated-singulyar-user-id"]
+  }
 }
 ~~~
 
@@ -307,6 +311,11 @@ Schema name: singulyar.review.choice/1
 
 1. **Authentication:** use real Singulyar host identity/session provider. Current SignedSessionAuthenticator is reference implementation; production IdP binding is a release gate. Development /v1/session bootstrap is not production authentication.
 2. **Authorization:** one review/candidate/source scope only; short-lived, revocable capability or authenticated host session; no reusable bearer token in browser localStorage.
+   - Every package exposed through the live review API carries an immutable, versioned audience policy in its content hash: `authorization.schema = singulyar.review.authorization/1` and a non-empty, unique `reviewer_subjects` list.
+   - Each subject is the exact server-derived Singulyar `/api/me.user.id`; the client cannot supply or override it. The authenticated subject must match the package audience on package read, decision submission and receipt replay.
+   - Missing policy, unknown subject, malformed policy or expired package fails closed with a non-enumerating not-found response. Denial must occur before receipt persistence or Discipline/Nemoy side effects.
+   - The existing `authorization_scope` field remains a resource/content scope; it is not an identity or reviewer authorization policy.
+   - Durable decision receipts record the authorization policy schema and authenticated subject used for the decision.
 3. **Idempotency:** decision persistence precedes success response; dedup and conflict receipts are durable.
 4. **CORS/TLS:** exact origin allowlist, TLS enforcement, safe proxy configuration, rate limiting and monitoring.
 5. **Content safety:** escape rendered text, reject script/HTML execution, treat original and translated content as untrusted data.
