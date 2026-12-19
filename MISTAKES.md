@@ -350,3 +350,11 @@
 - Причина: TLS проверялся только для исходного URL, а не для всей цепочки переходов; default redirect behavior библиотеки не был отключён.
 - Исправление: production opener использует `HTTPRedirectHandler`, который не создаёт redirect request; URL с embedded credentials отклоняется. Добавлены тесты на запрет redirect и встроенных credentials.
 - Урок: bearer credential никогда не должен автоматически следовать за redirect. TLS — свойство каждого сетевого hop; для auth endpoints безопаснее отказать в redirect и потребовать явную конфигурацию конечного HTTPS URL.
+
+
+## [M-33] Замена auth adapter изменила публичный код ошибки отсутствующей сессии
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: после подключения общего SingulyarSessionAuthenticator один integration test ожидал `AUTH_REQUIRED`, но получил `AUTH_DENIED` для запроса без Authorization header.
+- Причина: security refactor сохранил статус 401, но не сохранил различие wire contract между отсутствующей сессией и предъявленной, но некорректной сессией.
+- Исправление: общий authenticator возвращает `AUTH_REQUIRED` только при полном отсутствии заголовка; malformed/invalid bearer остаётся `AUTH_DENIED`. Добавлены явные проверки обоих кодов.
+- Урок: при замене security adapter сохраняй публичный error contract, если нет отдельного решения о его изменении. Проверяй downstream integration tests, а не только новый adapter unit tests.
