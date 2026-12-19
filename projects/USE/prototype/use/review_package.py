@@ -321,8 +321,10 @@ class ReviewPackage:
     """Frozen TZ §6.1 review request; to_dict/from_dict are the wire contract.
 
     Canonical wire ordering is enforced at construction: ``allowed_actions``
-    are sorted and candidates are sorted by ``candidate_id`` so the projection
-    is byte-stable for identical facts regardless of insertion order.
+    and reviewer subjects are sorted and candidates are sorted by
+    ``candidate_id`` so the projection is byte-stable for identical facts.
+    The immutable ``authorization`` audience is separate from the optional
+    resource/content ``authorization_scope`; live registration requires an audience.
     """
 
     review_id: str
@@ -644,6 +646,8 @@ class ReviewPackageBuilder:
         ``run_id`` must come from the caller's orchestration run: correlation
         identifiers are never invented here. ``review_revision`` is the initial
         package revision (1); a re-issued package bumps it explicitly.
+        Live review packages must pass explicit ``authorized_reviewer_subjects``
+        from the trusted Singulyar assignment; the builder never guesses a reviewer.
         """
         _require_non_empty_str(run_id, "run_id")
         if review_id is not None:
