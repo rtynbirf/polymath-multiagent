@@ -20,7 +20,6 @@ The script never prints bearer tokens or response bodies on failure.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -30,8 +29,15 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Do not forward bearer credentials to a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_OPENER = build_opener(HTTPRedirectHandler())
+_OPENER = build_opener(_NoRedirectHandler())
 
 
 class ProbeError(RuntimeError):
@@ -110,7 +116,8 @@ def main() -> int:
         if outsider_token:
             status, outsider_identity = _request(singulyar + "/api/me", outsider_token)
             _require_status(status, 200, "unassigned Singulyar /api/me")
-            outsider_user = outsider_identity.get("user", {}).get("id")
+            outsider_profile = outsider_identity.get("user") if isinstance(outsider_identity, dict) else None
+            outsider_user = outsider_profile.get("id") if isinstance(outsider_profile, dict) else None
             if not outsider_user or outsider_user == expected_user:
                 raise ProbeError("unassigned token must resolve to a different valid Singulyar subject")
             status, _ = _request(use + "/v1/review-packages/" + package_sha, outsider_token)
