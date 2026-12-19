@@ -255,6 +255,22 @@ class AuthenticationTests(ReviewHarness):
             no_auth.submit(self.headers(), encode(choice_envelope()))
         self.assertEqual((caught.exception.status, caught.exception.code), (503, "AUTH_UNAVAILABLE"))
 
+    def test_legacy_receipt_replay_is_scoped_to_authorized_reviewer(self):
+        _, _, accepted = self.submit()
+        other_cookie, _ = self.authenticator.sign_session("owner-2")
+        self.assert_review_error(
+            lambda: self.ingress.replay(
+                self.headers(cookie=other_cookie),
+                encode(choice_envelope()),
+            ),
+            404, "REVIEW_NOT_FOUND",
+        )
+        self.assertEqual(len(self.receipt_rows()), 1)
+        self.assertEqual(
+            self.ingress.stored_choice(PACKAGE)["choice_id"],
+            accepted["receipt"]["choice_id"],
+        )
+
     def test_tampered_session_rejected(self):
         encoded, _, signature = self.cookie.rpartition(".")
         forged = encoded + "." + ("0" if signature[0] != "0" else "1") + signature[1:]
