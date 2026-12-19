@@ -41,6 +41,10 @@ class SingulyarSessionAuthenticatorTests(unittest.TestCase):
             with self.subTest(headers=headers), self.assertRaises(IngressError) as caught:
                 auth.authenticate(headers)
             self.assertEqual(caught.exception.status, 401)
+            self.assertEqual(
+                caught.exception.code,
+                "AUTH_REQUIRED" if not headers else "AUTH_DENIED",
+            )
 
     def test_singulyar_401_maps_to_auth_denied(self):
         def opener(*args, **kwargs):
