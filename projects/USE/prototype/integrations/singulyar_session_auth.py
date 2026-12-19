@@ -34,6 +34,8 @@ class SingulyarSessionAuthenticator:
     def authenticate(self, headers: dict[str, str]) -> dict[str, str]:
         normalized = {str(key).lower(): str(value) for key, value in headers.items()}
         authorization = normalized.get("authorization", "")
+        if not authorization:
+            raise IngressError(401, "AUTH_REQUIRED", "a Singulyar bearer session is required")
         scheme, separator, token = authorization.partition(" ")
         if scheme.lower() != "bearer" or not separator or not token or any(ch.isspace() for ch in token):
             raise IngressError(401, "AUTH_DENIED", "a Singulyar bearer session is required")
