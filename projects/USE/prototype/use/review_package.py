@@ -287,6 +287,7 @@ class ReviewAuthorization:
             )
         if len(set(self.reviewer_subjects)) != len(self.reviewer_subjects):
             raise ReviewPackageError("authorization reviewer_subjects must be unique")
+        object.__setattr__(self, "reviewer_subjects", tuple(sorted(self.reviewer_subjects)))
 
     def to_dict(self) -> dict:
         return {"schema": self.schema, "reviewer_subjects": list(self.reviewer_subjects)}
