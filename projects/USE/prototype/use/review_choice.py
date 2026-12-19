@@ -1090,7 +1090,7 @@ class ReviewDecisionIngress:
 
     def replay_human_choice(self, headers: dict[str, str], choice_id: str) -> dict:
         """Authenticated readback of one canonical choice after process restart."""
-        self._authenticate({str(k).lower(): str(v) for k, v in headers.items()})
+        session = self._authenticate({str(k).lower(): str(v) for k, v in headers.items()})
         if not isinstance(choice_id, str) or not choice_id:
             raise ReviewChoiceError(422, "CHOICE_ID_INVALID", "choice_id is required")
         db = self._connect()
@@ -1103,7 +1103,6 @@ class ReviewDecisionIngress:
         if row is None:
             raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
         package_sha, _ = self.registry.find_package_by_review_id(row["review_id"])
-        session = self._authenticate({str(k).lower(): str(v) for k, v in headers.items()})
         self.registry.authorize(package_sha, session["user_id"], now=self.clock())
         return json.loads(bytes(row["event_json"]).decode("utf-8"))
 
