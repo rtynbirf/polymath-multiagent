@@ -35,7 +35,31 @@ from use.review_choice import (
 from use.transport import validate_cloudevent
 
 SECRET = b"review-choice-ingress-test-secret-0123456789"
-PACKAGE = "ab" * 32
+
+
+def review_package(subjects=("owner-1",), *, revision=1, review_id="review-choice-test"):
+    return {
+        "schema": "singulyar.review.request/1",
+        "review_id": review_id,
+        "review_revision": revision,
+        "run_id": "run-review-choice-test",
+        "source": {"evidence_id": "source-test", "sha256": "a" * 64},
+        "candidates": [],
+        "allowed_actions": ["DEFER"],
+        "authorization": {
+            "schema": "singulyar.review.authorization/1",
+            "reviewer_subjects": list(subjects),
+        },
+    }
+
+
+def package_sha(subjects=("owner-1",), *, revision=1, review_id="review-choice-test"):
+    payload = review_package(subjects, revision=revision, review_id=review_id)
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+PACKAGE = package_sha()
 
 
 class ExplodingStore:
@@ -78,7 +102,7 @@ class ReviewHarness(unittest.TestCase):
         self.cookie, _ = self.authenticator.sign_session("owner-1")
         self.registry = ReviewPackageRegistry(self.database)
         self.build_ingress()
-        self.registry.register(PACKAGE)
+        self.registry.register_package(review_package())
 
     def build_ingress(self, *, authenticator=None, **overrides):
         kwargs = {"cas": self.cas, "discipline_gateway": self.gateway, "clock": lambda: self.now}
@@ -183,10 +207,38 @@ class RegistryBindingTests(ReviewHarness):
                 422, "PACKAGE_SHA_INVALID",
             )
 
+    def test_authorization_fails_closed_for_wrong_subject_missing_policy_and_expiry(self):
+        self.assert_review_error(
+            lambda: self.registry.authorize(PACKAGE, "owner-2", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        unscoped = review_package(review_id="review-without-audience")
+        del unscoped["authorization"]
+        with self.assertRaises(ReviewChoiceError) as missing_policy:
+            self.registry.register_package(unscoped)
+        self.assertEqual(missing_policy.exception.code, "AUTHORIZATION_REQUIRED")
+        legacy_sha = "d" * 64
+        self.registry.register(legacy_sha)
+        self.assert_review_error(
+            lambda: self.registry.authorize(legacy_sha, "owner-1", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        expired = review_package(review_id="review-expired")
+        expired["expires_at"] = "2026-12-18T00:00:00Z"
+        expired_sha = self.registry.register_package(expired)["package_sha256"]
+        self.assert_review_error(
+            lambda: self.registry.authorize(expired_sha, "owner-1", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        self.assertEqual(
+            self.registry.authorize(PACKAGE, "owner-1", now=self.now)["review_id"],
+            "review-choice-test",
+        )
+
     def test_choice_for_unknown_package_is_rejected(self):
         self.assert_review_error(
             lambda: self.submit(choice_envelope(package_sha256="cd" * 32)),
-            404, "PACKAGE_UNKNOWN",
+            404, "REVIEW_NOT_FOUND",
         )
         self.assertEqual(self.receipt_rows(), [])
         self.assertEqual(self.registry.state("cd" * 32), None)
@@ -206,6 +258,22 @@ class AuthenticationTests(ReviewHarness):
         with self.assertRaises(ReviewChoiceError) as caught:
             no_auth.submit(self.headers(), encode(choice_envelope()))
         self.assertEqual((caught.exception.status, caught.exception.code), (503, "AUTH_UNAVAILABLE"))
+
+    def test_legacy_receipt_replay_is_scoped_to_authorized_reviewer(self):
+        _, _, accepted = self.submit()
+        other_cookie, _ = self.authenticator.sign_session("owner-2")
+        self.assert_review_error(
+            lambda: self.ingress.replay(
+                self.headers(cookie=other_cookie),
+                encode(choice_envelope()),
+            ),
+            404, "REVIEW_NOT_FOUND",
+        )
+        self.assertEqual(len(self.receipt_rows()), 1)
+        self.assertEqual(
+            self.ingress.stored_choice(PACKAGE)["choice_id"],
+            accepted["receipt"]["choice_id"],
+        )
 
     def test_tampered_session_rejected(self):
         encoded, _, signature = self.cookie.rpartition(".")
@@ -234,8 +302,8 @@ class AuthenticationTests(ReviewHarness):
         self.assertEqual(payload["actor"], "human:owner-1")
         self.assertEqual(payload["receipt"]["actor"], "human:owner-1")
         cookie2, _ = self.authenticator.sign_session("owner-8")
-        package2 = "ee" * 32
-        self.registry.register(package2)
+        package2 = package_sha(("owner-8",), review_id="review-choice-owner-8")
+        self.registry.register_package(review_package(("owner-8",), review_id="review-choice-owner-8"))
         _, _, second = self.submit(choice_envelope(package_sha256=package2), headers=self.headers(cookie=cookie2))
         self.assertEqual(second["receipt"]["actor"], "human:owner-8")
 
@@ -249,6 +317,8 @@ class IdempotencyTests(ReviewHarness):
         self.assertEqual(receipt["action"], "APPROVE")
         self.assertEqual(receipt["package_sha256"], PACKAGE)
         self.assertEqual(receipt["d_sync_status"], "NOT_CONFIGURED")
+        self.assertEqual(receipt["authorization_policy"], "singulyar.review.authorization/1")
+        self.assertEqual(receipt["authorization_subject"], "owner-1")
         self.assertIsNone(receipt["edited_text_sha256"])
         self.assertEqual(self.registry.state(PACKAGE), {"package_sha256": PACKAGE, "revision": 1, "status": "closed"})
         self.assertEqual(len(self.receipt_rows()), 1)
@@ -408,8 +478,10 @@ class DisciplineSyncTests(ReviewHarness):
         self.assertEqual(self.ingress.retry_pending_d_sync()["attempted"], 0)
 
     def test_pending_d_sync_lists_stuck_receipts(self):
-        package2 = "cc" * 32
-        self.registry.register(package2)
+        package2 = package_sha(("owner-1",), review_id="review-choice-pending-2")
+        self.registry.register_package(
+            review_package(("owner-1",), review_id="review-choice-pending-2")
+        )
         self.enable_gateway(fail=True)
         _, _, first = self.submit()
         _, _, second = self.submit(choice_envelope(package_sha256=package2))

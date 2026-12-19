@@ -9,50 +9,18 @@ service, not a new route inside the Singulyar Node process.
 from __future__ import annotations
 
 import json
-import urllib.error
-import urllib.request
 from typing import Any, Callable
 from urllib.parse import quote
 
 from .ingress import IngressError, wsgi_read_body, wsgi_request_headers, wsgi_respond
 from .review_choice import ReviewChoiceError, ReviewDecisionIngress, ReviewPackageRegistry
 from integrations.human_choice_gateway import HumanChoiceDisciplineNemoyGateway
+from integrations.singulyar_session_auth import SingulyarSessionAuthenticator
 
 
-class SingulyarBearerAuthenticator:
-    """Validate a Singulyar bearer token by calling its authenticated /api/me."""
-
-    def __init__(self, base_url: str, *, opener: Callable = urllib.request.urlopen, timeout: float = 5.0):
-        self.base_url = base_url.rstrip("/")
-        self.opener = opener
-        self.timeout = timeout
-
-    def authenticate(self, headers: dict[str, str]) -> dict[str, str]:
-        authorization = headers.get("authorization", "")
-        if not authorization.lower().startswith("bearer ") or not authorization[7:].strip():
-            raise IngressError(401, "AUTH_REQUIRED", "Singulyar bearer token required")
-        request = urllib.request.Request(
-            self.base_url + "/api/me",
-            headers={"Authorization": authorization, "Accept": "application/json"},
-            method="GET",
-        )
-        try:
-            with self.opener(request, timeout=self.timeout) as response:
-                if response.status != 200:
-                    raise IngressError(401, "AUTH_DENIED", "Singulyar rejected the session")
-                payload = json.loads(response.read().decode("utf-8"))
-        except ReviewChoiceError:
-            raise
-        except urllib.error.HTTPError:
-            raise ReviewChoiceError(401, "AUTH_DENIED", "Singulyar rejected the session") from None
-        except Exception as exc:
-            raise IngressError(503, "AUTH_UNAVAILABLE", f"Singulyar session check failed: {type(exc).__name__}") from exc
-        user = payload.get("user") if isinstance(payload, dict) else None
-        user_id = user.get("id") if isinstance(user, dict) else None
-        if not isinstance(user_id, str) or not user_id:
-            raise IngressError(401, "AUTH_IDENTITY_MISSING", "Singulyar response has no user identity")
-        return {"user_id": user_id, "session_id": "singulyar:" + user_id}
-
+# Backwards-compatible name; reuse the hardened shared authenticator so TLS,
+# upstream response bounds, timeout handling and token parsing cannot diverge.
+SingulyarBearerAuthenticator = SingulyarSessionAuthenticator
 
 class SingulyarReviewWSGI:
     """WSGI route for a real authenticated human review submission and readback."""
@@ -112,8 +80,10 @@ class SingulyarReviewWSGI:
         if method == "GET" and path.startswith(package_prefix):
             package_sha = path[len(package_prefix):]
             try:
-                self.ingress._authenticate(headers)
-                package = self.ingress.registry.get_package(package_sha)
+                session = self.ingress._authenticate(headers)
+                package = self.ingress.registry.authorize(
+                    package_sha, session["user_id"], now=self.ingress.clock()
+                )
                 if package is None:
                     status, payload = 404, {"status": "not_found"}
                 else:
@@ -138,7 +108,10 @@ class SingulyarReviewWSGI:
             package_sha = path[len(prefix):]
             try:
                 # Authenticate before exposing whether a package/choice exists.
-                self.ingress._authenticate(headers)
+                session = self.ingress._authenticate(headers)
+                self.ingress.registry.authorize(
+                    package_sha, session["user_id"], now=self.ingress.clock()
+                )
                 choice = self.ingress.stored_choice(package_sha)
                 if choice is None:
                     status, payload = 404, {"status": "not_found"}
