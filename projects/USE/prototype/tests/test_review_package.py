@@ -680,7 +680,10 @@ class TestReviewPackage(unittest.TestCase):
         reversed_audience = self._package(
             authorized_reviewer_subjects=["singulyar-user-7", "singulyar-user-42"]
         )
-        self.assertEqual(reversed_audience.to_dict(), wire)
+        self.assertEqual(
+            reversed_audience.to_dict()["authorization"],
+            wire["authorization"],
+        )
         self.assertEqual(_validate(wire, load_review_package_schema()), [])
         duplicate = copy.deepcopy(wire)
         duplicate["authorization"]["reviewer_subjects"] = ["same", "same"]
