@@ -58,8 +58,15 @@ Expected results:
 - HumanChoice submission returns HTTP 202 (new) or 200 (exact replay).
 - The assigned reviewer can read the durable receipt back.
 - If the unrelated user's token is configured, that user receives HTTP 404 for the same receipt.
-- A downstream `DISCIPLINE_SYNCED` / `NEMOY_WITNESSED` outcome must be verified in the returned receipt;
-  pending or unconfigured peer status is a failed end-to-end release gate, not a pass.
+- The probe requires `discipline_status=SYNCED`, a non-empty Discipline reference,
+  `nemoy_status=WITNESSED`, and a non-empty Nemoy reference. Pending/unconfigured status fails.
+- Restart the staging USE service, then verify durable receipt recovery:
+
+```sh
+python scripts/singulyar_live_acceptance.py --choice-id '<returned-choice-id>'
+```
+
+- The post-restart mode verifies both peer references survived and repeats the unrelated-user 404 check.
 
 The probe never prints tokens or response bodies on errors and refuses redirects. Do not run
 write mode against production or a package that represents a real user decision.
