@@ -694,6 +694,16 @@ class TestReviewPackage(unittest.TestCase):
         unsupported["authorization"]["schema"] = "singulyar.review.authorization/0"
         with self.assertRaisesRegex(ReviewPackageError, "unsupported review authorization"):
             ReviewPackage.from_dict(unsupported)
+        whitespace_subject = copy.deepcopy(wire)
+        whitespace_subject["authorization"]["reviewer_subjects"] = [" user-42 "]
+        with self.assertRaisesRegex(ReviewPackageError, "trimmed strings"):
+            ReviewPackage.from_dict(whitespace_subject)
+        oversized_audience = copy.deepcopy(wire)
+        oversized_audience["authorization"]["reviewer_subjects"] = [
+            f"user-{index}" for index in range(101)
+        ]
+        with self.assertRaisesRegex(ReviewPackageError, "1 to 100 subjects"):
+            ReviewPackage.from_dict(oversized_audience)
 
     # 16. Package exports and contract constants.
     def test_package_exports_and_constants(self):
