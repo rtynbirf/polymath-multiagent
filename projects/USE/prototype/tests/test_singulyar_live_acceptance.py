@@ -7,6 +7,7 @@ from scripts.singulyar_live_acceptance import (
     ProbeError,
     _NoRedirectHandler,
     _origin,
+    _require_staging_write_gate,
 )
 
 
@@ -21,6 +22,21 @@ class SingulyarLiveAcceptanceTests(unittest.TestCase):
         ):
             with self.subTest(value=value), self.assertRaises(ProbeError):
                 _origin(value, "TEST")
+
+    def test_live_human_choice_write_requires_both_staging_markers(self):
+        with self.assertRaises(ProbeError):
+            _require_staging_write_gate({"USE_REVIEW_ALLOW_WRITE": "YES"})
+        with self.assertRaises(ProbeError):
+            _require_staging_write_gate({
+                "USE_REVIEW_ALLOW_WRITE": "YES",
+                "SINGULYAR_ENVIRONMENT": "production",
+                "USE_REVIEW_ENVIRONMENT": "staging",
+            })
+        _require_staging_write_gate({
+            "USE_REVIEW_ALLOW_WRITE": "YES",
+            "SINGULYAR_ENVIRONMENT": "staging",
+            "USE_REVIEW_ENVIRONMENT": "staging",
+        })
 
     def test_live_probe_never_redirects_bearer_request(self):
         handler = _NoRedirectHandler()
