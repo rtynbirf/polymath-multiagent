@@ -214,8 +214,9 @@ class RegistryBindingTests(ReviewHarness):
         )
         unscoped = review_package(review_id="review-without-audience")
         del unscoped["authorization"]
-        with self.assertRaisesRegex(ReviewChoiceError, "AUTHORIZATION_REQUIRED"):
+        with self.assertRaises(ReviewChoiceError) as missing_policy:
             self.registry.register_package(unscoped)
+        self.assertEqual(missing_policy.exception.code, "AUTHORIZATION_REQUIRED")
         legacy_sha = "d" * 64
         self.registry.register(legacy_sha)
         self.assert_review_error(
