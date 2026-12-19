@@ -112,8 +112,10 @@ class SingulyarReviewWSGI:
         if method == "GET" and path.startswith(package_prefix):
             package_sha = path[len(package_prefix):]
             try:
-                self.ingress._authenticate(headers)
-                package = self.ingress.registry.get_package(package_sha)
+                session = self.ingress._authenticate(headers)
+                package = self.ingress.registry.authorize(
+                    package_sha, session["user_id"], now=self.ingress.clock()
+                )
                 if package is None:
                     status, payload = 404, {"status": "not_found"}
                 else:
@@ -138,7 +140,10 @@ class SingulyarReviewWSGI:
             package_sha = path[len(prefix):]
             try:
                 # Authenticate before exposing whether a package/choice exists.
-                self.ingress._authenticate(headers)
+                session = self.ingress._authenticate(headers)
+                self.ingress.registry.authorize(
+                    package_sha, session["user_id"], now=self.ingress.clock()
+                )
                 choice = self.ingress.stored_choice(package_sha)
                 if choice is None:
                     status, payload = 404, {"status": "not_found"}
