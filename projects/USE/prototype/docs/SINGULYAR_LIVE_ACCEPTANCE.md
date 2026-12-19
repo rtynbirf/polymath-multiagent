@@ -51,6 +51,8 @@ Then explicitly enable the write gate:
 
 ```sh
 export USE_REVIEW_ALLOW_WRITE=YES
+export SINGULYAR_ENVIRONMENT=staging
+export USE_REVIEW_ENVIRONMENT=staging
 python scripts/singulyar_live_acceptance.py --submit-envelope /secure/path/defer-choice.json
 ```
 
