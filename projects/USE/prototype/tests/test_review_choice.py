@@ -433,7 +433,9 @@ class DisciplineSyncTests(ReviewHarness):
 
     def test_pending_d_sync_lists_stuck_receipts(self):
         package2 = package_sha(("owner-1",), review_id="review-choice-pending-2")
-        self.registry.register_package(review_package(("owner-1",), review_id="review-choice-pending-2"))
+        self.registry.register_package(
+            review_package(("owner-1",), review_id="review-choice-pending-2")
+        )
         self.enable_gateway(fail=True)
         _, _, first = self.submit()
         _, _, second = self.submit(choice_envelope(package_sha256=package2))
