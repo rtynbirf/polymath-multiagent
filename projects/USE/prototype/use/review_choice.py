@@ -321,6 +321,12 @@ class ReviewPackageRegistry:
         from .review_package import ReviewPackage
 
         validated = ReviewPackage.from_dict(package).to_dict()
+        if validated.get("authorization") is None:
+            raise ReviewChoiceError(
+                422,
+                "AUTHORIZATION_REQUIRED",
+                "live review packages require an immutable reviewer audience policy",
+            )
         payload_json = json.dumps(validated, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         payload_bytes = payload_json.encode("utf-8")
         sha = hashlib.sha256(payload_bytes).hexdigest()
