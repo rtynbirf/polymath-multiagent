@@ -334,3 +334,11 @@
 - Причина: тест сравнивал два полных ReviewPackage, а builder намеренно генерирует новые candidate IDs при каждом независимом построении.
 - Исправление: сравнение ограничено детерминированным полем `authorization`; генерация candidate IDs не является предметом этого теста.
 - Урок: тестируй конкретный инвариант и отделяй его от независимых случайных/генерируемых полей; не требуй побайтного равенства разных запусков builder без фиксированных ID.
+
+
+## [M-31] Review ingress использовал дублирующий, более слабый Singulyar auth adapter
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: `build_human_review_app` создавал локальный `SingulyarBearerAuthenticator`, который пересылал bearer token в `/api/me`, но не запрещал удалённый HTTP, не ограничивал размер ответа и имел менее строгую обработку upstream ошибок. В репозитории уже существовал защищённый `SingulyarSessionAuthenticator`, но live review path его обходил.
+- Причина: две реализации одной security-critical границы развивались независимо; тесты shared adapter не доказывали, что production WSGI использует именно его.
+- Исправление: legacy имя `SingulyarBearerAuthenticator` стало compatibility alias на `SingulyarSessionAuthenticator`; добавлен интеграционный тест, доказывающий отказ live review app от удалённого HTTP URL.
+- Урок: не дублируй authentication/TLS/secret-handling адаптеры. Production composition должна использовать один проверенный implementation path; тестируй wiring приложения, а не только класс изолированно.
