@@ -18,8 +18,9 @@ class FakeResponse:
         return self
     def __exit__(self, *args):
         return False
-    def read(self):
-        return json.dumps(self.payload).encode()
+    def read(self, size=-1):
+        payload = json.dumps(self.payload).encode()
+        return payload if size < 0 else payload[:size]
 
 
 class SingulyarReviewTests(unittest.TestCase):
@@ -33,6 +34,15 @@ class SingulyarReviewTests(unittest.TestCase):
         self.assertEqual(session["user_id"], "person-42")
         self.assertEqual(calls[0][0], "https://singulyar.example/api/me")
         self.assertEqual(calls[0][1], "Bearer real-session-token")
+
+    def test_composed_review_app_rejects_non_tls_remote_singulyar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "must use HTTPS outside loopback"):
+                build_human_review_app(
+                    database=str(Path(tmp) / "review.sqlite"),
+                    singulyar_base_url="http://singulyar.example",
+                    thinking_model=object(),
+                )
 
 
     def test_composed_app_syncs_choice_to_discipline_and_nemoy(self):
