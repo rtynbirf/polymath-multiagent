@@ -49,7 +49,10 @@ class CanonicalHumanChoiceDurabilityTests(unittest.TestCase):
             transformed = TransformationPipeline(runtime, cas).transform(source.evidence_id, Upper())
             builder = ReviewPackageBuilder(runtime)
             builder.candidate_from_receipt(transformed)
-            package = builder.build(review_id="review-64", run_id="run-64", review_revision=1)
+            package = builder.build(
+                review_id="review-64", run_id="run-64", review_revision=1,
+                authorized_reviewer_subjects=["person-42"],
+            )
             database = root / "review.sqlite"
             registry = ReviewPackageRegistry(database)
             registered = registry.register_package(package.to_dict())
