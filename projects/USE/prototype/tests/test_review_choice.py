@@ -210,7 +210,7 @@ class RegistryBindingTests(ReviewHarness):
     def test_choice_for_unknown_package_is_rejected(self):
         self.assert_review_error(
             lambda: self.submit(choice_envelope(package_sha256="cd" * 32)),
-            404, "PACKAGE_UNKNOWN",
+            404, "REVIEW_NOT_FOUND",
         )
         self.assertEqual(self.receipt_rows(), [])
         self.assertEqual(self.registry.state("cd" * 32), None)
