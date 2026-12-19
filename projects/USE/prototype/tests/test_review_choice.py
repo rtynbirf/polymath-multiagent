@@ -35,7 +35,31 @@ from use.review_choice import (
 from use.transport import validate_cloudevent
 
 SECRET = b"review-choice-ingress-test-secret-0123456789"
-PACKAGE = "ab" * 32
+
+
+def review_package(subjects=("owner-1",), *, revision=1, review_id="review-choice-test"):
+    return {
+        "schema": "singulyar.review.request/1",
+        "review_id": review_id,
+        "review_revision": revision,
+        "run_id": "run-review-choice-test",
+        "source": {"evidence_id": "source-test", "sha256": "a" * 64},
+        "candidates": [],
+        "allowed_actions": ["DEFER"],
+        "authorization": {
+            "schema": "singulyar.review.authorization/1",
+            "reviewer_subjects": list(subjects),
+        },
+    }
+
+
+def package_sha(subjects=("owner-1",), *, revision=1, review_id="review-choice-test"):
+    payload = review_package(subjects, revision=revision, review_id=review_id)
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+PACKAGE = package_sha()
 
 
 class ExplodingStore:
@@ -78,7 +102,7 @@ class ReviewHarness(unittest.TestCase):
         self.cookie, _ = self.authenticator.sign_session("owner-1")
         self.registry = ReviewPackageRegistry(self.database)
         self.build_ingress()
-        self.registry.register(PACKAGE)
+        self.registry.register_package(review_package())
 
     def build_ingress(self, *, authenticator=None, **overrides):
         kwargs = {"cas": self.cas, "discipline_gateway": self.gateway, "clock": lambda: self.now}
@@ -234,8 +258,8 @@ class AuthenticationTests(ReviewHarness):
         self.assertEqual(payload["actor"], "human:owner-1")
         self.assertEqual(payload["receipt"]["actor"], "human:owner-1")
         cookie2, _ = self.authenticator.sign_session("owner-8")
-        package2 = "ee" * 32
-        self.registry.register(package2)
+        package2 = package_sha(("owner-8",), review_id="review-choice-owner-8")
+        self.registry.register_package(review_package(("owner-8",), review_id="review-choice-owner-8"))
         _, _, second = self.submit(choice_envelope(package_sha256=package2), headers=self.headers(cookie=cookie2))
         self.assertEqual(second["receipt"]["actor"], "human:owner-8")
 
@@ -408,8 +432,8 @@ class DisciplineSyncTests(ReviewHarness):
         self.assertEqual(self.ingress.retry_pending_d_sync()["attempted"], 0)
 
     def test_pending_d_sync_lists_stuck_receipts(self):
-        package2 = "cc" * 32
-        self.registry.register(package2)
+        package2 = package_sha(("owner-1",), review_id="review-choice-pending-2")
+        self.registry.register_package(review_package(("owner-1",), review_id="review-choice-pending-2"))
         self.enable_gateway(fail=True)
         _, _, first = self.submit()
         _, _, second = self.submit(choice_envelope(package_sha256=package2))
