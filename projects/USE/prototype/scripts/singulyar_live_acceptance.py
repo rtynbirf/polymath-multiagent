@@ -133,6 +133,8 @@ def main() -> int:
             if os.environ.get("USE_REVIEW_ALLOW_WRITE") != "YES":
                 raise ProbeError("write mode requires USE_REVIEW_ALLOW_WRITE=YES")
             envelope = json.loads(args.submit_envelope.read_text(encoding="utf-8"))
+            if "DEFER" not in package.get("allowed_actions", []):
+                raise ProbeError("staging package does not permit the DEFER action")
             if not isinstance(envelope, dict) or envelope.get("action") != "DEFER":
                 raise ProbeError("live acceptance write is restricted to a DEFER HumanChoice")
             if envelope.get("actor_ref") != "person:" + expected_user:
