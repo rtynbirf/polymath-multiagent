@@ -206,7 +206,6 @@ class SingulyarReviewTests(unittest.TestCase):
             def state(self):
                 return {"ledger_head": "c" * 64, "claims": [], "evidence_count": 0, "conflicts": []}
         with tempfile.TemporaryDirectory() as tmp:
-            discipline_events = []
             witnesses = []
             def nemoy_append(snapshot, finding_id):
                 witness = {"finding_id": finding_id, "observation": snapshot, "truth_attested": False}
@@ -287,9 +286,13 @@ class SingulyarReviewTests(unittest.TestCase):
             self.assertTrue(status.startswith("202"))
             self.assertEqual(accepted["receipt"]["authorization_policy"], "singulyar.review.authorization/1")
             self.assertEqual(accepted["receipt"]["authorization_subject"], "reviewer-a")
-            receipt_count = len(app.ingress._connect().execute(
-                "SELECT choice_id FROM human_choice_receipts"
-            ).fetchall())
+            def receipt_count():
+                db = app.ingress._connect()
+                try:
+                    return db.execute("SELECT COUNT(*) FROM human_choice_receipts").fetchone()[0]
+                finally:
+                    db.close()
+            before_receipts = receipt_count()
             discipline_count = len(app.ingress.discipline_gateway.model.store.events())
             witness_count = len(witnesses)
             event_b = dict(event, choice_id="choice-reviewer-b", idempotency_key="idempotency-reviewer-b",
@@ -304,9 +307,7 @@ class SingulyarReviewTests(unittest.TestCase):
                 "GET", "/v1/human-choices/choice-reviewer-a", "Bearer reviewer-b"
             )
             self.assertEqual(status, "404 Not Found")
-            self.assertEqual(len(app.ingress._connect().execute(
-                "SELECT choice_id FROM human_choice_receipts"
-            ).fetchall()), receipt_count)
+            self.assertEqual(receipt_count(), before_receipts)
             self.assertEqual(len(app.ingress.discipline_gateway.model.store.events()), discipline_count)
             self.assertEqual(len(witnesses), witness_count)
 
