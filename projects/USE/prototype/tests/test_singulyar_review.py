@@ -51,7 +51,11 @@ class SingulyarReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             witnesses = []
             def nemoy_append(snapshot, finding_id):
-                witness = {"finding_id": finding_id, "observation": snapshot, "truth_attested": False}
+                witness = {
+                    "finding_id": finding_id,
+                    "observation": snapshot,
+                    "truth_attested": False,
+                }
                 witnesses.append(witness)
                 return {"record": witness, "truth_attested": False}
             app = build_human_review_app(
@@ -275,7 +279,8 @@ class SingulyarReviewTests(unittest.TestCase):
             self.assertEqual(status, "404 Not Found")
             db = app.ingress._connect()
             try:
-                self.assertEqual(db.execute("SELECT COUNT(*) FROM review_receipts").fetchone()[0], 0)
+                count = db.execute("SELECT COUNT(*) FROM review_receipts").fetchone()[0]
+                self.assertEqual(count, 0)
             finally:
                 db.close()
             status, found = call("GET", "/v1/review-packages/" + package_sha, "Bearer reviewer-a")
@@ -304,7 +309,10 @@ class SingulyarReviewTests(unittest.TestCase):
             raw = json.dumps(event, separators=(",", ":")).encode()
             status, accepted = call("POST", "/v1/human-choices", "Bearer reviewer-a", raw)
             self.assertTrue(status.startswith("202"))
-            self.assertEqual(accepted["receipt"]["authorization_policy"], "singulyar.review.authorization/1")
+            self.assertEqual(
+                accepted["receipt"]["authorization_policy"],
+                "singulyar.review.authorization/1",
+            )
             self.assertEqual(accepted["receipt"]["authorization_subject"], "reviewer-a")
             def receipt_count():
                 db = app.ingress._connect()
@@ -315,8 +323,12 @@ class SingulyarReviewTests(unittest.TestCase):
             before_receipts = receipt_count()
             discipline_count = len(app.ingress.discipline_gateway.model.store.events())
             witness_count = len(witnesses)
-            event_b = dict(event, choice_id="choice-reviewer-b", idempotency_key="idempotency-reviewer-b",
-                           actor_ref="person:reviewer-b")
+            event_b = dict(
+                event,
+                choice_id="choice-reviewer-b",
+                idempotency_key="idempotency-reviewer-b",
+                actor_ref="person:reviewer-b",
+            )
             denied_status, denied = call(
                 "POST", "/v1/human-choices", "Bearer reviewer-b",
                 json.dumps(event_b, separators=(",", ":")).encode(),
@@ -328,7 +340,10 @@ class SingulyarReviewTests(unittest.TestCase):
             )
             self.assertEqual(status, "404 Not Found")
             self.assertEqual(receipt_count(), before_receipts)
-            self.assertEqual(len(app.ingress.discipline_gateway.model.store.events()), discipline_count)
+            self.assertEqual(
+                len(app.ingress.discipline_gateway.model.store.events()),
+                discipline_count,
+            )
             self.assertEqual(len(witnesses), witness_count)
 
 
