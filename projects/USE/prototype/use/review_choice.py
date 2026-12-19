@@ -396,27 +396,6 @@ class ReviewPackageRegistry:
                 raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
         return package
 
-    def find_package_by_review_id(self, review_id: str) -> tuple[str, dict]:
-        """Resolve exactly one immutable package by review_id without exposing misses."""
-        if not isinstance(review_id, str) or not review_id:
-            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
-        db = self._connect()
-        try:
-            rows = db.execute(
-                "SELECT package_sha256 FROM review_package_payloads ORDER BY package_sha256"
-            ).fetchall()
-        finally:
-            db.close()
-        matches = []
-        for row in rows:
-            package_sha = row["package_sha256"]
-            package = self.get_package(package_sha)
-            if package is not None and package.get("review_id") == review_id:
-                matches.append((package_sha, package))
-        if len(matches) != 1:
-            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
-        return matches[0]
-
     def fetch(self, db: sqlite3.Connection, package_sha256: str) -> sqlite3.Row | None:
         return db.execute(
             "SELECT package_sha256,revision,status,registered_at,updated_at,terminal_choice_id"
@@ -1096,16 +1075,17 @@ class ReviewDecisionIngress:
         db = self._connect()
         try:
             row = db.execute(
-                "SELECT event_json,review_id FROM human_choice_receipts WHERE choice_id=?",
+                "SELECT event_json FROM human_choice_receipts WHERE choice_id=?",
                 (choice_id,),
             ).fetchone()
         finally:
             db.close()
         if row is None:
             raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
-        package_sha, _ = self.registry.find_package_by_review_id(row["review_id"])
+        receipt = json.loads(bytes(row["event_json"]).decode("utf-8"))
+        package_sha = receipt.get("package_sha256")
         self.registry.authorize(package_sha, session["user_id"], now=self.clock())
-        return json.loads(bytes(row["event_json"]).decode("utf-8"))
+        return receipt
 
     def replay(self, headers: dict[str, str], body: bytes) -> tuple[int, dict[str, str], dict[str, Any]]:
         """Read-only recovery view of the stored decision for one exact payload.
