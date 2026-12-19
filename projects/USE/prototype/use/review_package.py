@@ -276,14 +276,23 @@ class ReviewAuthorization:
     def __post_init__(self) -> None:
         if self.schema != "singulyar.review.authorization/1":
             raise ReviewPackageError("unsupported review authorization policy")
-        if not isinstance(self.reviewer_subjects, tuple) or not self.reviewer_subjects:
-            raise ReviewPackageError("authorization reviewer_subjects must be a non-empty tuple")
+        if (
+            not isinstance(self.reviewer_subjects, tuple)
+            or not self.reviewer_subjects
+            or len(self.reviewer_subjects) > 100
+        ):
+            raise ReviewPackageError(
+                "authorization reviewer_subjects must contain 1 to 100 subjects"
+            )
         if any(
-            not isinstance(subject, str) or not subject.strip()
+            not isinstance(subject, str)
+            or not subject
+            or subject != subject.strip()
+            or len(subject) > 256
             for subject in self.reviewer_subjects
         ):
             raise ReviewPackageError(
-                "authorization reviewer_subjects must contain non-empty strings"
+                "authorization reviewer_subjects must contain trimmed strings up to 256 chars"
             )
         if len(set(self.reviewer_subjects)) != len(self.reviewer_subjects):
             raise ReviewPackageError("authorization reviewer_subjects must be unique")
