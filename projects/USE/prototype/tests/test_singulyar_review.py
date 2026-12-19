@@ -258,6 +258,26 @@ class SingulyarReviewTests(unittest.TestCase):
                 def start_response(status, headers): captured["status"] = status
                 payload = b"".join(app(environ, start_response))
                 return captured["status"], json.loads(payload) if payload else {}
+            status, _ = call(
+                "POST", "/v1/review-decisions", "Bearer reviewer-b",
+                json.dumps({
+                    "schema": "singulyar.review.choice/1",
+                    "package_sha256": package_sha,
+                    "revision": 1,
+                    "action": "APPROVE",
+                    "note": None,
+                }, separators=(",", ":")).encode(),
+            )
+            self.assertEqual(status, "404 Not Found")
+            status, _ = call(
+                "GET", "/v1/review-decisions/" + package_sha, "Bearer reviewer-b"
+            )
+            self.assertEqual(status, "404 Not Found")
+            db = app.ingress._connect()
+            try:
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM review_receipts").fetchone()[0], 0)
+            finally:
+                db.close()
             status, found = call("GET", "/v1/review-packages/" + package_sha, "Bearer reviewer-a")
             self.assertEqual(status, "200 OK")
             self.assertEqual(found["package"]["review_id"], "review-two-users")
