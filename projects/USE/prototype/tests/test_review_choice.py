@@ -207,6 +207,30 @@ class RegistryBindingTests(ReviewHarness):
                 422, "PACKAGE_SHA_INVALID",
             )
 
+    def test_authorization_fails_closed_for_wrong_subject_missing_policy_and_expiry(self):
+        self.assert_review_error(
+            lambda: self.registry.authorize(PACKAGE, "owner-2", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        unscoped = review_package(review_id="review-without-audience")
+        del unscoped["authorization"]
+        unscoped_sha = self.registry.register_package(unscoped)["package_sha256"]
+        self.assert_review_error(
+            lambda: self.registry.authorize(unscoped_sha, "owner-1", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        expired = review_package(review_id="review-expired")
+        expired["expires_at"] = "2026-12-18T00:00:00Z"
+        expired_sha = self.registry.register_package(expired)["package_sha256"]
+        self.assert_review_error(
+            lambda: self.registry.authorize(expired_sha, "owner-1", now=self.now),
+            404, "REVIEW_NOT_FOUND",
+        )
+        self.assertEqual(
+            self.registry.authorize(PACKAGE, "owner-1", now=self.now)["review_id"],
+            "review-choice-test",
+        )
+
     def test_choice_for_unknown_package_is_rejected(self):
         self.assert_review_error(
             lambda: self.submit(choice_envelope(package_sha256="cd" * 32)),
@@ -273,6 +297,8 @@ class IdempotencyTests(ReviewHarness):
         self.assertEqual(receipt["action"], "APPROVE")
         self.assertEqual(receipt["package_sha256"], PACKAGE)
         self.assertEqual(receipt["d_sync_status"], "NOT_CONFIGURED")
+        self.assertEqual(receipt["authorization_policy"], "singulyar.review.authorization/1")
+        self.assertEqual(receipt["authorization_subject"], "owner-1")
         self.assertIsNone(receipt["edited_text_sha256"])
         self.assertEqual(self.registry.state(PACKAGE), {"package_sha256": PACKAGE, "revision": 1, "status": "closed"})
         self.assertEqual(len(self.receipt_rows()), 1)
