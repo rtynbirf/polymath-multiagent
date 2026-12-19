@@ -40,6 +40,7 @@ import re
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -221,6 +222,8 @@ class ReviewDecisionReceipt:
     payload_sha256: str
     identity_sha256: str
     received_at: float
+    authorization_policy: str | None = None
+    authorization_subject: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -366,6 +369,53 @@ class ReviewPackageRegistry:
             return ReviewPackage.from_dict(json.loads(raw.decode("utf-8"))).to_dict()
         finally:
             db.close()
+
+    def authorize(self, package_sha256: str, user_id: str, *, now: float | None = None) -> dict:
+        """Enforce the immutable package audience and expiry; hide denial vs absence."""
+        package = self.get_package(package_sha256)
+        if package is None:
+            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        authorization = package.get("authorization")
+        if (
+            not isinstance(user_id, str)
+            or not user_id
+            or not isinstance(authorization, dict)
+            or authorization.get("schema") != "singulyar.review.authorization/1"
+            or user_id not in authorization.get("reviewer_subjects", [])
+        ):
+            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        expires_at = package.get("expires_at")
+        if expires_at is not None:
+            try:
+                expiry = datetime.strptime(expires_at, "%Y-%m-%dT%H:%M:%SZ").replace(
+                    tzinfo=timezone.utc
+                ).timestamp()
+            except (TypeError, ValueError):
+                raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable") from None
+            if expiry <= (time.time() if now is None else now):
+                raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        return package
+
+    def find_package_by_review_id(self, review_id: str) -> tuple[str, dict]:
+        """Resolve exactly one immutable package by review_id without exposing misses."""
+        if not isinstance(review_id, str) or not review_id:
+            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        db = self._connect()
+        try:
+            rows = db.execute(
+                "SELECT package_sha256 FROM review_package_payloads ORDER BY package_sha256"
+            ).fetchall()
+        finally:
+            db.close()
+        matches = []
+        for row in rows:
+            package_sha = row["package_sha256"]
+            package = self.get_package(package_sha)
+            if package is not None and package.get("review_id") == review_id:
+                matches.append((package_sha, package))
+        if len(matches) != 1:
+            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        return matches[0]
 
     def fetch(self, db: sqlite3.Connection, package_sha256: str) -> sqlite3.Row | None:
         return db.execute(
@@ -696,7 +746,8 @@ class ReviewDecisionIngress:
         """
         normalized = {str(key).lower(): str(value) for key, value in headers.items()}
         # 1. Authenticate first; the actor is bound from the session only.
-        actor = self._authenticate(normalized)["actor"]
+        session = self._authenticate(normalized)
+        actor = session["actor"]
         # 2. Bounded payload guard before any parsing work.
         if not isinstance(body, (bytes, bytearray)):
             raise ReviewChoiceError(400, "BODY_INVALID", "body must be raw bytes")
@@ -706,6 +757,9 @@ class ReviewDecisionIngress:
                 413, "BODY_TOO_LARGE", "review choice exceeds the configured payload limit"
             )
         choice, payload_sha256, identity_sha256 = self._parse_choice(bytes(body), actor)
+        authorized_package = self.registry.authorize(
+            choice.package_sha256, session["user_id"], now=self.clock()
+        )
         db = self._connect()
         try:
             db.execute("BEGIN IMMEDIATE")
@@ -783,6 +837,8 @@ class ReviewDecisionIngress:
                 payload_sha256=payload_sha256,
                 identity_sha256=identity_sha256,
                 received_at=self.clock(),
+                authorization_policy=authorized_package["authorization"]["schema"],
+                authorization_subject=session["user_id"],
             )
             # 7. Write-ahead commit: the receipt is durable before any return
             #    and before any downstream effect is attempted.
@@ -868,13 +924,10 @@ class ReviewDecisionIngress:
                         package_matches.append((row["package_sha256"], candidate))
             finally:
                 db.close()
-            if not package_matches:
-                raise ReviewChoiceError(404, "REVIEW_PACKAGE_UNKNOWN",
-                                        "no immutable ReviewPackage matches review_id")
             if len(package_matches) != 1:
-                raise ReviewChoiceError(409, "REVIEW_PACKAGE_AMBIGUOUS",
-                                        "review_id resolves to multiple immutable packages")
+                raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
             package_sha, package = package_matches[0]
+            package = self.registry.authorize(package_sha, session["user_id"], now=self.clock())
             event = validate_human_choice(
                 envelope, package, authenticated_actor_ref=actor_ref
             )
@@ -907,6 +960,8 @@ class ReviewDecisionIngress:
                     "package_sha256": package_sha,
                     "payload_sha256": payload_sha,
                     "actor_ref": actor_ref,
+                    "authorization_policy": package["authorization"]["schema"],
+                    "authorization_subject": session["user_id"],
                     "discipline_status": discipline_status,
                     "discipline_ref": None,
                     "nemoy_status": "PENDING" if self.discipline_gateway else "NOT_CONFIGURED",
@@ -1041,12 +1096,15 @@ class ReviewDecisionIngress:
         db = self._connect()
         try:
             row = db.execute(
-                "SELECT event_json FROM human_choice_receipts WHERE choice_id=?", (choice_id,)
+                "SELECT event_json,review_id FROM human_choice_receipts WHERE choice_id=?", (choice_id,)
             ).fetchone()
         finally:
             db.close()
         if row is None:
-            raise ReviewChoiceError(404, "CHOICE_NOT_RECORDED", "choice_id is not present")
+            raise ReviewChoiceError(404, "REVIEW_NOT_FOUND", "review is unavailable")
+        package_sha, _ = self.registry.find_package_by_review_id(row["review_id"])
+        session = self._authenticate({str(k).lower(): str(v) for k, v in headers.items()})
+        self.registry.authorize(package_sha, session["user_id"], now=self.clock())
         return json.loads(bytes(row["event_json"]).decode("utf-8"))
 
     def replay(self, headers: dict[str, str], body: bytes) -> tuple[int, dict[str, str], dict[str, Any]]:
@@ -1057,12 +1115,14 @@ class ReviewDecisionIngress:
         Performs no writes.
         """
         normalized = {str(key).lower(): str(value) for key, value in headers.items()}
-        actor = self._authenticate(normalized)["actor"]
+        session = self._authenticate(normalized)
+        actor = session["actor"]
         if not isinstance(body, (bytes, bytearray)):
             raise ReviewChoiceError(400, "BODY_INVALID", "body must be raw bytes")
         if len(body) > self.max_body_bytes:
             raise ReviewChoiceError(413, "BODY_TOO_LARGE", "review choice exceeds the configured payload limit")
         choice, payload_sha256, identity_sha256 = self._parse_choice(bytes(body), actor)
+        self.registry.authorize(choice.package_sha256, session["user_id"], now=self.clock())
         db = self._connect()
         try:
             row = db.execute(
