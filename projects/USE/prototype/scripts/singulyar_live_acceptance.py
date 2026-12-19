@@ -84,7 +84,10 @@ def _require_status(status: int, expected: int, label: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--submit-envelope", type=Path, help="opt-in staging write: submit one DEFER HumanChoice")
+    parser.add_argument("--choice-id", help="read back an existing receipt (e.g. after a service restart)")
     args = parser.parse_args()
+    if args.submit_envelope and args.choice_id:
+        parser.error("--submit-envelope and --choice-id are mutually exclusive")
 
     try:
         singulyar = _origin(os.environ["SINGULYAR_BASE_URL"], "SINGULYAR_BASE_URL")
@@ -145,14 +148,40 @@ def main() -> int:
                 raise ProbeError("HumanChoice submission returned no durable receipt id")
             status, readback = _request(use + "/v1/human-choices/" + choice_id, reviewer_token)
             _require_status(status, 200, "assigned reviewer receipt readback")
-            if readback.get("receipt", {}).get("choice_id") != choice_id:
+            stored_receipt = readback.get("receipt") if isinstance(readback, dict) else None
+            if not isinstance(stored_receipt, dict) or stored_receipt.get("choice_id") != choice_id:
                 raise ProbeError("receipt readback did not match submitted choice_id")
-            print("PASS: real HumanChoice submit and durable receipt readback")
+            if (
+                stored_receipt.get("discipline_status") != "SYNCED"
+                or not stored_receipt.get("discipline_ref")
+                or stored_receipt.get("nemoy_status") != "WITNESSED"
+                or not stored_receipt.get("nemoy_ref")
+            ):
+                raise ProbeError("HumanChoice is durable but Discipline/Nemoy are not both confirmed")
+            print("PASS: HumanChoice submit, Discipline sync, Nemoy witness, and receipt readback")
 
             if outsider_token:
                 status, _ = _request(use + "/v1/human-choices/" + choice_id, outsider_token)
                 _require_status(status, 404, "unassigned reviewer receipt readback")
                 print("PASS: unrelated authenticated user cannot replay the receipt")
+        elif args.choice_id:
+            status, readback = _request(use + "/v1/human-choices/" + args.choice_id, reviewer_token)
+            _require_status(status, 200, "post-restart receipt readback")
+            stored_receipt = readback.get("receipt") if isinstance(readback, dict) else None
+            if not isinstance(stored_receipt, dict) or stored_receipt.get("choice_id") != args.choice_id:
+                raise ProbeError("post-restart receipt readback did not match choice_id")
+            if (
+                stored_receipt.get("discipline_status") != "SYNCED"
+                or not stored_receipt.get("discipline_ref")
+                or stored_receipt.get("nemoy_status") != "WITNESSED"
+                or not stored_receipt.get("nemoy_ref")
+            ):
+                raise ProbeError("post-restart receipt lost Discipline/Nemoy confirmation")
+            print("PASS: receipt and both peer references survived service restart")
+            if outsider_token:
+                status, _ = _request(use + "/v1/human-choices/" + args.choice_id, outsider_token)
+                _require_status(status, 404, "post-restart unassigned reviewer receipt readback")
+                print("PASS: unrelated authenticated user remains unable to replay the receipt")
         else:
             print("INFO: read-only mode; no HumanChoice or peer side effects were created")
 
