@@ -132,6 +132,11 @@ def main() -> int:
         if args.submit_envelope:
             if os.environ.get("USE_REVIEW_ALLOW_WRITE") != "YES":
                 raise ProbeError("write mode requires USE_REVIEW_ALLOW_WRITE=YES")
+            if (
+                os.environ.get("SINGULYAR_ENVIRONMENT") != "staging"
+                or os.environ.get("USE_REVIEW_ENVIRONMENT") != "staging"
+            ):
+                raise ProbeError("write mode is restricted to explicitly marked staging environments")
             envelope = json.loads(args.submit_envelope.read_text(encoding="utf-8"))
             if "DEFER" not in package.get("allowed_actions", []):
                 raise ProbeError("staging package does not permit the DEFER action")
