@@ -342,3 +342,11 @@
 - Причина: две реализации одной security-critical границы развивались независимо; тесты shared adapter не доказывали, что production WSGI использует именно его.
 - Исправление: legacy имя `SingulyarBearerAuthenticator` стало compatibility alias на `SingulyarSessionAuthenticator`; добавлен интеграционный тест, доказывающий отказ live review app от удалённого HTTP URL.
 - Урок: не дублируй authentication/TLS/secret-handling адаптеры. Production composition должна использовать один проверенный implementation path; тестируй wiring приложения, а не только класс изолированно.
+
+
+## [M-32] HTTPS base URL не защищал bearer token от HTTP redirect
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: Singulyar auth adapter проверял HTTPS для удалённого base URL, но стандартный urllib opener мог автоматически следовать redirect; credential-bearing запрос потенциально уходил на другой host или HTTP target. URL также допускал встроенные username/password.
+- Причина: TLS проверялся только для исходного URL, а не для всей цепочки переходов; default redirect behavior библиотеки не был отключён.
+- Исправление: production opener использует `HTTPRedirectHandler`, который не создаёт redirect request; URL с embedded credentials отклоняется. Добавлены тесты на запрет redirect и встроенных credentials.
+- Урок: bearer credential никогда не должен автоматически следовать за redirect. TLS — свойство каждого сетевого hop; для auth endpoints безопаснее отказать в redirect и потребовать явную конфигурацию конечного HTTPS URL.
