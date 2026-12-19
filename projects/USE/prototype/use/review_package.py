@@ -278,8 +278,13 @@ class ReviewAuthorization:
             raise ReviewPackageError("unsupported review authorization policy")
         if not isinstance(self.reviewer_subjects, tuple) or not self.reviewer_subjects:
             raise ReviewPackageError("authorization reviewer_subjects must be a non-empty tuple")
-        if any(not isinstance(subject, str) or not subject.strip() for subject in self.reviewer_subjects):
-            raise ReviewPackageError("authorization reviewer_subjects must contain non-empty strings")
+        if any(
+            not isinstance(subject, str) or not subject.strip()
+            for subject in self.reviewer_subjects
+        ):
+            raise ReviewPackageError(
+                "authorization reviewer_subjects must contain non-empty strings"
+            )
         if len(set(self.reviewer_subjects)) != len(self.reviewer_subjects):
             raise ReviewPackageError("authorization reviewer_subjects must be unique")
 
@@ -290,7 +295,9 @@ class ReviewAuthorization:
     def from_dict(cls, data: Any) -> "ReviewAuthorization":
         _require_object(data, "authorization")
         if set(data) != {"schema", "reviewer_subjects"}:
-            raise ReviewPackageError("authorization fields must be exactly schema and reviewer_subjects")
+            raise ReviewPackageError(
+                "authorization fields must be exactly schema and reviewer_subjects"
+            )
         if data.get("schema") != "singulyar.review.authorization/1":
             raise ReviewPackageError("unsupported review authorization policy")
         subjects = data.get("reviewer_subjects")
@@ -358,7 +365,9 @@ class ReviewPackage:
             _require_timestamp(self.expires_at, "expires_at")
         if self.authorization_scope is not None:
             _require_non_empty_str(self.authorization_scope, "authorization_scope")
-        if self.authorization is not None and not isinstance(self.authorization, ReviewAuthorization):
+        if self.authorization is not None and not isinstance(
+            self.authorization, ReviewAuthorization
+        ):
             raise ReviewPackageError("authorization must be a ReviewAuthorization")
         # Canonical ordering (frozen dataclass: explicit in-place freeze).
         object.__setattr__(self, "allowed_actions", tuple(sorted(self.allowed_actions)))
