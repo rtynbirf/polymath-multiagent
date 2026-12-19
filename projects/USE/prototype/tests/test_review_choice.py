@@ -214,9 +214,12 @@ class RegistryBindingTests(ReviewHarness):
         )
         unscoped = review_package(review_id="review-without-audience")
         del unscoped["authorization"]
-        unscoped_sha = self.registry.register_package(unscoped)["package_sha256"]
+        with self.assertRaisesRegex(ReviewChoiceError, "AUTHORIZATION_REQUIRED"):
+            self.registry.register_package(unscoped)
+        legacy_sha = "d" * 64
+        self.registry.register(legacy_sha)
         self.assert_review_error(
-            lambda: self.registry.authorize(unscoped_sha, "owner-1", now=self.now),
+            lambda: self.registry.authorize(legacy_sha, "owner-1", now=self.now),
             404, "REVIEW_NOT_FOUND",
         )
         expired = review_package(review_id="review-expired")
