@@ -1096,7 +1096,8 @@ class ReviewDecisionIngress:
         db = self._connect()
         try:
             row = db.execute(
-                "SELECT event_json,review_id FROM human_choice_receipts WHERE choice_id=?", (choice_id,)
+                "SELECT event_json,review_id FROM human_choice_receipts WHERE choice_id=?",
+                (choice_id,),
             ).fetchone()
         finally:
             db.close()
