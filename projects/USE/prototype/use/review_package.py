@@ -114,6 +114,7 @@ _PACKAGE_OPTIONAL = (
     "evaluation_records",
     "expires_at",
     "authorization_scope",
+    "authorization",
 )
 _SOURCE_REQUIRED = ("evidence_id", "sha256")
 _SOURCE_OPTIONAL = ("language", "edition_ref")
@@ -266,6 +267,39 @@ def _validate_source(source: dict) -> None:
 
 
 @dataclass(frozen=True)
+class ReviewAuthorization:
+    """Immutable, versioned audience policy bound into the ReviewPackage hash."""
+
+    reviewer_subjects: tuple[str, ...]
+    schema: str = "singulyar.review.authorization/1"
+
+    def __post_init__(self) -> None:
+        if self.schema != "singulyar.review.authorization/1":
+            raise ReviewPackageError("unsupported review authorization policy")
+        if not isinstance(self.reviewer_subjects, tuple) or not self.reviewer_subjects:
+            raise ReviewPackageError("authorization reviewer_subjects must be a non-empty tuple")
+        if any(not isinstance(subject, str) or not subject.strip() for subject in self.reviewer_subjects):
+            raise ReviewPackageError("authorization reviewer_subjects must contain non-empty strings")
+        if len(set(self.reviewer_subjects)) != len(self.reviewer_subjects):
+            raise ReviewPackageError("authorization reviewer_subjects must be unique")
+
+    def to_dict(self) -> dict:
+        return {"schema": self.schema, "reviewer_subjects": list(self.reviewer_subjects)}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "ReviewAuthorization":
+        _require_object(data, "authorization")
+        if set(data) != {"schema", "reviewer_subjects"}:
+            raise ReviewPackageError("authorization fields must be exactly schema and reviewer_subjects")
+        if data.get("schema") != "singulyar.review.authorization/1":
+            raise ReviewPackageError("unsupported review authorization policy")
+        subjects = data.get("reviewer_subjects")
+        if not isinstance(subjects, list) or not subjects:
+            raise ReviewPackageError("authorization reviewer_subjects must be a non-empty list")
+        return cls(reviewer_subjects=tuple(subjects), schema=data["schema"])
+
+
+@dataclass(frozen=True)
 class ReviewPackage:
     """Frozen TZ §6.1 review request; to_dict/from_dict are the wire contract.
 
@@ -290,6 +324,7 @@ class ReviewPackage:
     evaluation_records: tuple[dict, ...] | None = None
     expires_at: str | None = None
     authorization_scope: str | None = None
+    authorization: ReviewAuthorization | None = None
 
     def __post_init__(self) -> None:
         _require_non_empty_str(self.review_id, "review_id")
@@ -323,6 +358,8 @@ class ReviewPackage:
             _require_timestamp(self.expires_at, "expires_at")
         if self.authorization_scope is not None:
             _require_non_empty_str(self.authorization_scope, "authorization_scope")
+        if self.authorization is not None and not isinstance(self.authorization, ReviewAuthorization):
+            raise ReviewPackageError("authorization must be a ReviewAuthorization")
         # Canonical ordering (frozen dataclass: explicit in-place freeze).
         object.__setattr__(self, "allowed_actions", tuple(sorted(self.allowed_actions)))
         object.__setattr__(
@@ -356,6 +393,8 @@ class ReviewPackage:
             out["expires_at"] = self.expires_at
         if self.authorization_scope is not None:
             out["authorization_scope"] = self.authorization_scope
+        if self.authorization is not None:
+            out["authorization"] = self.authorization.to_dict()
         return out
 
     @classmethod
@@ -397,6 +436,10 @@ class ReviewPackage:
             _require_timestamp(data["expires_at"], "expires_at")
         if data.get("authorization_scope") is not None:
             _require_non_empty_str(data["authorization_scope"], "authorization_scope")
+        authorization = (
+            ReviewAuthorization.from_dict(data["authorization"])
+            if data.get("authorization") is not None else None
+        )
         candidates = tuple(ReviewCandidate.from_dict(item) for item in data["candidates"])
         return cls(
             review_id=data["review_id"],
@@ -412,6 +455,7 @@ class ReviewPackage:
             },
             expires_at=data.get("expires_at"),
             authorization_scope=data.get("authorization_scope"),
+            authorization=authorization,
         )
 
 
@@ -574,6 +618,7 @@ class ReviewPackageBuilder:
         allowed_actions: Any = None,
         expires_at: str | None = None,
         authorization_scope: str | None = None,
+        authorized_reviewer_subjects: Any = None,
     ) -> ReviewPackage:
         """Freeze the accumulated candidates into the TZ §6.1 wire contract.
 
@@ -604,6 +649,10 @@ class ReviewPackageBuilder:
             _require_timestamp(expires_at, "expires_at")
         if authorization_scope is not None:
             _require_non_empty_str(authorization_scope, "authorization_scope")
+        if authorized_reviewer_subjects is not None:
+            _require_string_list(authorized_reviewer_subjects, "authorized_reviewer_subjects")
+            if not authorized_reviewer_subjects:
+                raise ReviewPackageError("authorized_reviewer_subjects must not be empty")
         if not self._candidates:
             raise ReviewPackageError(
                 "review package has no candidates; refusing to invent one"
@@ -665,6 +714,10 @@ class ReviewPackageBuilder:
             ),
             expires_at=expires_at,
             authorization_scope=authorization_scope,
+            authorization=(
+                ReviewAuthorization(tuple(authorized_reviewer_subjects))
+                if authorized_reviewer_subjects is not None else None
+            ),
         )
 
 
