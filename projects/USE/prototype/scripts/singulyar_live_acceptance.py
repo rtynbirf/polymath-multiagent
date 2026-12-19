@@ -109,9 +109,11 @@ def main() -> int:
         status, package_result = _request(use + "/v1/review-packages/" + package_sha, reviewer_token)
         _require_status(status, 200, "assigned reviewer package read")
         package = package_result.get("package") if isinstance(package_result, dict) else None
-        if not isinstance(package, dict) or package.get("authorization", {}).get("schema") != "singulyar.review.authorization/1":
+        audience = package.get("authorization") if isinstance(package, dict) else None
+        if not isinstance(audience, dict) or audience.get("schema") != "singulyar.review.authorization/1":
             raise ProbeError("review package is missing the versioned reviewer audience")
-        if expected_user not in package["authorization"].get("reviewer_subjects", []):
+        subjects = audience.get("reviewer_subjects")
+        if not isinstance(subjects, list) or expected_user not in subjects:
             raise ProbeError("expected reviewer is not in the package audience")
         print("PASS: assigned reviewer can read the immutable ReviewPackage")
 
