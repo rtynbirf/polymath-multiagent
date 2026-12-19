@@ -660,6 +660,37 @@ class TestReviewPackage(unittest.TestCase):
         with self.assertRaisesRegex(ReviewPackageError, "RFC3339"):
             ReviewPackage.from_dict(tampered)
 
+
+    def test_versioned_reviewer_audience_is_immutable_and_schema_validated(self):
+        package = self._package(
+            authorized_reviewer_subjects=["singulyar-user-42", "singulyar-user-7"]
+        )
+        wire = package.to_dict()
+        self.assertEqual(
+            wire["authorization"],
+            {
+                "schema": "singulyar.review.authorization/1",
+                "reviewer_subjects": ["singulyar-user-42", "singulyar-user-7"],
+            },
+        )
+        self.assertEqual(
+            ReviewPackage.from_dict(wire).to_dict(),
+            wire,
+        )
+        self.assertEqual(_validate(wire, load_review_package_schema()), [])
+        duplicate = copy.deepcopy(wire)
+        duplicate["authorization"]["reviewer_subjects"] = ["same", "same"]
+        with self.assertRaisesRegex(ReviewPackageError, "must be unique"):
+            ReviewPackage.from_dict(duplicate)
+        missing_audience = copy.deepcopy(wire)
+        missing_audience["authorization"]["reviewer_subjects"] = []
+        with self.assertRaisesRegex(ReviewPackageError, "non-empty list"):
+            ReviewPackage.from_dict(missing_audience)
+        unsupported = copy.deepcopy(wire)
+        unsupported["authorization"]["schema"] = "singulyar.review.authorization/0"
+        with self.assertRaisesRegex(ReviewPackageError, "unsupported review authorization"):
+            ReviewPackage.from_dict(unsupported)
+
     # 16. Package exports and contract constants.
     def test_package_exports_and_constants(self):
         import use
