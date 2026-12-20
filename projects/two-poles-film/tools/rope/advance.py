@@ -24,7 +24,8 @@ PROJ = HERE.parent.parent
 ROOT = PROJ.parent.parent
 DOCX = PROJ / "scenario" / "Два_полюса_упорядочивания_знаний_v1.1.docx"
 ALLOWED = ("projects/two-poles-film/", ".github/workflows/film-advance.yml",
-           "tests/test_film_levels.py", "MISTAKES.md")
+           "tests/test_film_levels.py", "MISTAKES.md",
+           "dm/ledger.jsonl", "dm/state.json")  # dm/* — служебное состояние автоматики дома
 BEATS = {"rope_is_one", "two_ends", "star_needs_both", "knot_after_try", "new_shelf"}
 
 
