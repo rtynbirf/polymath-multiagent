@@ -479,3 +479,17 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
 - Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
+
+
+---
+
+## 2026-12-27 · USE-057 initial implementation — semantic span comparison
+
+- **Branch:** `agent/use-057-semantic-span-audit-20261227`.
+- **Implementation commit:** `ddece5261915b3e5c0d20b54d01ab76fe45aba8c` (task claim is in its parent lineage).
+- **Added:** `prototype/use/semantic_audit.py` — versioned, deterministic comparator over separately supplied source/target proposition annotations. Exact artifact SHA-256 + Unicode-codepoint span + quote SHA-256 validation; field comparison for event, relation, participants/roles, polarity, modality, quantities/units and temporal facts; additions/omissions require the opposite annotation's declared COMPLETE coverage.
+- **Honesty boundaries:** incomplete coverage and unspecified fields yield UNKNOWN; a declared COMPLETE value is not independently verified; annotation IDs do not prove independence; report explicitly returns `NOT_ESTABLISHED_BY_THIS_COMPARATOR`. The module does not parse text, invent RUVSON line labels, or claim semantic truth.
+- **Tests:** `prototype/tests/test_semantic_audit.py` — 13 focused tests; local run `python -m unittest discover -s tests -v` from the isolated prototype package copy: **13/13 PASS**; `py_compile` PASS. Ruff is unavailable in this sandbox, so lint is **NOT_CHECKED**.
+- **Documentation/task:** `USE-057-SEMANTIC-SPAN-AUDIT.md`; `TASKS.md` claims USE-057 as IN_PROGRESS; `MISTAKES.md` records the fixture correction as M-34.
+- **Not yet proven:** GitHub CI on this branch, integration with the live USE-056 track64 run, availability of independently annotated line/span references, production ReviewPackage/Singulyar delivery and HumanChoice roundtrip. USE-056 remains IN_PROGRESS; no semantic-preservation verdict is claimed.
+- **Next executable action:** run PR CI on this exact branch head; fix any failures before extending the comparator into the live track64 run.
