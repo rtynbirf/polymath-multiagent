@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 канон М-28
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0 канон М-28
         with:
           python-version: "3.11"
           cache: pip
@@ -54,7 +54,7 @@ jobs:
           ARGOS_DEVICE_TYPE: cpu
         run: python -m unittest discover -s tests -p test_live_translation_inference.py -v
       - name: Preserve live run evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 канон М-28
         with:
           name: use-live-translation-comet-evidence
           path: live-run-artifact/
