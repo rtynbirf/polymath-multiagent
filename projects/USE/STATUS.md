@@ -479,3 +479,15 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
 - Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
+
+
+---
+
+## 2026-12-30 · USE-057 mainline recovery
+
+- Prior PR #86 (`agent/use-057-semantic-span-audit-20261227`, head `5392cb9e83a49289fdcfd874be041253424a5dbb`) is stale and divergent from current `main`: compare reported `ahead_by=7`, `behind_by=44`, `mergeable=false`. Its old green checks do not validate current-main integration.
+- Created clean recovery branch `agent/use-057-mainline-20261230` from current main SHA `65d3df5dcd1b712ee9bcdb9d3b1276e846942e0f`.
+- Porting only the USE-057 semantic annotation comparator, its focused tests and task documentation. Historical `MISTAKES.md`, `dm/ledger.jsonl`, and `dm/state.json` are intentionally not copied: their append-only chain/state must be regenerated from the new branch's current lineage, not transplanted from stale history.
+- Existing implementation is a deterministic comparator over explicitly supplied source/target annotations. It validates exact UTF-8 artifact and Unicode-codepoint span hashes; compares event, relation, participants/roles, polarity, modality, quantities/units and temporal facts; reports omissions/additions only against declared COMPLETE coverage; preserves UNKNOWN; and explicitly disclaims annotation independence and semantic truth.
+- Prior branch reports 13/13 focused tests and py_compile PASS, but those are not evidence for the recovery branch. New CI must run on the new exact head.
+- Next: open replacement PR after porting, run CI on its exact head, then integrate only after current-main checks and review. Live USE-056 track64 wiring remains a separate next P0 integration step.
