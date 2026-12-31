@@ -118,6 +118,10 @@ derived_evidence = runtime.evidence[receipt.output_evidence_id]
 ```
 The processor must expose processor_id/version and return ProcessingResult. The pipeline stores the output separately, keeps source evidence immutable, and records start/completion/failure genealogy with alignment, warnings and quality metadata. No built-in translation or recognition model is implied by this interface.
 
+### Real translation-engine adapters (USE-041)
+
+Two genuinely different local engines sit behind the same `TranslationBackend` contract: `ArgosTranslateBackend` (Argos Translate package, pinned version + package SHA-256) and `HelsinkiNlpMarianBackend` (pinned Helsinki-NLP OPUS-MT snapshot; any declared pair, cross-checked against the model id). Both report structured engine/model/version/settings provenance into the derived evidence (`quality.engine_provenance`); a successful engine response is never treated as correctness. `argos_installed_pairs()` / `marian_model_languages()` / `translation_capability_matrix()` enumerate direct language-pair coverage (no pivots, honest errors when the engine is unavailable); `ServerTranslationProcessor(..., timeout_seconds=N)` turns a hung engine into an honest recorded failure; `FixtureTranslationBackend` replays recorded outputs deterministically without ever claiming a real engine identity. Capability matrix, real recorded EN→ES outputs and boundaries: `../USE-041-TRANSLATION-ENGINE-ADAPTERS.md`; live evidence: `tests/test_live_engine_comparison.py` (opt-in, live workflow).
+
 
 ## Voice-atlas Faster-Whisper ASR adapter (0.8.0 candidate)
 ```python
