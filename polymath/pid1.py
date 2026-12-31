@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -50,6 +51,21 @@ class ChildSpec:
     max_restarts: int = 3
     backoff_base: float = 0.05
     backoff_cap: float = 1.0
+    timeout_seconds: float | None = None
+
+    def __post_init__(self) -> None:
+        timeout = self.timeout_seconds
+        if timeout is not None and (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("timeout_seconds must be a positive finite number or None")
+
+
+class _ChildExecutionTimeout(TimeoutError):
+    """A child exceeded its configured execution deadline."""
 
 
 @dataclass
@@ -106,11 +122,60 @@ class PolymathPid1:
         if self._on_event is not None:
             self._on_event(event)
 
-    async def _run_child(self, state: ChildState, task: str) -> AgentReport | None:
-        """Let it crash: ребёнку разрешено падать — ПИД1 всё учтёт."""
-        self.attempts += 1
+    async def _execute_child(self, state: ChildState, task: str) -> AgentReport:
+        """Run one child with an optional deadline and drain cancelled work."""
+        timeout = state.spec.timeout_seconds
+        if timeout is None:
+            return await state.spec.agent.execute(task)
+
+        child_task = asyncio.create_task(state.spec.agent.execute(task))
         try:
-            report = await state.spec.agent.execute(task)
+            done, _ = await asyncio.wait({child_task}, timeout=timeout)
+            if child_task in done:
+                return await child_task
+
+            child_task.cancel()
+            try:
+                await child_task
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                # The deadline already expired; cleanup exceptions do not turn
+                # a timed-out attempt into a successful or ordinary failure.
+                pass
+            raise _ChildExecutionTimeout(
+                f"execution exceeded {timeout:.3f}s"
+            )
+        except BaseException:
+            if not child_task.done():
+                child_task.cancel()
+                try:
+                    await child_task
+                except BaseException:
+                    pass
+            raise
+
+    async def _run_child(self, state: ChildState, task: str) -> AgentReport | None:
+        """Let it crash or time out: ребёнку разрешено падать — ПИД1 всё учтёт."""
+        self.attempts += 1
+        started = time.perf_counter()
+        try:
+            report = await self._execute_child(state, task)
+        except _ChildExecutionTimeout as exc:
+            state.failures += 1
+            self._emit(
+                {
+                    "type": "pid1_child_down",
+                    "agent": state.spec.agent.name,
+                    "skill": state.spec.agent.skill,
+                    "attempt": state.failures,
+                    "failure_kind": "TIMEOUT",
+                    "timeout_seconds": state.spec.timeout_seconds,
+                    "elapsed_seconds": round(time.perf_counter() - started, 3),
+                    "reason": str(exc),
+                }
+            )
+            return None
         except Exception as exc:  # noqa: BLE001 — падение — данные, а не приговор
             state.failures += 1
             self._emit(
@@ -119,6 +184,8 @@ class PolymathPid1:
                     "agent": state.spec.agent.name,
                     "skill": state.spec.agent.skill,
                     "attempt": state.failures,
+                    "failure_kind": "ERROR",
+                    "elapsed_seconds": round(time.perf_counter() - started, 3),
                     "reason": repr(exc),
                 }
             )
