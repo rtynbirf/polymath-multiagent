@@ -479,3 +479,16 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
 - Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
+
+
+## Current P0 bridge reconciliation · 2026-12-31
+
+This addendum supersedes older planning statements above that described USE-050 and USE-051 as still missing. Those statements remain in the historical checkpoint for provenance; they are not the current task state.
+
+- **USE-050 — VERIFIED in scope.** DisciplineGateway bridge merged via PR #68 at `950911626fef26f08e3e19fa03dc5c0209a9ae32`. Pinned-peer workflow run `47670039902` SUCCESS (9 peer tests; 351-test suite); USE integration run `47670039895` SUCCESS. Scope: source capture and explicit links to existing Discipline claims; not global atomicity or the full USE-052 lifecycle.
+- **USE-051 — VERIFIED in scope.** Read-only RUVSONCorpusAdapter bridge merged via PR #67 at `848839ae6a833386ab4e6ca3bff9647ed911be49`. Pinned-peer workflow run `47669874246` SUCCESS; USE integration run `47669874262` SUCCESS. Scope: source/coverage and song-level references; no claim of line-level alignment or semantic truth.
+- **USE-052 — DONE locally, not VERIFIED.** Coordinator implementation exists and is covered by local/unit evidence recorded in TASKS.md; the complete production lifecycle acceptance is not established by the USE-050/051 bridge evidence.
+- **USE-056 — IN_PROGRESS.** The real authenticated Singulyar HumanChoice roundtrip and live staging acceptance remain open. No live staging endpoint/session is evidenced by this repository snapshot; do not substitute mocks or test harnesses for that gate.
+- **USE-057 — supporting comparator, not semantic truth proof.** PR #90 exact-head CI is green per its evidence bundle, but independent review is still absent.
+
+The TASKS.md table is the current task-state index. Historical roadmap bullets below it that still list USE-050/051 as open are superseded by the verified rows and this dated reconciliation. No runtime, peer repository, protected branch, or append-only ledger was changed by this documentation reconciliation.
