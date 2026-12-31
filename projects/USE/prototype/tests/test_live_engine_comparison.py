@@ -80,7 +80,13 @@ def _artifact_dir() -> Path:
     return Path(os.environ.get("USE_LIVE_EN_ES_OUTPUT_PATH", "live-en-es-artifact"))
 
 
-def _run_engine_live(backend, source_text: str) -> dict:
+def _run_engine_live(
+    backend,
+    source_text: str,
+    *,
+    source_language: str,
+    target_language: str,
+) -> dict:
     """Translate ``source_text`` through the real pipeline and record evidence."""
     from use import (
         ContentAddressedStore,
@@ -97,17 +103,19 @@ def _run_engine_live(backend, source_text: str) -> dict:
         cas = ContentAddressedStore(root / "cas")
         source = TextSourceAdapter().ingest(
             runtime, cas, source_text,
-            source_ref="golden://en-es/negated-proposition/use-041",
-            language_hint="en",
+            source_ref="golden://negated-proposition/use-041",
+            language_hint=source_language,
         )
         pipeline = TransformationPipeline(runtime, cas)
         receipt = pipeline.transform(
             source.evidence_id,
-            ServerTranslationProcessor(backend, source_language="en"),
-            target_language="es",
+            ServerTranslationProcessor(
+                backend, source_language=source_language
+            ),
+            target_language=target_language,
             target_media_type="text/plain",
             context={
-                "language_pair": "en-es",
+                "language_pair": f"{source_language}-{target_language}",
                 "purpose": "USE-041 live golden control pair",
             },
         )
@@ -183,7 +191,10 @@ class LiveArgosEnEsTests(unittest.TestCase):
             "limitations": LIMITATIONS,
         }
         try:
-            run = _run_engine_live(backend, GOLDEN_SOURCE)
+            run = _run_engine_live(
+                backend, GOLDEN_SOURCE,
+                source_language="en", target_language="es",
+            )
         except Exception as exc:  # honest refusal, never a fake translation
             import traceback
 
@@ -258,7 +269,9 @@ class LiveArgosEnEsTests(unittest.TestCase):
             model_package_version=ARGOS_REVERSE_PACKAGE_VERSION,
             model_package_sha256=package_sha256,
         )
-        run = _run_engine_live(backend, GOLDEN_TARGET_ES)
+        run = _run_engine_live(
+            backend, GOLDEN_TARGET_ES, source_language="es", target_language="en"
+        )
         artifact_dir = _artifact_dir()
         (artifact_dir / "argos-es-en-run.json").write_text(
             json.dumps({
@@ -327,10 +340,14 @@ class LiveMarianEnEsComparisonTests(unittest.TestCase):
             max_new_tokens=128,
         )
 
-        run = _run_engine_live(backend, GOLDEN_SOURCE)
+        run = _run_engine_live(
+            backend, GOLDEN_SOURCE, source_language="en", target_language="es"
+        )
         # Determinism evidence for the pinned local engine: the same source,
         # model and settings must produce the same bytes twice.
-        repeat = _run_engine_live(backend, GOLDEN_SOURCE)
+        repeat = _run_engine_live(
+            backend, GOLDEN_SOURCE, source_language="en", target_language="es"
+        )
         self.assertEqual(run["output_sha256"], repeat["output_sha256"],
                          "pinned Marian beam search must be deterministic")
 
