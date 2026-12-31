@@ -481,6 +481,17 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
 
 
+---
+
+## 2026-12-31 · USE-057 recovery on current main
+
+- Prior recovery PR #88 head `ac943fe3fb4b0bc432b82be9b649bd9021b27c40` passed three workflow runs (IDs `52815594528`, `52815594596`, `52815594545`), but current main advanced to `69273d540d0c6667596dc25a8114a7c0b020c5d5`; compare is diverged (5 ahead / 12 behind), and GitHub reports mergeable=false. Those green runs are not evidence for the current mainline.
+- Reconstructed the same additive USE-057 implementation/docs/tests on a fresh branch from current main. No historical MISTAKES or Discipline/Nemoy ledger state was copied.
+- The comparator remains limited to explicit annotation comparison bound to exact artifact/span hashes; it does not parse text or establish annotation independence/semantic truth. Coverage claims remain annotation-declared, not independently verified.
+- New branch CI is pending; no PASS or integration claim is made until workflows complete on its exact head.
+- USE-056 live track64 remains the next production integration gate; this comparator is a supporting evaluator, not a substitute for the live human-review cycle.
+
+
 ## Current P0 bridge reconciliation · 2026-12-31
 
 This addendum supersedes older planning statements above that described USE-050 and USE-051 as still missing. Those statements remain in the historical checkpoint for provenance; they are not the current task state.
@@ -489,6 +500,6 @@ This addendum supersedes older planning statements above that described USE-050 
 - **USE-051 — VERIFIED in scope.** Read-only RUVSONCorpusAdapter bridge merged via PR #67 at `848839ae6a833386ab4e6ca3bff9647ed911be49`. Pinned-peer workflow run `47669874246` SUCCESS; USE integration run `47669874262` SUCCESS. Scope: source/coverage and song-level references; no claim of line-level alignment or semantic truth.
 - **USE-052 — DONE locally, not VERIFIED.** Coordinator implementation exists and is covered by local/unit evidence recorded in TASKS.md; the complete production lifecycle acceptance is not established by the USE-050/051 bridge evidence.
 - **USE-056 — IN_PROGRESS.** The real authenticated Singulyar HumanChoice roundtrip and live staging acceptance remain open. No live staging endpoint/session is evidenced by this repository snapshot; do not substitute mocks or test harnesses for that gate.
-- **USE-057 — supporting comparator, not semantic truth proof.** PR #90 exact-head CI is green per its evidence bundle, but independent review is still absent.
+- **USE-057 — merged to main, still a supporting comparator, not semantic truth proof.** PR #90 was merged on 2026-12-31 (merge commit `d461430a76c1272005ca2ad76a347a42490113d3`; see the recovery section below) after exact-head CI 3/3 SUCCESS and an owner-account review. The TASKS.md USE-057 row remains IN_PROGRESS: live USE-056 integration and annotation independence are still open.
 
 The TASKS.md table is the current task-state index. Historical roadmap bullets below it that still list USE-050/051 as open are superseded by the verified rows and this dated reconciliation. No runtime, peer repository, protected branch, or append-only ledger was changed by this documentation reconciliation.
