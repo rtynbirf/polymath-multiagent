@@ -59,7 +59,7 @@ from use import (
 |---|---|---|
 | ru→en | `translate-ru_en` 1.9 (USE-053 live run) | `Helsinki-NLP/opus-mt-ru-en` @ `fbd6dc73…61961a` (USE-053 live run) |
 | en→es | `translate-en_es` 1.0 — **package exists, engine load blocked** (boundary below; recorded as an honest refusal in the live run) | `Helsinki-NLP/opus-mt-en-es` @ `49bb1e36b5aa78a5230b929667af95b4a4b66201`, tree sha256 `fdcf0881896770d1ac68b03fd2f7921d17458cd13187c5e90071ac46ed13ab8c` |
-| es→en (supplementary control) | `translate-es_en` 1.9 (USE-041 live run) | — |
+| es→en (supplementary attempt) | `translate-es_en` 1.9 — **no embedded SBD model**; stanza fallback hits the same safe-load boundary; recorded refusal | — |
 
 All other directions are uncovered by this repository's configured backends
 (absent in the matrix = not configured, not impossible).
@@ -72,8 +72,12 @@ required safe mode since PyTorch 2.6 — refuses to load. Bypassing safe load is
 forbidden by house rule (M-22), so the en→es direction is recorded as an
 honest engine refusal (`engine_status: UNAVAILABLE` with the exact error in
 the `use-live-argos-en-es` artifact), never faked and never silenced. The
-modern package generation (1.9, MiniSBD) loads fine — proven live by the
-ru→en USE-053 job and the supplementary es→en 1.9 control run.
+es→en 1.9 package ships no embedded sentence-boundary model either — its
+stanza fallback checkpoint is refused by the same safe-load boundary (also
+recorded as a refusal). The Argos direction proven live in CI on this
+workflow is ru→en 1.9 (embedded MiniSBD; the `live-translation-inference`
+job translates real RUVSON text on every run and stayed green on this PR
+head).
 
 ## Real recorded outputs — golden control pair (EN→ES)
 
@@ -93,10 +97,11 @@ Source (USE-031 golden control pair, negated proposition):
   an honest `UNAVAILABLE` refusal with the exact error in the live artifact
   (`argos-run.json`). No fake en→es Argos output exists in this repository.
 
-- **Argos Translate es→en** (supplementary real live output, package 1.9,
-  same light job): real output of the golden pair's Spanish side recorded in
-  the `use-live-argos-en-es` workflow artifact (`argos-es-en-run.json`),
-  proving the engine runs live in CI on the modern package generation.
+- **Argos Translate es→en** (supplementary attempt, package 1.9, same light
+  job): recorded as an honest `UNAVAILABLE` refusal — the package has no
+  embedded SBD model and its stanza fallback checkpoint is refused by
+  torch>=2.6 safe loading (`argos-es-en-run.json`). The live-proven Argos
+  direction in CI is ru→en (existing `live-translation-inference` job).
 
 Observation (not a correctness certificate): the recorded Marian output
 happens to carry the negation (`no`) and the quantity (`tres`) of the source.
