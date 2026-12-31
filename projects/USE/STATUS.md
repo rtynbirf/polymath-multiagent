@@ -479,3 +479,14 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - Proposed implementation in this branch: unittest contract test over the two already-pinned peer checkouts; sparse checkout expanded to include page32. CI result is pending.
 - Not yet done: real processor execution, COMET/MetricX inference, semantic mutation audit, ReviewPackage delivery, authenticated HumanChoice roundtrip, Discipline/Nemoy links, outbox/readback/replay.
 - Next action: run peer CI on this PR; then proceed to the actual USE-056 run without promoting the source-match test to end-to-end status.
+
+
+---
+
+## 2026-12-31 · USE-057 recovery on current main
+
+- Prior recovery PR #88 head `ac943fe3fb4b0bc432b82be9b649bd9021b27c40` passed three workflow runs (IDs `52815594528`, `52815594596`, `52815594545`), but current main advanced to `69273d540d0c6667596dc25a8114a7c0b020c5d5`; compare is diverged (5 ahead / 12 behind), and GitHub reports mergeable=false. Those green runs are not evidence for the current mainline.
+- Reconstructed the same additive USE-057 implementation/docs/tests on a fresh branch from current main. No historical MISTAKES or Discipline/Nemoy ledger state was copied.
+- The comparator remains limited to explicit annotation comparison bound to exact artifact/span hashes; it does not parse text or establish annotation independence/semantic truth. Coverage claims remain annotation-declared, not independently verified.
+- New branch CI is pending; no PASS or integration claim is made until workflows complete on its exact head.
+- USE-056 live track64 remains the next production integration gate; this comparator is a supporting evaluator, not a substitute for the live human-review cycle.
