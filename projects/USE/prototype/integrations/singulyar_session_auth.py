@@ -9,9 +9,19 @@ import hashlib
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from use.ingress import IngressError
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Never forward a bearer credential to a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_DEFAULT_OPENER = build_opener(_NoRedirectHandler()).open
 
 
 class SingulyarSessionAuthenticator:
@@ -25,15 +35,19 @@ class SingulyarSessionAuthenticator:
             raise ValueError("Singulyar session API must use HTTPS outside loopback")
         if parsed.query or parsed.fragment:
             raise ValueError("base_url must not contain query or fragment")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("base_url must not contain embedded credentials")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
         self.base_url = base_url.rstrip("/")
         self.timeout = float(timeout)
-        self.opener = opener or urlopen
+        self.opener = opener or _DEFAULT_OPENER
 
     def authenticate(self, headers: dict[str, str]) -> dict[str, str]:
         normalized = {str(key).lower(): str(value) for key, value in headers.items()}
         authorization = normalized.get("authorization", "")
+        if not authorization:
+            raise IngressError(401, "AUTH_REQUIRED", "a Singulyar bearer session is required")
         scheme, separator, token = authorization.partition(" ")
         if scheme.lower() != "bearer" or not separator or not token or any(ch.isspace() for ch in token):
             raise IngressError(401, "AUTH_DENIED", "a Singulyar bearer session is required")

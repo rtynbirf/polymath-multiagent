@@ -164,8 +164,13 @@ class Track64PeerHarnessTests(unittest.TestCase):
                     review_revision=1,
                     evaluation_records=list(result.evaluations),
                     authorization_scope="test-only; no human decision implied",
+                    authorized_reviewer_subjects=["test-reviewer"],
                 )
                 wire_package = package.to_dict()
+                self.assertEqual(
+                    wire_package["authorization"]["reviewer_subjects"],
+                    ["test-reviewer"],
+                )
                 self.assertEqual(wire_package["source"]["sha256"], TRACK64_SHA256)
                 self.assertEqual(wire_package["candidates"][0]["sha256"], TRACK64_SHA256)
                 self.assertEqual(wire_package["run_id"], "USE-056-track64-peer-harness")

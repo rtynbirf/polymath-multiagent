@@ -318,3 +318,43 @@
 - Причина: чтение лог-артефакта было выполнено до завершения job и публикации архива логов.
 - Исправление: результат не интерпретируется как отсутствие логов или успешный тест; проверяется статус job, после завершения запрос логов повторяется.
 - Урок: сначала дождаться terminal conclusion конкретного job, затем скачивать логи. 404 до завершения — NOT_READY, не FAIL и не PASS.
+
+
+## [M-29] Аутентификация Singulyar принята за авторизацию ReviewPackage
+- Дата: 2026-12-19 · USE-056 · security gate #83
+- Симптом: любой пользователь с действительной Singulyar-сессией мог обратиться к известному SHA ReviewPackage; чтение пакета, отправка HumanChoice и повторное чтение receipt не проверяли принадлежность review конкретному reviewer. SHA идентифицировал объект, но не давал и не должен был давать право доступа.
+- Причина: проверка личности через `/api/me` была ошибочно принята за проверку полномочий на конкретный объект. Свободная строка `authorization_scope` описывала ресурсный контекст, но не содержала версионированную audience policy и не связывала subject с review.
+- Исправление: в immutable ReviewPackage добавлена версионированная audience policy `singulyar.review.authorization/1`; сервер сравнивает точный subject из аутентифицированного `/api/me` с `reviewer_subjects` при чтении пакета, отправке решения и replay/readback. Отсутствующая политика, чужой subject и истёкший пакет закрываются одинаковым not-found до записи receipt и побочных эффектов. В receipt фиксируются policy schema и authenticated subject; добавлены двухпользовательские negative tests.
+- Урок: authentication отвечает «кто?», authorization — «может ли этот субъект выполнить именно эту операцию над именно этим объектом?». Проверяй object-level authorization на каждом read/write/replay пути. Идентификатор объекта не является capability; запрет должен предшествовать любым durable/peer side effects и не раскрывать существование чужого объекта.
+
+
+## [M-30] Тест канонизации audience сравнивал весь пакет с автоматически сгенерированными ID
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: CI упал на проверке сортировки reviewer audience, хотя сама audience нормализовалась корректно.
+- Причина: тест сравнивал два полных ReviewPackage, а builder намеренно генерирует новые candidate IDs при каждом независимом построении.
+- Исправление: сравнение ограничено детерминированным полем `authorization`; генерация candidate IDs не является предметом этого теста.
+- Урок: тестируй конкретный инвариант и отделяй его от независимых случайных/генерируемых полей; не требуй побайтного равенства разных запусков builder без фиксированных ID.
+
+
+## [M-31] Review ingress использовал дублирующий, более слабый Singulyar auth adapter
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: `build_human_review_app` создавал локальный `SingulyarBearerAuthenticator`, который пересылал bearer token в `/api/me`, но не запрещал удалённый HTTP, не ограничивал размер ответа и имел менее строгую обработку upstream ошибок. В репозитории уже существовал защищённый `SingulyarSessionAuthenticator`, но live review path его обходил.
+- Причина: две реализации одной security-critical границы развивались независимо; тесты shared adapter не доказывали, что production WSGI использует именно его.
+- Исправление: legacy имя `SingulyarBearerAuthenticator` стало compatibility alias на `SingulyarSessionAuthenticator`; добавлен интеграционный тест, доказывающий отказ live review app от удалённого HTTP URL.
+- Урок: не дублируй authentication/TLS/secret-handling адаптеры. Production composition должна использовать один проверенный implementation path; тестируй wiring приложения, а не только класс изолированно.
+
+
+## [M-32] HTTPS base URL не защищал bearer token от HTTP redirect
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: Singulyar auth adapter проверял HTTPS для удалённого base URL, но стандартный urllib opener мог автоматически следовать redirect; credential-bearing запрос потенциально уходил на другой host или HTTP target. URL также допускал встроенные username/password.
+- Причина: TLS проверялся только для исходного URL, а не для всей цепочки переходов; default redirect behavior библиотеки не был отключён.
+- Исправление: production opener использует `HTTPRedirectHandler`, который не создаёт redirect request; URL с embedded credentials отклоняется. Добавлены тесты на запрет redirect и встроенных credentials.
+- Урок: bearer credential никогда не должен автоматически следовать за redirect. TLS — свойство каждого сетевого hop; для auth endpoints безопаснее отказать в redirect и потребовать явную конфигурацию конечного HTTPS URL.
+
+
+## [M-33] Замена auth adapter изменила публичный код ошибки отсутствующей сессии
+- Дата: 2026-12-19 · USE-056 · PR #84
+- Симптом: после подключения общего SingulyarSessionAuthenticator один integration test ожидал `AUTH_REQUIRED`, но получил `AUTH_DENIED` для запроса без Authorization header.
+- Причина: security refactor сохранил статус 401, но не сохранил различие wire contract между отсутствующей сессией и предъявленной, но некорректной сессией.
+- Исправление: общий authenticator возвращает `AUTH_REQUIRED` только при полном отсутствии заголовка; malformed/invalid bearer остаётся `AUTH_DENIED`. Добавлены явные проверки обоих кодов.
+- Урок: при замене security adapter сохраняй публичный error contract, если нет отдельного решения о его изменении. Проверяй downstream integration tests, а не только новый adapter unit tests.

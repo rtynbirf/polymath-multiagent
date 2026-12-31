@@ -1,7 +1,8 @@
 """Register a validated immutable ReviewPackage in the local USE review service DB.
 
 This is an operator-side command, not an HTTP endpoint. Feed it a package
-produced by ReviewPackageBuilder; it prints only the package digest and revision.
+produced by ReviewPackageBuilder with an explicit authorized reviewer audience;
+packages without the versioned audience policy are rejected before registration.
 """
 from __future__ import annotations
 
