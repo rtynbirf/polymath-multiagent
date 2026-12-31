@@ -1,0 +1,7 @@
+{"rows": 1000, "placeholders": 446, "exact_repeats": 219, "unique_ratio": 0.781, "verdict": "НАБИВКА"}
+--- исправленная
+{"rows": 263, "placeholders": 0, "exact_repeats": 0, "unique_ratio": 1.0, "verdict": "ЧЕСТНО"}
+--- GENESIS 1585
+{"items": 1585, "step_templates": 46, "biggest_template": 435, "unique_ratio": 0.029, "verdict": "НАБИВКА"}
+--- templates_46 как каталог
+46 шаблонов, макс. использований 435

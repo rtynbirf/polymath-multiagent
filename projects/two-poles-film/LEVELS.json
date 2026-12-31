@@ -1,0 +1,24 @@
+{
+  "law": "Переход на следующий уровень определяют только критерии. Все критерии уровня выполнены — дело идёт дальше само; хоть один не выполнен или не проверен — стоит. «Не проверено» не равно «выполнено».",
+  "levels": [
+    {
+      "id": 0,
+      "name": "Чистый материал и согласованный сценарий",
+      "criteria": ["chronology_honest", "rope_chain", "mistakes_logged", "scenario_timing",
+                   "no_pole_word_in_speech", "setup_payoff", "storyboard_covers_scenes", "additive_only"],
+      "on_pass": "merge_to_main"
+    },
+    {
+      "id": 1,
+      "name": "Аниматик показан детям, история понята без объяснений",
+      "criteria": ["t1_retell_evidence"],
+      "on_pass": "advance"
+    },
+    {
+      "id": 2,
+      "name": "К анимации (следующие критерии добавляются узлом в этот файл)",
+      "criteria": [],
+      "on_pass": "hold"
+    }
+  ]
+}

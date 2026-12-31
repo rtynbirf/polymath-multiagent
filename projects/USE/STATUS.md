@@ -529,3 +529,12 @@ Forecast r2 step USE-033, scalar: prompt injection is OWASP LLM Top-10 risk #1. 
 - No production host, HTTPS proxy, persistent volume, service supervisor or runtime credentials were configured in this work. Live WSGI deployment and human action remain OPEN. `UNSYNCED` unchanged.
 
 - CI on code HEAD `fa001e33ac1c91f79cac77c1c0370802a694b26c`: USE integration **424 tests passed**; peer integration **426 tests passed**; Pentad **success**; DOM automation **success**. The six new Singulyar session adapter tests are included in both suites. Live translation/COMET and PR aggregate checks were still running at the time of this status update.
+---
+
+## 2026-12-31 · USE-057 recovery on current main
+
+- Prior recovery PR #88 head `ac943fe3fb4b0bc432b82be9b649bd9021b27c40` passed three workflow runs (IDs `52815594528`, `52815594596`, `52815594545`), but current main advanced to `69273d540d0c6667596dc25a8114a7c0b020c5d5`; compare is diverged (5 ahead / 12 behind), and GitHub reports mergeable=false. Those green runs are not evidence for the current mainline.
+- Reconstructed the same additive USE-057 implementation/docs/tests on a fresh branch from current main. No historical MISTAKES or Discipline/Nemoy ledger state was copied.
+- The comparator remains limited to explicit annotation comparison bound to exact artifact/span hashes; it does not parse text or establish annotation independence/semantic truth. Coverage claims remain annotation-declared, not independently verified.
+- New branch CI is pending; no PASS or integration claim is made until workflows complete on its exact head.
+- USE-056 live track64 remains the next production integration gate; this comparator is a supporting evaluator, not a substitute for the live human-review cycle.
