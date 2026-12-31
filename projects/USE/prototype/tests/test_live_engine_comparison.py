@@ -1,0 +1,312 @@
+"""Opt-in live EN→ES run: both real engines on the USE-031 golden control pair.
+
+USE-041 live evidence. Two genuinely different local backends translate the
+same golden negated-proposition source (EN→ES) through the same
+``ServerTranslationProcessor`` pipeline:
+
+- Argos Translate (installed ``en→es`` model package, pinned version);
+- Helsinki-NLP OPUS-MT Marian (pinned model snapshot via transformers).
+
+The run records real outputs, hashes and capability snapshots, and compares
+the two engine outputs with each other. It deliberately performs no quality
+verdict: a successful engine response is never treated as correctness, no
+engine is selected, and ``semantic_quality`` stays
+``not_independently_assessed`` because no independent metric runs here.
+
+Excluded from ordinary unit CI: the dedicated live workflow sets
+``USE_LIVE_ARGOS_EN_ES=1`` (light job) and ``USE_LIVE_MARIAN_EN_ES=1``
+(heavy opt-in job) and installs the real model artifacts.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+LIVE_ARGOS = os.environ.get("USE_LIVE_ARGOS_EN_ES") == "1"
+LIVE_MARIAN = os.environ.get("USE_LIVE_MARIAN_EN_ES") == "1"
+
+GOLDEN_SOURCE = "Alice did not send three items to Bob."
+ARGOS_FROM = "en"
+ARGOS_TO = "es"
+ARGOS_PACKAGE_VERSION = "1.0"
+MARIAN_MODEL_ID = "Helsinki-NLP/opus-mt-en-es"
+MARIAN_REVISION = "49bb1e36b5aa78a5230b929667af95b4a4b66201"
+MARIAN_LICENSE = "apache-2.0 (model card; verified from the pinned snapshot)"
+NO_ENGINE_SELECTED = "NO_ENGINE_SELECTED_BY_SYSTEM"
+
+LIMITATIONS = [
+    "a completed engine response is provenance of origin, never a correctness certificate",
+    "no independent QE metric ran in this comparison; semantic_quality stays not_independently_assessed",
+    "single control sentence; no generalization to arbitrary inputs is claimed",
+    "engine outputs are recorded and compared byte-wise; no engine is selected by the system",
+]
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_tree(path: Path) -> str:
+    if path.is_file():
+        return sha256_file(path)
+    digest = hashlib.sha256()
+    for item in sorted(p for p in path.rglob("*") if p.is_file()):
+        digest.update(item.relative_to(path).as_posix().encode("utf-8"))
+        digest.update(bytes.fromhex(sha256_file(item)))
+    return digest.hexdigest()
+
+
+def _artifact_dir() -> Path:
+    return Path(os.environ.get("USE_LIVE_EN_ES_OUTPUT_PATH", "live-en-es-artifact"))
+
+
+def _run_engine_live(backend, source_text: str) -> dict:
+    """Translate ``source_text`` through the real pipeline and record evidence."""
+    from use import (
+        ContentAddressedStore,
+        ServerTranslationProcessor,
+        TextSourceAdapter,
+        TransformationPipeline,
+        USE,
+        translation_capability_matrix,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="use041-live-") as home:
+        root = Path(home)
+        runtime = USE(ledger_path=root / "events.jsonl")
+        cas = ContentAddressedStore(root / "cas")
+        source = TextSourceAdapter().ingest(
+            runtime, cas, source_text,
+            source_ref="golden://en-es/negated-proposition/use-041",
+            language_hint="en",
+        )
+        pipeline = TransformationPipeline(runtime, cas)
+        receipt = pipeline.transform(
+            source.evidence_id,
+            ServerTranslationProcessor(backend, source_language="en"),
+            target_language="es",
+            target_media_type="text/plain",
+            context={
+                "language_pair": "en-es",
+                "purpose": "USE-041 live golden control pair",
+            },
+        )
+        output = runtime.evidence[receipt.output_evidence_id]
+        output_bytes = cas.get("sha256:" + output.content_hash)
+        source_bytes = cas.get("sha256:" + source.content_hash)
+        quality = runtime.context[output.evidence_id]["quality"]
+        # Byte-for-byte preservation contract, checked on the real run.
+        assert source_bytes == source_text.encode("utf-8"), "source bytes changed"
+        assert quality["semantic_quality"] == "not_independently_assessed", (
+            "no independent metric ran; correctness must not be claimed"
+        )
+        assert output_bytes.decode("utf-8").strip(), "engine returned empty output"
+        return {
+            "backend_id": backend.backend_id,
+            "engine_provenance": quality.get("engine_provenance"),
+            "output_text": output_bytes.decode("utf-8"),
+            "output_sha256": hashlib.sha256(output_bytes).hexdigest(),
+            "output_bytes": len(output_bytes),
+            "semantic_quality": quality["semantic_quality"],
+            "translation_status": quality["translation_status"],
+            "capability_matrix": translation_capability_matrix([backend]),
+            "ledger_verified": runtime.ledger.verify()[0],
+        }
+
+
+@unittest.skipUnless(LIVE_ARGOS, "USE_LIVE_ARGOS_EN_ES=1 (live workflow) required")
+class LiveArgosEnEsTests(unittest.TestCase):
+    def test_real_argos_en_es_golden_pair(self):
+        import argostranslate.package
+        from use import ArgosTranslateBackend, argos_installed_pairs
+
+        argostranslate.package.update_package_index()
+        available = argostranslate.package.get_available_packages()
+        candidates = [
+            item for item in available
+            if item.from_code == ARGOS_FROM
+            and item.to_code == ARGOS_TO
+            and item.package_version == ARGOS_PACKAGE_VERSION
+        ]
+        self.assertEqual(len(candidates), 1, "pinned en->es Argos package must be unique")
+        argos_package = candidates[0]
+        package_path = Path(argos_package.download())
+        package_sha256 = sha256_file(package_path)
+        argostranslate.package.install_from_path(package_path)
+
+        backend = ArgosTranslateBackend(
+            ARGOS_FROM,
+            ARGOS_TO,
+            model_package_version=ARGOS_PACKAGE_VERSION,
+            model_package_sha256=package_sha256,
+        )
+        run = _run_engine_live(backend, GOLDEN_SOURCE)
+
+        artifact_dir = _artifact_dir()
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        (artifact_dir / "source.txt").write_bytes(GOLDEN_SOURCE.encode("utf-8"))
+        (artifact_dir / "argos-translation.txt").write_text(
+            run["output_text"], encoding="utf-8"
+        )
+        manifest = {
+            "schema": "use.live-engine-run/1",
+            "engine": "argos-translate",
+            "source_text": GOLDEN_SOURCE,
+            "source_sha256": hashlib.sha256(GOLDEN_SOURCE.encode("utf-8")).hexdigest(),
+            "model_package_version": ARGOS_PACKAGE_VERSION,
+            "model_package_sha256": package_sha256,
+            "library_version": backend.library_version,
+            "installed_argos_pairs": argos_installed_pairs(),
+            "limitations": LIMITATIONS,
+            **{key: value for key, value in run.items()
+               if key not in ("output_text", "capability_matrix")},
+            "capability_matrix": run["capability_matrix"],
+        }
+        (artifact_dir / "argos-run.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        print(json.dumps({
+            "engine": "argos-translate",
+            "backend_id": backend.backend_id,
+            "output_text": run["output_text"],
+            "output_sha256": run["output_sha256"],
+            "installed_pairs": manifest["installed_argos_pairs"],
+        }, ensure_ascii=False))
+
+
+@unittest.skipUnless(LIVE_MARIAN, "USE_LIVE_MARIAN_EN_ES=1 (opt-in live job) required")
+class LiveMarianEnEsComparisonTests(unittest.TestCase):
+    def test_real_marian_en_es_golden_pair_and_two_engine_comparison(self):
+        import torch
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+        from use import HelsinkiNlpMarianBackend
+
+        snapshot = Path(snapshot_download(
+            repo_id=MARIAN_MODEL_ID,
+            revision=MARIAN_REVISION,
+            allow_patterns=[
+                "config.json",
+                "generation_config.json",
+                "pytorch_model.bin",
+                "source.spm",
+                "target.spm",
+                "tokenizer_config.json",
+                "vocab.json",
+                "special_tokens_map.json",
+            ],
+        ))
+        model_sha256 = sha256_tree(snapshot)
+        tokenizer = AutoTokenizer.from_pretrained(str(snapshot), local_files_only=True)
+        model = AutoModelForSeq2SeqLM.from_pretrained(str(snapshot), local_files_only=True)
+        model.eval()
+        backend = HelsinkiNlpMarianBackend(
+            model_id=MARIAN_MODEL_ID,
+            revision=MARIAN_REVISION,
+            model_sha256=model_sha256,
+            model=model,
+            tokenizer=tokenizer,
+            torch_module=torch,
+            source_language="en",
+            target_language="es",
+            num_beams=6,
+            max_new_tokens=128,
+        )
+
+        run = _run_engine_live(backend, GOLDEN_SOURCE)
+        # Determinism evidence for the pinned local engine: the same source,
+        # model and settings must produce the same bytes twice.
+        repeat = _run_engine_live(backend, GOLDEN_SOURCE)
+        self.assertEqual(run["output_sha256"], repeat["output_sha256"],
+                         "pinned Marian beam search must be deterministic")
+
+        artifact_dir = _artifact_dir()
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        (artifact_dir / "source.txt").write_bytes(GOLDEN_SOURCE.encode("utf-8"))
+        (artifact_dir / "marian-translation.txt").write_text(
+            run["output_text"], encoding="utf-8"
+        )
+        marian_record = {
+            "engine": "helsinki-nlp-marian",
+            "model_id": MARIAN_MODEL_ID,
+            "revision": MARIAN_REVISION,
+            "model_sha256": model_sha256,
+            "license": MARIAN_LICENSE,
+            "deterministic_repeat_output_sha256": repeat["output_sha256"],
+            **{key: value for key, value in run.items()
+               if key != "output_text"},
+            "output_text": run["output_text"],
+        }
+
+        argos_dir = os.environ.get("USE_LIVE_EN_ES_ARGOS_DIR")
+        argos_record = None
+        argos_manifest_path = (
+            Path(argos_dir) / "argos-run.json" if argos_dir else None
+        )
+        argos_translation_path = (
+            Path(argos_dir) / "argos-translation.txt" if argos_dir else None
+        )
+        if argos_manifest_path and argos_manifest_path.is_file():
+            argos_manifest = json.loads(argos_manifest_path.read_text(encoding="utf-8"))
+            argos_source = (Path(argos_dir) / "source.txt").read_bytes()
+            self.assertEqual(
+                argos_source, GOLDEN_SOURCE.encode("utf-8"),
+                "the Argos artifact must cover the same golden source",
+            )
+            argos_record = {
+                "engine": "argos-translate",
+                "backend_id": argos_manifest["backend_id"],
+                "output_text": (argos_translation_path.read_text(encoding="utf-8")
+                                if argos_translation_path
+                                and argos_translation_path.is_file() else None),
+                "output_sha256": argos_manifest["output_sha256"],
+                "model_package_version": argos_manifest["model_package_version"],
+                "model_package_sha256": argos_manifest["model_package_sha256"],
+                "library_version": argos_manifest["library_version"],
+                "semantic_quality": argos_manifest["semantic_quality"],
+            }
+        else:
+            argos_record = {
+                "engine": "argos-translate",
+                "available": False,
+                "reason": (
+                    "no Argos artifact directory supplied; the light Argos "
+                    "live job did not run in this workflow"
+                ),
+            }
+
+        comparison = {
+            "schema": "use.live-engine-comparison/1",
+            "source_text": GOLDEN_SOURCE,
+            "source_sha256": hashlib.sha256(GOLDEN_SOURCE.encode("utf-8")).hexdigest(),
+            "engines": [argos_record, marian_record],
+            "outputs_equal": (
+                argos_record.get("output_sha256") == run["output_sha256"]
+                if argos_record.get("available", True) else None
+            ),
+            "selection": NO_ENGINE_SELECTED,
+            "limitations": LIMITATIONS,
+        }
+        (artifact_dir / "comparison-run.json").write_text(
+            json.dumps(comparison, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(json.dumps({
+            "engine": "helsinki-nlp-marian",
+            "backend_id": backend.backend_id,
+            "output_text": run["output_text"],
+            "output_sha256": run["output_sha256"],
+            "outputs_equal": comparison["outputs_equal"],
+        }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    unittest.main()
