@@ -8,8 +8,10 @@ does not copy or reimplement their engines.
 
 - WSGI: `use.review_service:app`
 - Health/readiness: `GET /healthz` (includes a live Discipline EventStore integrity check)
-- Human decision: `POST /v1/review-decisions`
-- Authenticated readback: `GET /v1/review-decisions/<package_sha256>`
+- Immutable review package: `GET /v1/review-packages/<package_sha256>` (authenticated, audience-checked)
+- Canonical HumanChoice submission: `POST /v1/human-choices`
+- Durable HumanChoice receipt readback: `GET /v1/human-choices/<choice_id>` (authenticated, audience-checked)
+- Legacy compatibility routes remain available at `POST /v1/review-decisions` and `GET /v1/review-decisions/<package_sha256>`; new acceptance uses the canonical HumanChoice routes above.
 - Singulyar authentication: every request's `Authorization: Bearer <token>`
   is validated against the live Singulyar `GET /api/me` endpoint. The actor is
   derived from the returned `user.id`; it is never accepted from request JSON.
@@ -50,14 +52,18 @@ server restart invalidates existing tokens; the browser must re-authenticate.
    request to the signed-in Singulyar review surface. The registered
    `package_sha256` and `revision` must match the package shown to the person.
 3. The person chooses an action in the real UI. The UI sends the exact
-   `singulyar.review.choice/1` envelope to `POST /v1/review-decisions` with
-   the current Singulyar bearer token.
+   canonical HumanChoice envelope to `POST /v1/human-choices` with the current
+   Singulyar bearer token. The live acceptance probe currently restricts its
+   write-mode smoke test to `DEFER`; that is an operationally safe probe, not
+   evidence that a real human-choice UI is already integrated.
 4. Verify the response actor equals the `user.id` returned by Singulyar
-   `/api/me`; then GET the package route with the same live session.
+   `/api/me`; read the immutable package through
+   `GET /v1/review-packages/<package_sha256>` using the same live session.
 5. Verify the exact `choice_id` appears once in Discipline's
    `USE_HUMAN_REVIEW_DECISION` event stream and once in Nemoy's verified
-   witness ledger. Restart all three services, repeat authenticated readback,
-   and verify no duplicate event/witness is appended.
+   witness ledger. Restart all three services, then repeat
+   `GET /v1/human-choices/<choice_id>` with the assigned session and verify
+   no duplicate event/witness is appended.
 
 ## Operational boundaries
 
