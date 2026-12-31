@@ -14,7 +14,7 @@ Implementation: `prototype/use/semantic_audit.py`.
 - `SpanRef` binds a span to an exact artifact ID, UTF-8 artifact SHA-256, Unicode-codepoint offsets, and quote SHA-256.
 - `AnnotationSet` records an immutable annotation reference, artifact identity/hash, annotator, method, declared coverage, and proposition annotations.
 - `Proposition` carries a caller-supplied cross-text proposition ID and the annotated dimensions: event, relation, participants/roles, polarity, modality, quantities/units, and temporal fact.
-- `audit_annotations()` compares only those explicit annotations and emits field-level findings with source/target span refs.
+- `audit_annotations()` compares only those explicit annotations and emits field-level findings with source/target span refs. When both sides refer to the same artifact identity and bytes, differing spans for a shared proposition produce `span_alignment: UNKNOWN` rather than a silent PASS; the comparator cannot decide whether the boundary difference is harmless or changes the evidence.
 
 The shared `proposition_id` is an explicit cross-text alignment supplied by the annotation process. This module does not infer that alignment or establish a universal ontology.
 
