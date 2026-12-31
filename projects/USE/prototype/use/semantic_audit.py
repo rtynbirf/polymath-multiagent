@@ -328,6 +328,24 @@ def audit_annotations(
 
     for proposition_id in sorted(source_by_id.keys() & target_by_id.keys()):
         left, right = source_by_id[proposition_id], target_by_id[proposition_id]
+        if (
+            source.artifact_id == target.artifact_id
+            and source.artifact_sha256 == target.artifact_sha256
+            and (
+                left.span.start != right.span.start
+                or left.span.end != right.span.end
+                or left.span.quote_sha256 != right.span.quote_sha256
+            )
+        ):
+            findings.append(Finding(
+                proposition_id, "span_alignment", "UNKNOWN",
+                left.span.to_dict(), right.span.to_dict(),
+                {"start": left.span.start, "end": left.span.end,
+                 "quote_sha256": left.span.quote_sha256},
+                {"start": right.span.start, "end": right.span.end,
+                 "quote_sha256": right.span.quote_sha256},
+                "same artifact has differing proposition spans; alignment needs review",
+            ))
         for dimension in _DIMENSIONS:
             expected = left.dimension_value(dimension)
             actual = right.dimension_value(dimension)
