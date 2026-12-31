@@ -211,6 +211,41 @@ class SemanticAuditTests(unittest.TestCase):
         with self.assertRaises(SemanticAuditError):
             self.audit(target=bad_set)
 
+    def test_same_artifact_span_drift_is_unknown_not_silent_pass(self):
+        text = "Alice sent three items to Bob."
+        artifact_id = "shared-artifact"
+        source_span = SpanRef.from_text(artifact_id, text, 0, len(text))
+        target_span = SpanRef.from_text(artifact_id, text, 6, len(text))
+        source_prop = Proposition(
+            "shared-p1", source_span, event="transfer", relation="sent_to",
+            participants=(Participant("person:alice", "sender"),
+                          Participant("person:bob", "recipient")),
+            polarity=True, modality="reported",
+            quantities=(Quantity("count", "3", "item"),),
+            temporal="2026-12-05T10:00:00Z",
+        )
+        target_prop = Proposition(
+            "shared-p1", target_span, event="transfer", relation="sent_to",
+            participants=source_prop.participants, polarity=True,
+            modality="reported", quantities=source_prop.quantities,
+            temporal=source_prop.temporal,
+        )
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        source = AnnotationSet(
+            "ann:shared-source", "evidence:shared-source", artifact_id, digest,
+            "annotator-A", "fixture/1", "COMPLETE", (source_prop,),
+        )
+        target = AnnotationSet(
+            "ann:shared-target", "evidence:shared-target", artifact_id, digest,
+            "annotator-B", "fixture/1", "COMPLETE", (target_prop,),
+        )
+        report = audit_annotations(text, source, text, target)
+        self.assertEqual(report["status"], "UNKNOWN")
+        self.assertTrue(any(
+            row["dimension"] == "span_alignment" and row["status"] == "UNKNOWN"
+            for row in report["findings"]
+        ))
+
     def test_same_annotation_cannot_be_compared_with_itself(self):
         with self.assertRaises(SemanticAuditError):
             audit_annotations(self.source_text, self.source, self.target_text, self.source)
