@@ -58,10 +58,22 @@ from use import (
 | Pair | Argos package (pinned) | Marian model (pinned revision + tree SHA-256) |
 |---|---|---|
 | ru→en | `translate-ru_en` 1.9 (USE-053 live run) | `Helsinki-NLP/opus-mt-ru-en` @ `fbd6dc73…61961a` (USE-053 live run) |
-| en→es | `translate-en_es` 1.0 (USE-041 live run) | `Helsinki-NLP/opus-mt-en-es` @ `49bb1e36b5aa78a5230b929667af95b4a4b66201`, tree sha256 `fdcf0881896770d1ac68b03fd2f7921d17458cd13187c5e90071ac46ed13ab8c` |
+| en→es | `translate-en_es` 1.0 — **package exists, engine load blocked** (boundary below; recorded as an honest refusal in the live run) | `Helsinki-NLP/opus-mt-en-es` @ `49bb1e36b5aa78a5230b929667af95b4a4b66201`, tree sha256 `fdcf0881896770d1ac68b03fd2f7921d17458cd13187c5e90071ac46ed13ab8c` |
+| es→en (supplementary control) | `translate-es_en` 1.9 (USE-041 live run) | — |
 
 All other directions are uncovered by this repository's configured backends
 (absent in the matrix = not configured, not impossible).
+
+**Discovered boundary (2027-01-01, live workflow):** the only en→es Argos
+package in the package index is `translate-en_es` **1.0** (2021-era,
+`argos_version 1.0`). Its embedded stanza tokenizer is a legacy
+non-zipfile checkpoint that `torch.load(weights_only=True)` — the default and
+required safe mode since PyTorch 2.6 — refuses to load. Bypassing safe load is
+forbidden by house rule (M-22), so the en→es direction is recorded as an
+honest engine refusal (`engine_status: UNAVAILABLE` with the exact error in
+the `use-live-argos-en-es` artifact), never faked and never silenced. The
+modern package generation (1.9, MiniSBD) loads fine — proven live by the
+ru→en USE-053 job and the supplementary es→en 1.9 control run.
 
 ## Real recorded outputs — golden control pair (EN→ES)
 
@@ -76,11 +88,15 @@ Source (USE-031 golden control pair, negated proposition):
   > output sha256 `d571c15a8b25377ce979b9739d92dea4d8794ca02935157a64d666750d58008a`;
   > backend_id `helsinki-nlp-marian/Helsinki-NLP/opus-mt-en-es@49bb1e36…a4b66201:sha256=fdcf0881…ab8c:en->es:beams=6:max_new_tokens=128`
 
-- **Argos Translate en→es** (live run in `use-live-translation-inference.yml`,
-  job `live-argos-en-es`): real output recorded in the `use-live-argos-en-es`
-  workflow artifact (`argos-translation.txt`, `argos-run.json`); the run id
-  and hashes are cited in the PR/evidence. [The byte-exact Argos output line
-  is appended to this document by the same PR after the PR-head live run.]
+- **Argos Translate en→es**: package 1.0 pinned, downloaded and installed;
+  engine load refused by the torch>=2.6 safe-loading boundary — recorded as
+  an honest `UNAVAILABLE` refusal with the exact error in the live artifact
+  (`argos-run.json`). No fake en→es Argos output exists in this repository.
+
+- **Argos Translate es→en** (supplementary real live output, package 1.9,
+  same light job): real output of the golden pair's Spanish side recorded in
+  the `use-live-argos-en-es` workflow artifact (`argos-es-en-run.json`),
+  proving the engine runs live in CI on the modern package generation.
 
 Observation (not a correctness certificate): the recorded Marian output
 happens to carry the negation (`no`) and the quantity (`tres`) of the source.
@@ -91,10 +107,12 @@ preservation in general.
 
 `test_live_engine_comparison.py` (gated by `USE_LIVE_ARGOS_EN_ES` /
 `USE_LIVE_MARIAN_EN_ES`) translates the golden pair on both real engines
-through the same pipeline, records both outputs, hashes, provenance and
-capability snapshots, and writes a `use.live-engine-comparison/1` manifest
-with `selection: NO_ENGINE_SELECTED_BY_SYSTEM`. No engine is selected by
-score or by system decision; human review keeps the final choice.
+through the same pipeline where the environment allows, records outputs,
+hashes, provenance and capability snapshots (an engine that cannot load is
+recorded as an honest refusal with the exact error — never faked, never
+silenced), and writes a `use.live-engine-comparison/1` manifest with
+`selection: NO_ENGINE_SELECTED_BY_SYSTEM`. No engine is selected by score or
+by system decision; human review keeps the final choice.
 
 ## Tests
 

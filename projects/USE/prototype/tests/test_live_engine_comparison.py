@@ -30,9 +30,18 @@ LIVE_ARGOS = os.environ.get("USE_LIVE_ARGOS_EN_ES") == "1"
 LIVE_MARIAN = os.environ.get("USE_LIVE_MARIAN_EN_ES") == "1"
 
 GOLDEN_SOURCE = "Alice did not send three items to Bob."
+GOLDEN_TARGET_ES = "Alicia no envió tres artículos a Bob."
 ARGOS_FROM = "en"
 ARGOS_TO = "es"
 ARGOS_PACKAGE_VERSION = "1.0"
+# Supplementary live control direction: the modern Argos package generation
+# (es→en 1.9) is loadable under torch>=2.6 safe loading; en→es 1.0 (2021-era)
+# is not — its embedded stanza tokenizer is a legacy non-zipfile checkpoint
+# that weights_only=True refuses (bypassing safe load is forbidden, M-22).
+ARGOS_REVERSE_FROM = "es"
+ARGOS_REVERSE_TO = "en"
+ARGOS_REVERSE_PACKAGE_VERSION = "1.9"
+KNOWN_SAFE_LOAD_BOUNDARY = "weights_only"
 MARIAN_MODEL_ID = "Helsinki-NLP/opus-mt-en-es"
 MARIAN_REVISION = "49bb1e36b5aa78a5230b929667af95b4a4b66201"
 MARIAN_LICENSE = "apache-2.0 (model card; verified from the pinned snapshot)"
@@ -43,6 +52,9 @@ LIMITATIONS = [
     "no independent QE metric ran in this comparison; semantic_quality stays not_independently_assessed",
     "single control sentence; no generalization to arbitrary inputs is claimed",
     "engine outputs are recorded and compared byte-wise; no engine is selected by the system",
+    "the 2021-era Argos en->es 1.0 package embeds a legacy stanza tokenizer that "
+    "torch>=2.6 safe loading (weights_only=True) refuses to load; bypassing safe "
+    "load is forbidden (M-22), so this direction is recorded as an honest refusal",
 ]
 
 
@@ -122,41 +134,44 @@ def _run_engine_live(backend, source_text: str) -> dict:
         }
 
 
+def _install_argos_package(from_code: str, to_code: str, package_version: str):
+    """Download+install one exact pinned Argos package; return its SHA-256."""
+    import argostranslate.package
+
+    argostranslate.package.update_package_index()
+    available = argostranslate.package.get_available_packages()
+    candidates = [
+        item for item in available
+        if item.from_code == from_code
+        and item.to_code == to_code
+        and item.package_version == package_version
+    ]
+    assert len(candidates) == 1, f"pinned {from_code}->{to_code} Argos package must be unique"
+    package_path = Path(candidates[0].download())
+    package_sha256 = sha256_file(package_path)
+    argostranslate.package.install_from_path(package_path)
+    return package_sha256
+
+
 @unittest.skipUnless(LIVE_ARGOS, "USE_LIVE_ARGOS_EN_ES=1 (live workflow) required")
 class LiveArgosEnEsTests(unittest.TestCase):
     def test_real_argos_en_es_golden_pair(self):
-        import argostranslate.package
         from use import ArgosTranslateBackend, argos_installed_pairs
 
-        argostranslate.package.update_package_index()
-        available = argostranslate.package.get_available_packages()
-        candidates = [
-            item for item in available
-            if item.from_code == ARGOS_FROM
-            and item.to_code == ARGOS_TO
-            and item.package_version == ARGOS_PACKAGE_VERSION
-        ]
-        self.assertEqual(len(candidates), 1, "pinned en->es Argos package must be unique")
-        argos_package = candidates[0]
-        package_path = Path(argos_package.download())
-        package_sha256 = sha256_file(package_path)
-        argostranslate.package.install_from_path(package_path)
-
+        package_sha256 = _install_argos_package(
+            ARGOS_FROM, ARGOS_TO, ARGOS_PACKAGE_VERSION
+        )
         backend = ArgosTranslateBackend(
             ARGOS_FROM,
             ARGOS_TO,
             model_package_version=ARGOS_PACKAGE_VERSION,
             model_package_sha256=package_sha256,
         )
-        run = _run_engine_live(backend, GOLDEN_SOURCE)
 
         artifact_dir = _artifact_dir()
         artifact_dir.mkdir(parents=True, exist_ok=True)
         (artifact_dir / "source.txt").write_bytes(GOLDEN_SOURCE.encode("utf-8"))
-        (artifact_dir / "argos-translation.txt").write_text(
-            run["output_text"], encoding="utf-8"
-        )
-        manifest = {
+        base_manifest = {
             "schema": "use.live-engine-run/1",
             "engine": "argos-translate",
             "source_text": GOLDEN_SOURCE,
@@ -166,6 +181,50 @@ class LiveArgosEnEsTests(unittest.TestCase):
             "library_version": backend.library_version,
             "installed_argos_pairs": argos_installed_pairs(),
             "limitations": LIMITATIONS,
+        }
+        try:
+            run = _run_engine_live(backend, GOLDEN_SOURCE)
+        except Exception as exc:  # honest refusal, never a fake translation
+            import traceback
+
+            chain = traceback.format_exc()
+            self.assertIn(
+                KNOWN_SAFE_LOAD_BOUNDARY, chain,
+                "unknown Argos failure mode; refusing to record it as the known "
+                f"safe-load boundary. Full error:\n{chain}",
+            )
+            # The 2021-era en->es package cannot be loaded under torch>=2.6
+            # safe loading. Record the refusal exactly; do not bypass (M-22).
+            manifest = {
+                **base_manifest,
+                "engine_status": "UNAVAILABLE",
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+                "boundary": (
+                    "Argos en->es package 1.0 embeds a legacy stanza tokenizer "
+                    "checkpoint; torch>=2.6 safe loading (weights_only=True) "
+                    "refuses it and bypassing safe load is forbidden (M-22)"
+                ),
+            }
+            (artifact_dir / "argos-run.json").write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(json.dumps({
+                "engine": "argos-translate",
+                "engine_status": "UNAVAILABLE",
+                "error_type": type(exc).__name__,
+                "boundary": manifest["boundary"],
+                "installed_pairs": manifest["installed_argos_pairs"],
+            }, ensure_ascii=False))
+            return
+
+        (artifact_dir / "argos-translation.txt").write_text(
+            run["output_text"], encoding="utf-8"
+        )
+        manifest = {
+            **base_manifest,
+            "engine_status": "TRANSLATED",
             **{key: value for key, value in run.items()
                if key not in ("output_text", "capability_matrix")},
             "capability_matrix": run["capability_matrix"],
@@ -179,6 +238,53 @@ class LiveArgosEnEsTests(unittest.TestCase):
             "output_text": run["output_text"],
             "output_sha256": run["output_sha256"],
             "installed_pairs": manifest["installed_argos_pairs"],
+        }, ensure_ascii=False))
+
+    def test_real_argos_es_en_supplementary_control_run(self):
+        """Real Argos output on the modern package generation (es→en 1.9).
+
+        A supplementary control: proves the engine itself runs live in CI on
+        the current package generation while the en→es 1.0 direction is
+        blocked by the legacy tokenizer boundary.
+        """
+        from use import ArgosTranslateBackend
+
+        package_sha256 = _install_argos_package(
+            ARGOS_REVERSE_FROM, ARGOS_REVERSE_TO, ARGOS_REVERSE_PACKAGE_VERSION
+        )
+        backend = ArgosTranslateBackend(
+            ARGOS_REVERSE_FROM,
+            ARGOS_REVERSE_TO,
+            model_package_version=ARGOS_REVERSE_PACKAGE_VERSION,
+            model_package_sha256=package_sha256,
+        )
+        run = _run_engine_live(backend, GOLDEN_TARGET_ES)
+        artifact_dir = _artifact_dir()
+        (artifact_dir / "argos-es-en-run.json").write_text(
+            json.dumps({
+                "schema": "use.live-engine-run/1",
+                "engine": "argos-translate",
+                "direction": "es->en",
+                "source_text": GOLDEN_TARGET_ES,
+                "source_sha256": hashlib.sha256(
+                    GOLDEN_TARGET_ES.encode("utf-8")
+                ).hexdigest(),
+                "engine_status": "TRANSLATED",
+                "model_package_version": ARGOS_REVERSE_PACKAGE_VERSION,
+                "model_package_sha256": package_sha256,
+                "library_version": backend.library_version,
+                "limitations": LIMITATIONS,
+                **{key: value for key, value in run.items()
+                   if key not in ("output_text",)},
+                "output_text": run["output_text"],
+            }, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(json.dumps({
+            "engine": "argos-translate",
+            "direction": "es->en",
+            "output_text": run["output_text"],
+            "output_sha256": run["output_sha256"],
         }, ensure_ascii=False))
 
 
@@ -261,36 +367,58 @@ class LiveMarianEnEsComparisonTests(unittest.TestCase):
                 argos_source, GOLDEN_SOURCE.encode("utf-8"),
                 "the Argos artifact must cover the same golden source",
             )
-            argos_record = {
-                "engine": "argos-translate",
-                "backend_id": argos_manifest["backend_id"],
-                "output_text": (argos_translation_path.read_text(encoding="utf-8")
-                                if argos_translation_path
-                                and argos_translation_path.is_file() else None),
-                "output_sha256": argos_manifest["output_sha256"],
-                "model_package_version": argos_manifest["model_package_version"],
-                "model_package_sha256": argos_manifest["model_package_sha256"],
-                "library_version": argos_manifest["library_version"],
-                "semantic_quality": argos_manifest["semantic_quality"],
-            }
+            if argos_manifest.get("engine_status") == "UNAVAILABLE":
+                argos_record = {
+                    "engine": "argos-translate",
+                    "engine_status": "UNAVAILABLE",
+                    "model_package_version": argos_manifest["model_package_version"],
+                    "model_package_sha256": argos_manifest["model_package_sha256"],
+                    "library_version": argos_manifest["library_version"],
+                    "error_type": argos_manifest.get("error_type"),
+                    "boundary": argos_manifest.get("boundary"),
+                }
+            else:
+                argos_record = {
+                    "engine": "argos-translate",
+                    "engine_status": "TRANSLATED",
+                    "backend_id": argos_manifest["backend_id"],
+                    "output_text": (argos_translation_path.read_text(encoding="utf-8")
+                                    if argos_translation_path
+                                    and argos_translation_path.is_file() else None),
+                    "output_sha256": argos_manifest["output_sha256"],
+                    "model_package_version": argos_manifest["model_package_version"],
+                    "model_package_sha256": argos_manifest["model_package_sha256"],
+                    "library_version": argos_manifest["library_version"],
+                    "semantic_quality": argos_manifest["semantic_quality"],
+                }
         else:
             argos_record = {
                 "engine": "argos-translate",
-                "available": False,
+                "engine_status": "NOT_RUN",
                 "reason": (
                     "no Argos artifact directory supplied; the light Argos "
                     "live job did not run in this workflow"
                 ),
             }
 
+        supplementary_argos_path = (
+            Path(argos_dir) / "argos-es-en-run.json" if argos_dir else None
+        )
+        supplementary = None
+        if supplementary_argos_path and supplementary_argos_path.is_file():
+            supplementary = json.loads(
+                supplementary_argos_path.read_text(encoding="utf-8")
+            )
+
         comparison = {
             "schema": "use.live-engine-comparison/1",
             "source_text": GOLDEN_SOURCE,
             "source_sha256": hashlib.sha256(GOLDEN_SOURCE.encode("utf-8")).hexdigest(),
             "engines": [argos_record, marian_record],
+            "supplementary_argos_es_en_run": supplementary,
             "outputs_equal": (
                 argos_record.get("output_sha256") == run["output_sha256"]
-                if argos_record.get("available", True) else None
+                if argos_record.get("engine_status") == "TRANSLATED" else None
             ),
             "selection": NO_ENGINE_SELECTED,
             "limitations": LIMITATIONS,
