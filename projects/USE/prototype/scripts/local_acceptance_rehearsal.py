@@ -24,9 +24,9 @@ def proxy(listen,target):
         def go(self):
             body=self.rfile.read(int(self.headers.get('Content-Length') or 0))
             c=http.client.HTTPConnection('127.0.0.1',target,timeout=10); c.request(self.command,self.path,body or None,{k:v for k,v in self.headers.items() if k.lower() in('authorization','content-type','accept','content-length')})
-            r=c.getresponse(); d=r.read(); self.send_response(r.status); self.send_header('Content-Type',r.getheader('content-type') or 'application/json'); self.send_header('Content-Length',str(len(d))); self.end_headers(); self.wfile.write(d)
+            r=c.getresponse(); d=r.read(); ct=(r.getheader('content-type') or 'application/json').replace('\n','').replace('\r','') or 'application/json'; self.send_response(r.status); self.send_header('Content-Type',ct); self.send_header('Content-Length',str(len(d))); self.end_headers(); self.wfile.write(d)
         do_GET=do_POST=go
-    s=ThreadingHTTPServer(('localhost',listen),H); ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(R/'c.pem',R/'k.pem'); s.socket=ctx.wrap_socket(s.socket,server_side=True); threading.Thread(target=s.serve_forever,daemon=True).start()
+    s=ThreadingHTTPServer(('localhost',listen),H); ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version=ssl.TLSVersion.TLSv1_2; ctx.load_cert_chain(R/'c.pem',R/'k.pem'); s.socket=ctx.wrap_socket(s.socket,server_side=True); threading.Thread(target=s.serve_forever,daemon=True).start()
 proxy(9443,8787); proxy(9444,8080)
 os.environ['SSL_CERT_FILE']=str(R/'c.pem')
 node=subprocess.Popen(['node','server.mjs'],cwd=Path(os.environ['SINGULYAR_REPO'])/'server',env={**os.environ,'PORT':'8787','DATA_DIR':str(R/'singulyar')},stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
