@@ -85,8 +85,10 @@ Source (USE-031 golden control pair, negated proposition):
 
 > `Alice did not send three items to Bob.` (sha256 of UTF-8: `0472a02a56…` — exact hash in the run manifests)
 
-- **Helsinki-NLP OPUS-MT en→es** (local live run, 2027-01-01, deterministic —
-  two consecutive runs produced identical bytes):
+- **Helsinki-NLP OPUS-MT en→es** (live run 2027-01-01; deterministic — two
+  consecutive runs produced identical bytes; the live workflow run
+  `53020832743` on the branch head reproduced the same output and sha256
+  independently of the local run):
 
   > `Alice no envió tres artículos a Bob.`
   > output sha256 `d571c15a8b25377ce979b9739d92dea4d8794ca02935157a64d666750d58008a`;
