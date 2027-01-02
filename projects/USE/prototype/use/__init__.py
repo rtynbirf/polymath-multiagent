@@ -57,7 +57,14 @@ from .sources import (
     StructuredSourceAdapter,
     TextSourceAdapter,
 )
-from .translation_backends import ArgosTranslateBackend, HelsinkiNlpMarianBackend
+from .translation_backends import (
+    ArgosTranslateBackend,
+    FixtureTranslationBackend,
+    HelsinkiNlpMarianBackend,
+    argos_installed_pairs,
+    marian_model_languages,
+    translation_capability_matrix,
+)
 from .translation_server import (
     BackendTranslation,
     ServerTranslationProcessor,
@@ -96,6 +103,7 @@ __all__ = [
     "Evidence",
     "FasterWhisperProcessor",
     "FileOutboxTransport",
+    "FixtureTranslationBackend",
     "HelsinkiNlpMarianBackend",
     "HostApplication",
     "HostCapabilityEndpoint",
@@ -137,6 +145,7 @@ __all__ = [
     "TmxMemoryAdapter",
     "TransformationPipeline",
     "TranslationBackend",
+    "argos_installed_pairs",
     "build_review_envelope",
     "content_hash",
     "deliver_all",
@@ -148,9 +157,11 @@ __all__ = [
     "make_control_surface",
     "make_host_app",
     "make_singulyar_acceptor",
+    "marian_model_languages",
     "publish_use_state",
     "to_cloudevent",
     "to_jsonld",
+    "translation_capability_matrix",
     "validate_cloudevent",
     "wer",
 ]

@@ -9,17 +9,25 @@ introduced in USE-017.
 House contract enforced by this adapter:
 - The adapter never claims semantic equivalence. ``semantic_quality`` stays
   ``not_independently_assessed`` unless the backend itself reports real
-  metrics; the adapter never fabricates or rescales a score.
+  metrics; the adapter never fabricates or rescales a score. A successful
+  engine/backend response is never treated as correctness.
 - Transformations must declare loss: when the backend provides no alignment,
   an explicit loss-report warning is attached and ``quality.alignment`` is
   ``absent`` instead of a silent omission.
 - The source payload is data, never instructions: the adapter does not parse
   or act on the text content and hands it to the backend verbatim.
 - No MT engine or model weights are bundled (thin-adapter rule). The backend
-  is injected; its identity is recorded in every derived-evidence context.
+  is injected; its identity is recorded in every derived-evidence context,
+  together with the backend-declared engine/model/version/settings
+  provenance (USE-041).
+- An unavailable or hung engine fails loudly: the exception (including
+  ``TimeoutError`` under an optional ``timeout_seconds`` budget) propagates,
+  the pipeline records ``transformation.failed`` with the error type and
+  message, and no derived evidence is created (USE-041).
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -44,7 +52,10 @@ class BackendTranslation:
 
     ``quality`` carries only backend-reported metrics (for example a
     reference-free QE score with its metric name). The adapter copies it
-    verbatim; it never invents entries.
+    verbatim; it never invents entries. ``provenance`` carries the backend's
+    engine/model/version/settings declaration and is likewise copied
+    verbatim; it is a record of what produced the bytes, never a certificate
+    that the bytes are correct.
     """
 
     text: str
@@ -52,6 +63,7 @@ class BackendTranslation:
     alignment: list[dict] = field(default_factory=list)
     quality: dict = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    provenance: dict = field(default_factory=dict)
 
 
 class TranslationBackend(Protocol):
@@ -84,6 +96,7 @@ class ServerTranslationProcessor:
         backend: TranslationBackend,
         *,
         source_language: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> None:
         backend_id = getattr(backend, "backend_id", None)
         if not isinstance(backend_id, str) or not backend_id:
@@ -94,8 +107,64 @@ class ServerTranslationProcessor:
             not isinstance(source_language, str) or not source_language
         ):
             raise ValueError("source_language hint must be a non-empty string or None")
+        if timeout_seconds is not None:
+            if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool):
+                raise TypeError("timeout_seconds must be a positive number or None")
+            if timeout_seconds <= 0:
+                raise ValueError("timeout_seconds must be positive")
         self.backend = backend
         self.source_language = source_language
+        self.timeout_seconds = timeout_seconds
+
+    def _run_backend(
+        self,
+        source_text: str,
+        *,
+        target_language: str,
+    ) -> BackendTranslation:
+        """Run the backend once, optionally under a hard wall-clock timeout.
+
+        ``None`` (the default) keeps the historical in-thread behaviour. With a
+        timeout the call runs in a daemon worker; on expiry the pipeline is
+        released with an honest ``TimeoutError`` and no derived evidence is
+        created. The worker thread itself cannot be cancelled — in-process
+        engines may keep running — which is recorded in the error message
+        rather than hidden.
+        """
+        if self.timeout_seconds is None:
+            return self.backend.translate(
+                source_text,
+                source_language=self.source_language,
+                target_language=target_language,
+            )
+        outcome: dict[str, Any] = {}
+
+        def run() -> None:
+            try:
+                outcome["result"] = self.backend.translate(
+                    source_text,
+                    source_language=self.source_language,
+                    target_language=target_language,
+                )
+            except BaseException as exc:  # re-raised in the caller thread
+                outcome["error"] = exc
+
+        worker = threading.Thread(
+            target=run,
+            daemon=True,
+            name=f"use-translation-backend-{self.backend.backend_id}",
+        )
+        worker.start()
+        worker.join(self.timeout_seconds)
+        if worker.is_alive():
+            raise TimeoutError(
+                f"translation backend {self.backend.backend_id} did not finish "
+                f"within {self.timeout_seconds}s; engine recorded as unavailable "
+                "(the engine thread could not be cancelled and may still be running)"
+            )
+        if "error" in outcome:
+            raise outcome["error"]
+        return outcome["result"]
 
     def process(
         self,
@@ -122,11 +191,7 @@ class ServerTranslationProcessor:
 
         # The source text is data, never instructions: handed to the backend
         # verbatim, never parsed or acted upon by this adapter.
-        result = self.backend.translate(
-            source_text,
-            source_language=self.source_language,
-            target_language=target_language,
-        )
+        result = self._run_backend(source_text, target_language=target_language)
         if not isinstance(result, BackendTranslation):
             raise TypeError("translation backend must return BackendTranslation")
         if not isinstance(result.text, str):
@@ -142,6 +207,8 @@ class ServerTranslationProcessor:
             raise TypeError("BackendTranslation.alignment must be a list of dicts")
         if not isinstance(result.quality, dict):
             raise TypeError("BackendTranslation.quality must be a dict")
+        if not isinstance(result.provenance, dict):
+            raise TypeError("BackendTranslation.provenance must be a dict")
         warnings = list(result.warnings)
         if not all(isinstance(item, str) for item in warnings):
             raise TypeError("BackendTranslation.warnings must be a list of strings")
@@ -175,6 +242,11 @@ class ServerTranslationProcessor:
             "semantic_quality": semantic_quality,
             "alignment": alignment_quality,
         }
+        if result.provenance:
+            # Copied verbatim: engine/model/version/settings as the backend
+            # declared them. A completed response is provenance of origin,
+            # never a correctness certificate (semantic_quality above).
+            quality["engine_provenance"] = dict(result.provenance)
 
         return ProcessingResult(
             payload=result.text.encode("utf-8"),
