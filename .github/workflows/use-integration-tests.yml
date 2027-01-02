@@ -24,8 +24,6 @@ jobs:
           python-version: "3.12"
       - name: Checkout RUVSON lyrics corpus peer
         run: git clone --depth 1 https://github.com/rtynbirf/ruvson-lyrics.git ruvson-lyrics
-      - name: Checkout Discipline of Thinking peer
-        run: git clone --depth 1 https://github.com/rtynbirf/disciplina-myshleniya.git disciplina-myshleniya
       - name: Checkout Nemoy Svidetel peer
         run: git clone --depth 1 https://github.com/rtynbirf/nemoy-svidetel.git nemoy-svidetel
       - name: Checkout runtime-protocol peer

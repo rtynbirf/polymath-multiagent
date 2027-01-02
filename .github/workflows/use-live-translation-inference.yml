@@ -47,6 +47,7 @@ jobs:
         working-directory: projects/USE/prototype
         env:
           USE_LIVE_MT_INFERENCE: "1"
+          USE_LIVE_TRACK_NUMBER: "64"
           USE_RUVSON_CATALOGUE_PATH: ${{ github.workspace }}/ruvson-lyrics/data/RUVSON_vse_smysly.json
           USE_DISCIPLINE_PATH: ${{ github.workspace }}/disciplina-myshleniya
           USE_NEMOY_PATH: ${{ github.workspace }}/nemoy-svidetel

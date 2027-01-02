@@ -205,3 +205,33 @@ See [USE-053](../USE-053-LIVE-TRANSLATION-INFERENCE.md) and workflow [use-live-t
 Both live runs succeeded and their artifacts were downloaded and inspected: [Argos baseline 47563072716](https://github.com/rtynbirf/polymath-multiagent/actions/runs/47563072716) and [two-engine comparison 47563927229](https://github.com/rtynbirf/polymath-multiagent/actions/runs/47563927229). The bundles fingerprint the exact source, both translator models, COMET checkpoint and outputs, and include the USE and Nemoy ledgers. Detailed results: [run 001](../USE-053-LIVE-RUN-001.md) and [run 002](../USE-053-LIVE-RUN-002.md). Technical integration is verified for both engines; semantic preservation remains UNKNOWN / NOT PASSED.
 
 Boundaries: the test decision is not a production human approval UI; COMET-QE is unbounded/noisy and not a truth verdict; song-level RUVSON references do not establish line-level alignment; Argos alignment remains absent; MetricX remains contract-tested only.
+
+
+## Singulyar authenticated HumanChoice session adapter (USE-056)
+
+The canonical HumanChoice WSGI ingress can authenticate directly against the existing Singulyar Server API. Configure the adapter with the HTTPS origin of the running Singulyar server:
+
+```python
+from integrations.singulyar_session_auth import SingulyarSessionAuthenticator
+from use.review_choice import ReviewDecisionIngress, ReviewPackageRegistry
+
+auth = SingulyarSessionAuthenticator("https://<your-singulyar-origin>")
+ingress = ReviewDecisionIngress(
+    database="data/human-choice.sqlite",
+    session_authenticator=auth,
+    registry=ReviewPackageRegistry("data/human-choice.sqlite"),
+    discipline_gateway=discipline_nemoy_gateway,
+)
+```
+
+For each request, the adapter forwards the browser's Bearer token to Singulyar `GET /api/me`, derives `user_id` only from the authenticated response, and returns a one-way SHA-256 session correlation handle. It does not persist or log the bearer token. Non-loopback HTTP is rejected; upstream auth denial is 401 and an unavailable/invalid upstream is 503 (fail closed).
+
+Existing host-side source confirmed in `rtynbirf/singulyar`:
+- `СИНГУЛЯР_19_ЧЕЛОВЕК.html` already implements challenge→signature→verify, keeps the bearer token in an in-memory closure, and sends it in `Authorization: Bearer` for `/api/me`.
+- `server/server.mjs` implements `/api/auth/challenge`, `/api/auth/verify` and authenticated `/api/me`.
+- The Door 53 v1.0 bundle is a standalone P2P interface: its HTML and index do not call `/api/auth`, `/api/me`, or send an Authorization header. Therefore the review panel must be embedded in the already-authenticated Door 19 session (or use an explicitly designed same-origin session bridge); it must not mint a second identity or ask the person to authenticate again.
+
+Deployment boundary discovered in the existing Singulyar server:
+- bearer sessions and live collaboration sessions are in-memory Maps; a server restart invalidates bearer tokens and drops live session state. The user can authenticate again, but the live HumanChoice integration must handle 401/re-auth and must not claim session continuity across a server restart.
+- the server README explicitly labels production deployment UNKNOWN; HTTPS proxy, durable data volume, backup/restore, health monitoring and real host operation have not been established by repository presence alone.
+- This adapter is code-level authentication against the existing API; it is not evidence that a running Singulyar server or USE WSGI service is deployed.

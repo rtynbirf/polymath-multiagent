@@ -137,13 +137,16 @@ class LiveTranslationInferenceTests(unittest.TestCase):
             raw_registry=registry_path.read_bytes(),
             expected_registry_sha256="4a74da5a274eb35f5d2eb2acd685fcbf7496b471d6553f0b3dc008357ae47640",
         )
-        track = corpus.track_for_song(2)
+        song_number = int(os.environ.get("USE_LIVE_TRACK_NUMBER", "2"))
+        track = corpus.track_for_song(song_number)
         self.assertIsNotNone(track)
         self.assertTrue(track.source_text_path)
+        if song_number == 64:
+            self.assertEqual(track.sync, "unsynced")
         source_path = repository_root / track.source_text_path
         source_bytes = source_path.read_bytes()
         source_asset = corpus.attach_text(
-            song_number=2,
+            song_number=song_number,
             path=track.source_text_path,
             source_bytes=source_bytes,
             encoding="utf-8",
@@ -206,7 +209,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "https://github.com/rtynbirf/ruvson-lyrics/blob/main/"
                         + track.source_text_path
                     ),
-                    song_number=2,
+                    song_number=song_number,
                     corpus_text_path=track.source_text_path,
                     source_language="ru",
                     target_language="en",
@@ -306,7 +309,7 @@ class LiveTranslationInferenceTests(unittest.TestCase):
                         "https://github.com/rtynbirf/ruvson-lyrics/blob/main/"
                         + track.source_text_path
                     ),
-                    song_number=2,
+                    song_number=song_number,
                     corpus_text_path=track.source_text_path,
                     source_language="ru",
                     target_language="en",
